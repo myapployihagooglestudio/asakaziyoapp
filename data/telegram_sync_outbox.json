@@ -1,6 +1,66 @@
 {
   "events": [
     {
+      "id": "sync_mx13lkmv_87123382",
+      "eventType": "audio.updated",
+      "entityType": "audio",
+      "entityId": "jahongir_qori_ne_matov_e2e_test_1795911937906",
+      "action": "updated",
+      "version": 1,
+      "idempotencyKey": "audio:jahongir_qori_ne_matov_e2e_test_1795911937906:updated:v1:f61a95cfbf40",
+      "contentHash": "f61a95cfbf406002480fe35ba36bafd303b8decd9131eecadd2c626ab163272c",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-11-29T00:25:38.743Z",
+      "payload": {
+        "title": "Jahongir qori Ne'matov (E2E test_1795911937906) (0/114 sura)",
+        "summary": "Jahongir qori Ne'matov (E2E test_1795911937906) audio katalogi 4 ta platformaga (Web, Android v7, Mini App, Telegram Bot) sinxronlandi."
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:audio:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "quran_ecosystem:created",
+      "createdAt": "2026-11-29T00:25:38.743Z",
+      "updatedAt": "2026-11-29T00:25:38.827Z",
+      "completedAt": "2026-11-29T00:25:38.827Z"
+    },
+    {
+      "id": "sync_mx13iipk_c0cc52fe",
+      "eventType": "audio.updated",
+      "entityType": "audio",
+      "entityId": "jahongir_qori_ne_matov_e2e_test_1795911795323",
+      "action": "updated",
+      "version": 1,
+      "idempotencyKey": "audio:jahongir_qori_ne_matov_e2e_test_1795911795323:updated:v1:c55da181dcdd",
+      "contentHash": "c55da181dcdd28ffc16f5d8bd8200aa2732bc2fe9f59e8625d20b861b2d641d9",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-11-29T00:23:16.280Z",
+      "payload": {
+        "title": "Jahongir qori Ne'matov (E2E test_1795911795323) (0/114 sura)",
+        "summary": "Jahongir qori Ne'matov (E2E test_1795911795323) audio katalogi 4 ta platformaga (Web, Android v7, Mini App, Telegram Bot) sinxronlandi."
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:audio:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "quran_ecosystem:created",
+      "createdAt": "2026-11-29T00:23:16.280Z",
+      "updatedAt": "2026-11-29T00:23:16.395Z",
+      "completedAt": "2026-11-29T00:23:16.395Z"
+    },
+    {
       "id": "sync_mwzrfyav_1654d908",
       "eventType": "article.archived",
       "entityType": "article",
@@ -3439,6 +3499,50 @@
   ],
   "auditLogs": [
     {
+      "eventId": "sync_mx13lkmv_87123382",
+      "entityType": "audio",
+      "entityId": "jahongir_qori_ne_matov_e2e_test_1795911937906",
+      "action": "updated",
+      "status": "deduplicated",
+      "recipientsNotified": 0,
+      "deduplicated": true,
+      "id": "sync_log_mx13lm4n_63a9f9",
+      "timestamp": "2026-11-29T00:25:40.679Z"
+    },
+    {
+      "eventId": "sync_mx13lkmv_87123382",
+      "entityType": "audio",
+      "entityId": "jahongir_qori_ne_matov_e2e_test_1795911937906",
+      "action": "updated",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx13lkri_4f4feb",
+      "timestamp": "2026-11-29T00:25:38.910Z"
+    },
+    {
+      "eventId": "sync_mx13iipk_c0cc52fe",
+      "entityType": "audio",
+      "entityId": "jahongir_qori_ne_matov_e2e_test_1795911795323",
+      "action": "updated",
+      "status": "deduplicated",
+      "recipientsNotified": 0,
+      "deduplicated": true,
+      "id": "sync_log_mx13ikio_f25f0a",
+      "timestamp": "2026-11-29T00:23:18.624Z"
+    },
+    {
+      "eventId": "sync_mx13iipk_c0cc52fe",
+      "entityType": "audio",
+      "entityId": "jahongir_qori_ne_matov_e2e_test_1795911795323",
+      "action": "updated",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx13iivl_b4e9b8",
+      "timestamp": "2026-11-29T00:23:16.497Z"
+    },
+    {
       "eventId": "sync_mwp0srf5_d7957d20",
       "entityType": "prayer_schedule",
       "entityId": "asaka-main",
@@ -5303,6 +5407,14 @@
     "article:e2e-test-art-1795831053532": {
       "hash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
       "version": 5
+    },
+    "audio:jahongir_qori_ne_matov_e2e_test_1795911795323": {
+      "hash": "c55da181dcdd28ffc16f5d8bd8200aa2732bc2fe9f59e8625d20b861b2d641d9",
+      "version": 1
+    },
+    "audio:jahongir_qori_ne_matov_e2e_test_1795911937906": {
+      "hash": "f61a95cfbf406002480fe35ba36bafd303b8decd9131eecadd2c626ab163272c",
+      "version": 1
     }
   },
   "deliveredKeys": [
@@ -5416,7 +5528,9 @@
     "article:e2e-test-art-1795831053532:archived:v3:343a6756175a",
     "article:e2e-test-art-1795831053532:restored:v4:94e2b9d66776",
     "article:e2e-test-art-1795831053532:archived:v5:343a6756175a",
-    "article:e2e-test-art-1795831053532:created:v1:8f36b6b3ec9e"
+    "article:e2e-test-art-1795831053532:created:v1:8f36b6b3ec9e",
+    "audio:jahongir_qori_ne_matov_e2e_test_1795911795323:updated:v1:c55da181dcdd",
+    "audio:jahongir_qori_ne_matov_e2e_test_1795911937906:updated:v1:f61a95cfbf40"
   ],
-  "updatedAt": "2026-11-28T01:57:37.317Z"
+  "updatedAt": "2026-11-29T00:25:40.679Z"
 }

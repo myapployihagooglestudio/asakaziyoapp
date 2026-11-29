@@ -24,6 +24,7 @@ import * as firebaseAdminStorage from 'firebase-admin/storage';
 export type AudioStorageErrorCode =
   | 'STORAGE_BUCKET_NOT_FOUND'
   | 'STORAGE_PERMISSION_DENIED'
+  | 'STORAGE_IMMUTABLE_CONFLICT'
   | 'STORAGE_UNAVAILABLE'
   | 'STORAGE_OBJECT_NOT_FOUND'
   | 'STORAGE_INTEGRITY_MISMATCH'
@@ -97,6 +98,7 @@ export interface AudioObjectStorageDriver {
     firebaseIdToken?: string
   ): Promise<{ buffer: Buffer; totalSize: number; contentType: string; start: number; end: number }>;
   objectExists(objectPath: string, firebaseIdToken?: string): Promise<boolean>;
+  listObjects(prefix: string, firebaseIdToken?: string): Promise<StoredObjectMetadata[]>;
 }
 
 /**
@@ -114,6 +116,76 @@ export function buildImmutableAudioStoragePath(params: {
   const cleanExt = params.ext.startsWith('.') ? params.ext.toLowerCase() : `.${params.ext.toLowerCase()}`;
   const hashShort = params.sha256.slice(0, 12).toLowerCase();
   return `quran-audio/${safeQari}/surah-${padded}/v${params.version}-${hashShort}${cleanExt}`;
+}
+
+/**
+ * Parses a canonical versioned Firebase Storage Quran audio path:
+ *   `quran-audio/{qariId}/surah-{001..114}/v{version}-{sha12}.{ext}`
+ */
+export function parseImmutableAudioStoragePath(objectPath: string): {
+  qariId: string;
+  surahNumber: number;
+  version: number;
+  shaPrefix: string;
+  ext: string;
+} | null {
+  const clean = String(objectPath || '').replace(/^\/+/, '');
+  const match = clean.match(
+    /^quran-audio\/([a-z0-9_-]{1,64})\/surah-(\d{3})\/v(\d+)-([a-f0-9]{8,64})(\.[a-z0-9]{2,5})$/i
+  );
+  if (!match) return null;
+  const surahNumber = Number(match[2]);
+  const version = Number(match[3]);
+  if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) return null;
+  if (!Number.isInteger(version) || version < 1) return null;
+  return {
+    qariId: match[1],
+    surahNumber,
+    version,
+    shaPrefix: match[4].toLowerCase(),
+    ext: match[5].toLowerCase(),
+  };
+}
+
+/**
+ * Builds an RFC 2387 `multipart/related` payload for Firebase Storage atomic object creation.
+ * Attaches `customMetadata` (`metadata`), `contentType`, and `cacheControl` during initial
+ * object creation so NO post-upload `PATCH` (or `allow update` Storage rule) is ever required.
+ */
+export function buildMultipartRelatedUploadPayload(params: {
+  objectPath: string;
+  contentType: string;
+  cacheControl: string;
+  customMetadata?: Record<string, string>;
+  buffer: Buffer;
+  boundary?: string;
+}): { boundary: string; contentTypeHeader: string; body: Buffer } {
+  const boundary =
+    params.boundary || `asaka_ziyo_mp_${crypto.randomBytes(12).toString('hex')}`;
+  const metadataPayload: Record<string, unknown> = {
+    name: params.objectPath,
+    contentType: params.contentType,
+    cacheControl: params.cacheControl,
+  };
+  if (params.customMetadata && Object.keys(params.customMetadata).length > 0) {
+    metadataPayload.metadata = params.customMetadata;
+  }
+
+  const preamble = Buffer.from(
+    `--${boundary}\r\n` +
+      `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+      `${JSON.stringify(metadataPayload)}\r\n` +
+      `--${boundary}\r\n` +
+      `Content-Type: ${params.contentType}\r\n\r\n`,
+    'utf8'
+  );
+  const epilogue = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
+
+  return {
+    boundary,
+    contentTypeHeader: `multipart/related; boundary=${boundary}`,
+    body: Buffer.concat([preamble, params.buffer, epilogue]),
+  };
 }
 
 /**
@@ -249,6 +321,13 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
 
   private classifyHttpFailure(status: number, bodyText: string, actionLabel: string): AudioStorageError {
     const snippet = bodyText.slice(0, 260);
+    if (status === 412 || status === 409) {
+      return new AudioStorageError(
+        'STORAGE_IMMUTABLE_CONFLICT',
+        `Firebase Storage (${this.bucketName}) obyekti allaqachon mavjud. Mavjud versiyalangan audio faylni ustidan yozish yoki oʻzgartirish qatʼiyan taqiqlangan.`,
+        { httpStatus: 409, bucketName: this.bucketName, details: snippet }
+      );
+    }
     if (status === 404 && !actionLabel.includes('read_object')) {
       return new AudioStorageError(
         'STORAGE_BUCKET_NOT_FOUND',
@@ -476,21 +555,35 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
 
     const cleanPath = params.objectPath.replace(/^\/+/, '');
     const downloadToken = crypto.randomUUID();
+    const cacheControl = 'public, max-age=31536000, immutable';
+    const isImmutableAudio = cleanPath.startsWith('quran-audio/');
+    const mergedCustomMeta: Record<string, string> = {
+      ...(params.customMetadata || {}),
+      firebaseStorageDownloadTokens: downloadToken,
+    };
 
-    // Path 1: Firebase Admin SDK (preferred for server-side uploads)
+    // Path 1: Firebase Admin SDK (preferred for server-side uploads — atomic create with ifGenerationMatch: 0)
     if (this.adminBucket) {
       try {
         const file = this.adminBucket.file(cleanPath);
+        if (isImmutableAudio) {
+          const [exists] = await file.exists();
+          if (exists) {
+            throw new AudioStorageError(
+              'STORAGE_IMMUTABLE_CONFLICT',
+              `Firebase Storage obyekti allaqachon mavjud (${cleanPath}). Mavjud versiyani ustidan yozib boʻlmaydi.`,
+              { httpStatus: 409, bucketName: this.bucketName }
+            );
+          }
+        }
         await file.save(params.buffer, {
           resumable: false,
           validation: 'crc32c',
+          preconditionOpts: isImmutableAudio ? { ifGenerationMatch: 0 } : undefined,
           metadata: {
             contentType: params.contentType,
-            cacheControl: 'public, max-age=31536000, immutable',
-            metadata: {
-              ...(params.customMetadata || {}),
-              firebaseStorageDownloadTokens: downloadToken,
-            },
+            cacheControl,
+            metadata: mergedCustomMeta,
           },
         });
         const [meta] = await file.getMetadata();
@@ -507,14 +600,19 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
           downloadToken,
         };
       } catch (err: any) {
+        if (err instanceof AudioStorageError) throw err;
         const codeNum = Number(err?.code || 0);
-        throw this.classifyHttpFailure(codeNum || 503, String(err?.message || err), 'admin_upload');
+        const msg = String(err?.message || err);
+        if (codeNum === 412 || codeNum === 409 || /precondition|already exists/i.test(msg)) {
+          throw this.classifyHttpFailure(412, msg, 'admin_upload');
+        }
+        throw this.classifyHttpFailure(codeNum || 503, msg, 'admin_upload');
       }
     }
 
-    // Path 2: Firebase Storage REST API with Admin Firebase Auth ID Token
+    // Path 2: Firebase Storage REST API using atomic `uploadType=multipart`
+    // Attaches customMetadata at initial creation time — ZERO post-upload PATCH requests!
     if (!params.firebaseIdToken?.trim()) {
-      // Probe bucket first so error message tells admin the EXACT root cause (404 bucket missing vs missing credentials)
       const health = await this.getHealthStatus({ forceProbe: true });
       if (health.statusCode === 'bucket_not_found') {
         throw new AudioStorageError('STORAGE_BUCKET_NOT_FOUND', health.messageUz, {
@@ -530,14 +628,35 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
       );
     }
 
-    const uploadUrl = `${this.buildRestBaseUrl()}?uploadType=media&name=${encodeURIComponent(cleanPath)}`;
+    // Block accidental overwrite of an existing immutable versioned audio object before uploading
+    if (isImmutableAudio) {
+      const existing = await this.getObjectMetadata(cleanPath, params.firebaseIdToken);
+      if (existing) {
+        throw new AudioStorageError(
+          'STORAGE_IMMUTABLE_CONFLICT',
+          `Firebase Storage obyekti allaqachon mavjud (${cleanPath}). Mavjud versiyalangan audio faylni ustidan yozish taqiqlangan.`,
+          { httpStatus: 409, bucketName: this.bucketName }
+        );
+      }
+    }
+
+    const preconditionQuery = isImmutableAudio ? '&ifGenerationMatch=0' : '';
+    const uploadUrl = `${this.buildRestBaseUrl()}?uploadType=multipart&name=${encodeURIComponent(cleanPath)}${preconditionQuery}`;
+    const multipart = buildMultipartRelatedUploadPayload({
+      objectPath: cleanPath,
+      contentType: params.contentType,
+      cacheControl,
+      customMetadata: mergedCustomMeta,
+      buffer: params.buffer,
+    });
+
     const resp = await this.fetchImpl(uploadUrl, {
       method: 'POST',
       headers: this.buildRestHeaders(params.firebaseIdToken, {
-        'Content-Type': params.contentType,
-        'Content-Length': String(params.buffer.length),
+        'Content-Type': multipart.contentTypeHeader,
+        'Content-Length': String(multipart.body.length),
       }),
-      body: new Uint8Array(params.buffer),
+      body: new Uint8Array(multipart.body),
     });
 
     const text = await resp.text().catch(() => '');
@@ -552,24 +671,6 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
       json = {};
     }
 
-    // Patch custom metadata (SHA-256, version, qariId) if provided
-    if (params.customMetadata && Object.keys(params.customMetadata).length > 0) {
-      try {
-        await this.fetchImpl(`${this.buildRestBaseUrl()}/${encodeURIComponent(cleanPath)}`, {
-          method: 'PATCH',
-          headers: this.buildRestHeaders(params.firebaseIdToken, {
-            'Content-Type': 'application/json',
-          }),
-          body: JSON.stringify({
-            contentType: params.contentType,
-            metadata: params.customMetadata,
-          }),
-        });
-      } catch {
-        // Non-fatal: canonical metadata is stored authoritatively in Firestore
-      }
-    }
-
     return {
       bucket: String(json.bucket || this.bucketName),
       objectPath: String(json.name || cleanPath),
@@ -580,7 +681,7 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
       md5Hash: json.md5Hash ? String(json.md5Hash) : undefined,
       customMetadata: json.metadata || params.customMetadata,
       updatedAt: json.updated || new Date().toISOString(),
-      downloadToken: json.downloadTokens ? String(json.downloadTokens).split(',')[0] : undefined,
+      downloadToken: json.downloadTokens ? String(json.downloadTokens).split(',')[0] : downloadToken,
     };
   }
 
@@ -723,6 +824,85 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
       end: clampedEnd,
     };
   }
+
+  public async listObjects(
+    prefix: string,
+    firebaseIdToken?: string
+  ): Promise<StoredObjectMetadata[]> {
+    if (!this.bucketName) {
+      throw new AudioStorageError(
+        'STORAGE_NOT_CONFIGURED',
+        'Firebase Storage bucket sozlanmagan.',
+        { httpStatus: 503 }
+      );
+    }
+
+    const cleanPrefix = String(prefix || '').replace(/^\/+/, '');
+
+    if (this.adminBucket) {
+      try {
+        const [files] = await this.adminBucket.getFiles({ prefix: cleanPrefix });
+        const out: StoredObjectMetadata[] = [];
+        for (const file of files) {
+          const [meta] = await file.getMetadata().catch(() => [file.metadata || {}]);
+          out.push({
+            bucket: this.bucketName,
+            objectPath: String(file.name || ''),
+            sizeBytes: Number(meta?.size || 0),
+            contentType: String(meta?.contentType || 'audio/mpeg'),
+            etag: meta?.etag ? String(meta.etag) : undefined,
+            generation: meta?.generation ? String(meta.generation) : undefined,
+            md5Hash: meta?.md5Hash ? String(meta.md5Hash) : undefined,
+            customMetadata: (meta?.metadata as Record<string, string>) || undefined,
+            updatedAt: meta?.updated ? String(meta.updated) : undefined,
+          });
+        }
+        return out;
+      } catch (err: any) {
+        throw this.classifyHttpFailure(Number(err?.code) || 503, String(err?.message || err), 'list_objects');
+      }
+    }
+
+    const results: StoredObjectMetadata[] = [];
+    let pageToken: string | undefined;
+    let pages = 0;
+
+    do {
+      pages += 1;
+      const qs = new URLSearchParams();
+      if (cleanPrefix) qs.set('prefix', cleanPrefix);
+      qs.set('maxResults', '500');
+      if (pageToken) qs.set('pageToken', pageToken);
+      const url = `${this.buildRestBaseUrl()}?${qs.toString()}`;
+      const resp = await this.fetchImpl(url, {
+        method: 'GET',
+        headers: this.buildRestHeaders(firebaseIdToken),
+      });
+      const text = await resp.text().catch(() => '');
+      if (!resp.ok) {
+        throw this.classifyHttpFailure(resp.status, text, 'list_objects');
+      }
+      const parsed = JSON.parse(text || '{}');
+      const items = Array.isArray(parsed?.items) ? parsed.items : [];
+      for (const item of items) {
+        if (!item?.name) continue;
+        const fullMeta = await this.getObjectMetadata(String(item.name), firebaseIdToken).catch(() => null);
+        if (fullMeta) {
+          results.push(fullMeta);
+        } else {
+          results.push({
+            bucket: String(item.bucket || this.bucketName),
+            objectPath: String(item.name),
+            sizeBytes: Number(item.size || 0),
+            contentType: String(item.contentType || 'audio/mpeg'),
+          });
+        }
+      }
+      pageToken = parsed?.nextPageToken ? String(parsed.nextPageToken) : undefined;
+    } while (pageToken && pages < 20);
+
+    return results;
+  }
 }
 
 /**
@@ -797,6 +977,13 @@ export class InMemoryAudioStorageDriver implements AudioObjectStorageDriver {
   }): Promise<StoredObjectMetadata> {
     this.assertNotForcedFailure();
     const cleanPath = params.objectPath.replace(/^\/+/, '');
+    if (cleanPath.startsWith('quran-audio/') && this.objects.has(cleanPath)) {
+      throw new AudioStorageError(
+        'STORAGE_IMMUTABLE_CONFLICT',
+        `Test Storage obyekti allaqachon mavjud (${cleanPath}). Mavjud versiyani ustidan yozib boʻlmaydi.`,
+        { httpStatus: 409, bucketName: this.bucketName }
+      );
+    }
     const copy = Buffer.from(params.buffer);
     const updatedAt = new Date().toISOString();
     this.objects.set(cleanPath, {
@@ -875,5 +1062,25 @@ export class InMemoryAudioStorageDriver implements AudioObjectStorageDriver {
       start: clampedStart,
       end: clampedEnd,
     };
+  }
+
+  public async listObjects(prefix: string): Promise<StoredObjectMetadata[]> {
+    this.assertNotForcedFailure();
+    const cleanPrefix = String(prefix || '').replace(/^\/+/, '');
+    const out: StoredObjectMetadata[] = [];
+    for (const [key, item] of this.objects.entries()) {
+      if (!cleanPrefix || key.startsWith(cleanPrefix)) {
+        out.push({
+          bucket: this.bucketName,
+          objectPath: key,
+          sizeBytes: item.buffer.length,
+          contentType: item.contentType,
+          etag: `"${crypto.createHash('md5').update(item.buffer).digest('hex')}"`,
+          customMetadata: item.customMetadata ? { ...item.customMetadata } : undefined,
+          updatedAt: item.updatedAt,
+        });
+      }
+    }
+    return out;
   }
 }

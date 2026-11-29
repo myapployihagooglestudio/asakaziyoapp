@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
@@ -20,6 +21,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +45,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -323,6 +326,22 @@ private fun BiometricLockGateScreen(onAuthenticate: () -> Unit) {
             ) {
                 Text("Barmoq izi / PIN bilan ochish")
             }
+            Spacer(modifier = Modifier.height(16.dp))
+            val ctx = LocalContext.current
+            Text(
+                text = "Dev by Ulug‘bek Mirzayev",
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.textMuted,
+                modifier = Modifier.clickable {
+                    try {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Ulugbek_Mirzayev_uz"))
+                        )
+                    } catch (_: Exception) {
+                        // Ignore when no browser/Telegram client is available
+                    }
+                }
+            )
         }
     }
 }

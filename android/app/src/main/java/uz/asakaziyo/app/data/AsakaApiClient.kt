@@ -248,11 +248,11 @@ object AsakaApiClient {
             val resolvedAvatar = if (rawAvatar.startsWith("/")) "$baseUrl$rawAvatar" else rawAvatar
             val missingCount = q.optInt(
                 "missingSurahsCount",
-                if (extBase != null) 0 else (114 - publishedCount).coerceAtLeast(0)
+                (114 - publishedCount).coerceAtLeast(0)
             )
             val isCompleteReady = q.optBoolean(
                 "isCompleteReady",
-                extBase != null || publishedCount >= 114
+                publishedCount >= 114
             )
             out.add(
                 QariProfile(

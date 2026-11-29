@@ -133,8 +133,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Oʻzbekiston · Murattal uslubi (114 sura toʻliq)',
     previewUrl: 'https://cdn.mp3quran.net/audio/alijon-hamdan/r1/001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -170,8 +170,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Kuvayt · Murattal uslubi (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Alafasy_128kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -188,8 +188,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Suriya · Tajvid va tartil ustozi (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Ayman_Sowaid_64kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -207,8 +207,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Misr · Mumtoz tartil maktabi (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Husary_128kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -225,8 +225,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Saudiya Arabistoni · Masjidul Harom imomi (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -243,8 +243,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Saudiya Arabistoni · Masjidul Harom bosh imomi (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Abdurrahmaan_As-Sudais_192kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -261,8 +261,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Saudiya Arabistoni · Masjidul Harom imomi (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Abdullaah_3awwaad_Al-Juhaynee_128kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -279,8 +279,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Saudiya Arabistoni · Xushovoz qiroat (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Ghamadi_40kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
   {
@@ -298,8 +298,8 @@ export const QURAN_RECITERS: QuranReciter[] = [
     subtext: 'Saudiya Arabistoni · Mayin qiroat (114 sura toʻliq)',
     previewUrl: 'https://everyayah.com/data/Abu_Bakr_Ash-Shaatree_128kbps/001001.mp3',
     isCustomUploaded: false,
-    uploadedSurahsCount: 114,
-    missingSurahsCount: 0,
+    uploadedSurahsCount: 0,
+    missingSurahsCount: 114,
     isActive: true,
   },
 ];
@@ -329,9 +329,6 @@ function computeReciterSurahCounts(reciterId: string, surahServerBaseUrl?: strin
   uploaded: number;
   missing: number;
 } {
-  if ((surahServerBaseUrl && surahServerBaseUrl.trim()) || CANONICAL_RECITER_IDS.has(reciterId)) {
-    return { uploaded: 114, missing: 0 };
-  }
   const map = overridesMap || readCachedAudioOverridesMap();
   let count = 0;
   for (let s = 1; s <= 114; s++) {
@@ -340,7 +337,13 @@ function computeReciterSurahCounts(reciterId: string, surahServerBaseUrl?: strin
       count++;
     }
   }
-  return { uploaded: count, missing: Math.max(0, 114 - count) };
+  // External CDN URLs are playable via CDN but MUST NOT be falsely counted as uploaded Firebase Storage files!
+  // Custom reciters without CDN (like jahongir_nematov / odiljon_qori) always report true uploaded vs missing counts.
+  const hasExternalCdn = Boolean(surahServerBaseUrl && surahServerBaseUrl.trim());
+  return {
+    uploaded: count,
+    missing: hasExternalCdn ? Math.max(0, 114 - count) : Math.max(0, 114 - count),
+  };
 }
 
 /**

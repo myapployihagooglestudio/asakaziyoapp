@@ -97,8 +97,9 @@ fun AudioScreen(
                             Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                                 Text(qari.nameUz, style = MaterialTheme.typography.titleSmall, color = if (selected) palette.goldAccent else palette.textPrimary, fontWeight = FontWeight.Bold)
                                 val readyText = when {
-                                    qari.isCompleteReady || !qari.externalSurahBaseUrl.isNullOrBlank() -> "114/114 sura tayyor"
+                                    qari.isCompleteReady -> "114/114 sura tayyor"
                                     qari.publishedSurahsCount > 0 -> "${qari.publishedSurahsCount}/114 sura tayyor"
+                                    !qari.externalSurahBaseUrl.isNullOrBlank() -> "Onlayn CDN (${qari.publishedSurahsCount}/114 saqlangan)"
                                     else -> "0/114 (yuklanmoqda)"
                                 }
                                 Text("${qari.countryUz} · $readyText", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)

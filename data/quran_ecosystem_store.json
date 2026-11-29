@@ -20,10 +20,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "jahongir_nematov": {
       "id": "jahongir_nematov",
@@ -47,7 +51,11 @@
       "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
       "missingSurahsCount": 114,
-      "isCompleteReady": false
+      "isCompleteReady": false,
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "mishary": {
       "id": "mishary",
@@ -68,10 +76,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "suwayd": {
       "id": "suwayd",
@@ -92,10 +104,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "hussary": {
       "id": "hussary",
@@ -116,10 +132,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "dussary": {
       "id": "dussary",
@@ -140,10 +160,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "sudais": {
       "id": "sudais",
@@ -164,10 +188,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "juhany": {
       "id": "juhany",
@@ -188,10 +216,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "ghamidi": {
       "id": "ghamidi",
@@ -212,10 +244,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "shatri": {
       "id": "shatri",
@@ -236,10 +272,14 @@
       "updatedAt": "2026-11-25T05:12:03.043Z",
       "updatedBy": "system_seed",
       "verifiedSurahsCount": 0,
-      "syncedSurahsCount": 114,
+      "syncedSurahsCount": 0,
       "archivedSurahsCount": 0,
-      "missingSurahsCount": 0,
-      "isCompleteReady": true
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "audioSourceType": "external_cdn",
+      "externalCdnConfigured": true,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "jahongir_qori_ne_matov_e2e_test_1795583543915": {
       "id": "jahongir_qori_ne_matov_e2e_test_1795583543915",
@@ -262,7 +302,11 @@
       "syncedSurahsCount": 0,
       "archivedSurahsCount": 1,
       "missingSurahsCount": 114,
-      "isCompleteReady": false
+      "isCompleteReady": false,
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "jahongir_qori_ne_matov_e2e_test_1795583658654": {
       "id": "jahongir_qori_ne_matov_e2e_test_1795583658654",
@@ -285,7 +329,11 @@
       "syncedSurahsCount": 0,
       "archivedSurahsCount": 1,
       "missingSurahsCount": 114,
-      "isCompleteReady": false
+      "isCompleteReady": false,
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "jahongir_qori_ne_matov_e2e_test_1795583717541": {
       "id": "jahongir_qori_ne_matov_e2e_test_1795583717541",
@@ -308,7 +356,11 @@
       "syncedSurahsCount": 0,
       "archivedSurahsCount": 1,
       "missingSurahsCount": 114,
-      "isCompleteReady": false
+      "isCompleteReady": false,
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "jahongir_qori_ne_matov_e2e_test_1795593940656": {
       "id": "jahongir_qori_ne_matov_e2e_test_1795593940656",
@@ -331,7 +383,11 @@
       "syncedSurahsCount": 0,
       "archivedSurahsCount": 1,
       "missingSurahsCount": 114,
-      "isCompleteReady": false
+      "isCompleteReady": false,
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "jahongir_qori_ne_matov_e2e_test_1795594101187": {
       "id": "jahongir_qori_ne_matov_e2e_test_1795594101187",
@@ -354,7 +410,11 @@
       "syncedSurahsCount": 0,
       "archivedSurahsCount": 1,
       "missingSurahsCount": 114,
-      "isCompleteReady": false
+      "isCompleteReady": false,
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     },
     "odiljon_qori": {
       "id": "odiljon_qori",
@@ -379,7 +439,97 @@
       "isCompleteReady": false,
       "createdAt": "2026-11-28T01:21:39.263Z",
       "updatedAt": "2026-11-28T01:21:39.263Z",
-      "updatedBy": "system_seed_v7"
+      "updatedBy": "system_seed_v7",
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
+    },
+    "jahongir_qori_ne_matov_e2e_test_1795831129315": {
+      "id": "jahongir_qori_ne_matov_e2e_test_1795831129315",
+      "isFeatured": false,
+      "styleUz": "Murattal",
+      "nameAr": "Jahongir qori Ne'matov (E2E test_1795831129315)",
+      "publishedSurahsCount": 0,
+      "missingSurahsCount": 114,
+      "uploadedSurahsCount": 0,
+      "sortOrder": 17,
+      "nameLatn": "Jahongir qori Ne'matov (E2E test_1795831129315)",
+      "isActive": false,
+      "isCompleteReady": false,
+      "bioUz": "E2E test qori profili",
+      "isProtectedPermanent": false,
+      "countryUz": "O'zbekiston",
+      "isVerified": true,
+      "updatedAt": "2026-11-28T01:58:53.380Z",
+      "syncedSurahsCount": 0,
+      "_serverSyncedAt": "2026-11-28T01:58:53.381Z",
+      "archivedSurahsCount": 0,
+      "updatedBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-11-28T01:58:49.819Z",
+      "nameUz": "Jahongir qori Ne'matov (E2E test_1795831129315)",
+      "verifiedSurahsCount": 0,
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
+    },
+    "jahongir_qori_ne_matov_e2e_test_1795911795323": {
+      "id": "jahongir_qori_ne_matov_e2e_test_1795911795323",
+      "nameUz": "Jahongir qori Ne'matov (E2E test_1795911795323)",
+      "nameAr": "Jahongir qori Ne'matov (E2E test_1795911795323)",
+      "nameLatn": "Jahongir qori Ne'matov (E2E test_1795911795323)",
+      "countryUz": "O'zbekiston",
+      "styleUz": "Murattal",
+      "bioUz": "E2E test qori profili",
+      "isActive": false,
+      "isVerified": true,
+      "isFeatured": false,
+      "isProtectedPermanent": false,
+      "sortOrder": 18,
+      "uploadedSurahsCount": 0,
+      "verifiedSurahsCount": 0,
+      "publishedSurahsCount": 0,
+      "syncedSurahsCount": 0,
+      "archivedSurahsCount": 0,
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "createdAt": "2026-11-29T00:23:15.944Z",
+      "updatedAt": "2026-11-29T00:23:18.323Z",
+      "updatedBy": "asakaziyo0@gmail.com",
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0,
+      "_serverSyncedAt": "2026-11-29T00:23:18.325Z"
+    },
+    "jahongir_qori_ne_matov_e2e_test_1795911937906": {
+      "id": "jahongir_qori_ne_matov_e2e_test_1795911937906",
+      "nameUz": "Jahongir qori Ne'matov (E2E test_1795911937906)",
+      "nameAr": "Jahongir qori Ne'matov (E2E test_1795911937906)",
+      "nameLatn": "Jahongir qori Ne'matov (E2E test_1795911937906)",
+      "countryUz": "O'zbekiston",
+      "styleUz": "Murattal",
+      "bioUz": "E2E test qori profili",
+      "isActive": false,
+      "isVerified": true,
+      "isFeatured": false,
+      "isProtectedPermanent": false,
+      "sortOrder": 19,
+      "uploadedSurahsCount": 0,
+      "verifiedSurahsCount": 0,
+      "publishedSurahsCount": 0,
+      "syncedSurahsCount": 0,
+      "archivedSurahsCount": 0,
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "createdAt": "2026-11-29T00:25:38.444Z",
+      "updatedAt": "2026-11-29T00:25:40.397Z",
+      "updatedBy": "asakaziyo0@gmail.com",
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0
     }
   },
   "audioFiles": {
@@ -975,6 +1125,66 @@
       ],
       "createdAt": "2026-11-25T11:14:29.558Z",
       "updatedAt": "2026-11-25T11:14:29.558Z"
+    },
+    "pl_usr_1795911796717_f26870": {
+      "id": "pl_usr_1795911796717_f26870",
+      "ownerUserId": "web_free_test_1795911795323",
+      "isOfficial": false,
+      "isPublic": true,
+      "shareSlug": "tonggi_tilovat-d00c",
+      "titleUz": "Tonggi tilovat",
+      "descriptionUz": "",
+      "category": "custom",
+      "coverColor": "#064E3B",
+      "offlineRecommended": false,
+      "tracks": [],
+      "createdAt": "2026-11-29T00:23:16.717Z",
+      "updatedAt": "2026-11-29T00:23:16.717Z"
+    },
+    "pl_usr_1795911796804_7147e4": {
+      "id": "pl_usr_1795911796804_7147e4",
+      "ownerUserId": "web_free_test_1795911795323",
+      "isOfficial": false,
+      "isPublic": true,
+      "shareSlug": "kechki_tilovat-d80f",
+      "titleUz": "Kechki tilovat",
+      "descriptionUz": "",
+      "category": "custom",
+      "coverColor": "#064E3B",
+      "offlineRecommended": false,
+      "tracks": [],
+      "createdAt": "2026-11-29T00:23:16.804Z",
+      "updatedAt": "2026-11-29T00:23:16.804Z"
+    },
+    "pl_usr_1795911938844_631ace": {
+      "id": "pl_usr_1795911938844_631ace",
+      "ownerUserId": "web_free_test_1795911937906",
+      "isOfficial": false,
+      "isPublic": true,
+      "shareSlug": "tonggi_tilovat-1f2e",
+      "titleUz": "Tonggi tilovat",
+      "descriptionUz": "",
+      "category": "custom",
+      "coverColor": "#064E3B",
+      "offlineRecommended": false,
+      "tracks": [],
+      "createdAt": "2026-11-29T00:25:38.844Z",
+      "updatedAt": "2026-11-29T00:25:38.844Z"
+    },
+    "pl_usr_1795911938943_eec506": {
+      "id": "pl_usr_1795911938943_eec506",
+      "ownerUserId": "web_free_test_1795911937906",
+      "isOfficial": false,
+      "isPublic": true,
+      "shareSlug": "kechki_tilovat-66b0",
+      "titleUz": "Kechki tilovat",
+      "descriptionUz": "",
+      "category": "custom",
+      "coverColor": "#064E3B",
+      "offlineRecommended": false,
+      "tracks": [],
+      "createdAt": "2026-11-29T00:25:38.943Z",
+      "updatedAt": "2026-11-29T00:25:38.943Z"
     }
   },
   "tajweedLessons": {
@@ -1479,9 +1689,155 @@
           "nextReviewAt": "2026-11-26T08:08:21.880Z"
         }
       ]
+    },
+    "student_test_1795911795323": {
+      "userId": "student_test_1795911795323",
+      "lastReadSurah": 1,
+      "lastReadAyah": 1,
+      "lastReadPage": 1,
+      "dailyGoalAyahs": 10,
+      "dailyGoalMinutes": 15,
+      "todayAyahsRead": 0,
+      "todayDateStr": "2026-11-29",
+      "streakDays": 0,
+      "favoriteQariIds": [
+        "mishary"
+      ],
+      "favoriteTrackKeys": [],
+      "bookmarks": [],
+      "notes": [],
+      "memorizedAyahKeys": [],
+      "completedLessonIds": [
+        "tajweed-01-nun-sakin",
+        "tajweed-02-qalqala",
+        "tajweed-03-mim-sakin"
+      ],
+      "masteredLetterIds": [],
+      "hifzRanges": [],
+      "quizScores": {
+        "eq-01": {
+          "bestScore": 100,
+          "attempts": 1,
+          "passed": true,
+          "lastAt": "2026-11-29T00:23:16.893Z"
+        }
+      },
+      "certificates": [
+        {
+          "id": "cert_beg_1795911796896",
+          "titleUz": "ASAKA ZIYO — Tajvid Boshlangʻich Bosqich Sertifikati",
+          "level": "beginner",
+          "issuedAt": "2026-11-29T00:23:16.896Z",
+          "verificationCode": "AZ-TAJ-48FE41"
+        }
+      ],
+      "updatedAt": "2026-11-29T00:23:16.896Z",
+      "hifzItems": [
+        {
+          "surahNumber": 1,
+          "ayahFrom": 1,
+          "ayahTo": 7,
+          "easeFactor": 2.5,
+          "intervalDays": 1,
+          "repetitions": 1,
+          "masteryScore": 85,
+          "nextReviewAt": "2026-11-30T00:23:16.894Z"
+        }
+      ]
+    },
+    "student_test_1795911937906": {
+      "userId": "student_test_1795911937906",
+      "lastReadSurah": 1,
+      "lastReadAyah": 1,
+      "lastReadPage": 1,
+      "dailyGoalAyahs": 10,
+      "dailyGoalMinutes": 15,
+      "todayAyahsRead": 0,
+      "todayDateStr": "2026-11-29",
+      "streakDays": 0,
+      "favoriteQariIds": [
+        "mishary"
+      ],
+      "favoriteTrackKeys": [],
+      "bookmarks": [],
+      "notes": [],
+      "memorizedAyahKeys": [],
+      "completedLessonIds": [
+        "tajweed-01-nun-sakin",
+        "tajweed-02-qalqala",
+        "tajweed-03-mim-sakin"
+      ],
+      "masteredLetterIds": [],
+      "hifzRanges": [],
+      "quizScores": {
+        "eq-01": {
+          "bestScore": 100,
+          "attempts": 1,
+          "passed": true,
+          "lastAt": "2026-11-29T00:25:39.045Z"
+        }
+      },
+      "certificates": [
+        {
+          "id": "cert_beg_1795911939048",
+          "titleUz": "ASAKA ZIYO — Tajvid Boshlangʻich Bosqich Sertifikati",
+          "level": "beginner",
+          "issuedAt": "2026-11-29T00:25:39.048Z",
+          "verificationCode": "AZ-TAJ-D9AF48"
+        }
+      ],
+      "updatedAt": "2026-11-29T00:25:39.048Z",
+      "hifzItems": [
+        {
+          "surahNumber": 1,
+          "ayahFrom": 1,
+          "ayahTo": 7,
+          "easeFactor": 2.5,
+          "intervalDays": 1,
+          "repetitions": 1,
+          "masteryScore": 85,
+          "nextReviewAt": "2026-11-30T00:25:39.046Z"
+        }
+      ]
     }
   },
   "auditLogs": [
+    {
+      "id": "qaud_1795911940397_fe8676",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "QARI_DEACTIVATED",
+      "targetType": "qari",
+      "targetId": "jahongir_qori_ne_matov_e2e_test_1795911937906",
+      "summary": "Qori vaqtincha yashirildi: Jahongir qori Ne'matov (E2E test_1795911937906)",
+      "createdAt": "2026-11-29T00:25:40.397Z"
+    },
+    {
+      "id": "qaud_1795911938444_8f3987",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "QARI_CREATED",
+      "targetType": "qari",
+      "targetId": "jahongir_qori_ne_matov_e2e_test_1795911937906",
+      "summary": "Qori: Jahongir qori Ne'matov (E2E test_1795911937906)",
+      "createdAt": "2026-11-29T00:25:38.444Z"
+    },
+    {
+      "id": "qaud_1795911798323_ec2e22",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "QARI_DEACTIVATED",
+      "targetType": "qari",
+      "targetId": "jahongir_qori_ne_matov_e2e_test_1795911795323",
+      "summary": "Qori vaqtincha yashirildi: Jahongir qori Ne'matov (E2E test_1795911795323)",
+      "createdAt": "2026-11-29T00:23:18.324Z"
+    },
+    {
+      "id": "qaud_1795911795944_46ef16",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "QARI_CREATED",
+      "targetType": "qari",
+      "targetId": "jahongir_qori_ne_matov_e2e_test_1795911795323",
+      "summary": "Qori: Jahongir qori Ne'matov (E2E test_1795911795323)",
+      "createdAt": "2026-11-29T00:23:15.944Z"
+    },
     {
       "id": "qaud_1795594102078_ec007e",
       "actor": "asakaziyo0@gmail.com",
@@ -1753,5 +2109,5 @@
       "createdAt": "2026-11-25T05:12:24.590Z"
     }
   ],
-  "updatedAt": "2026-11-28T01:57:29.210Z"
+  "updatedAt": "2026-11-29T00:25:40.397Z"
 }

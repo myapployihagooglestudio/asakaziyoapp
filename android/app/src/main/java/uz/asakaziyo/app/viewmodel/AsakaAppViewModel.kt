@@ -603,6 +603,13 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun playTrack(track: QariSurahTrack, openSheet: Boolean = false) {
+        val isDownloaded = AsakaOfflineDownloadManager.isDownloaded(appContext, track.trackKey)
+        if (!isDownloaded && (!track.isAvailable || track.streamUrl.isBlank())) {
+            _uiState.update {
+                it.copy(statusToast = "${track.surahNameUz} audiosi hali yuklanmagan.")
+            }
+            return
+        }
         val idx = _uiState.value.qariTracks.indexOfFirst { it.trackKey == track.trackKey }
         val intent = Intent(appContext, AsakaMediaPlaybackService::class.java).apply {
             action = AsakaMediaPlaybackService.ACTION_PLAY_AUDIO
@@ -611,7 +618,7 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
             putExtra(AsakaMediaPlaybackService.EXTRA_TITLE, "${track.surahNumber}. ${track.surahNameUz}")
             putExtra(AsakaMediaPlaybackService.EXTRA_ARTIST, track.qariName)
             putExtra(AsakaMediaPlaybackService.EXTRA_SPEED, _uiState.value.playback.speed)
-            if (AsakaOfflineDownloadManager.isDownloaded(appContext, track.trackKey)) {
+            if (isDownloaded) {
                 putExtra(
                     AsakaMediaPlaybackService.EXTRA_LOCAL_PATH,
                     AsakaOfflineDownloadManager.getLocalFile(appContext, track.trackKey).absolutePath
@@ -989,8 +996,9 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
 
     // --- Settings, Home Customization & Widgets ---
     fun updateLanguage(code: String) = viewModelScope.launch {
-        prefs.updateLanguage(code)
-        pushUnifiedSyncWithOfflineFallback(JSONObject().apply { put("language", code) })
+        val canonical = uz.asakaziyo.app.i18n.AsakaLocale.fromCode(code).code
+        prefs.updateLanguage(canonical)
+        pushUnifiedSyncWithOfflineFallback(JSONObject().apply { put("language", canonical) })
     }
 
     fun updateTheme(mode: String) = viewModelScope.launch {

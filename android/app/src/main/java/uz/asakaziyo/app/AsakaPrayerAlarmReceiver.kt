@@ -1,5 +1,6 @@
 package uz.asakaziyo.app
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,9 +8,11 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 /**
@@ -25,6 +28,21 @@ class AsakaPrayerAlarmReceiver : BroadcastReceiver() {
 
         try {
             ensureChannels(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val hasPostPermission = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!hasPostPermission) {
+                    Log.w("ASAKA_ZIYO_ALARM", "Skipping prayer notification: POST_NOTIFICATIONS not granted")
+                    return
+                }
+            }
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+                Log.w("ASAKA_ZIYO_ALARM", "Skipping prayer notification: system notifications disabled")
+                return
+            }
+
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 putExtra("targetView", "prayer")
@@ -53,6 +71,8 @@ class AsakaPrayerAlarmReceiver : BroadcastReceiver() {
 
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.notify(20000 + alarmId, notification)
+        } catch (secEx: SecurityException) {
+            Log.w("ASAKA_ZIYO_ALARM", "Notification permission denied at runtime", secEx)
         } catch (e: Exception) {
             Log.e("ASAKA_ZIYO_ALARM", "Failed to post scheduled prayer notification", e)
         }
@@ -62,6 +82,11 @@ class AsakaPrayerAlarmReceiver : BroadcastReceiver() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             listOf(
+                NotificationChannel(
+                    "asaka_ziyo_prayer_pre",
+                    "Namoz Oldidan Eslatmalar",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply { enableVibration(true) },
                 NotificationChannel(
                     "asaka_ziyo_prayer_pre_reminder",
                     "Namoz Oldidan Eslatmalar (5–30 daqiqa)",

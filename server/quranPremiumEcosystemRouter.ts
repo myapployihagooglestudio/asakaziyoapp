@@ -608,13 +608,30 @@ export function createQuranPremiumEcosystemRouter(deps: QuranPremiumRouterDeps):
     }
   });
 
-  // Retry pending Firestore metadata writes in the reconciliation queue
+  // Retry pending Firestore metadata writes in the reconciliation queue (+ optional Storage orphan scan)
   router.post('/api/admin/quran-ecosystem/reconcile', requireAdminAuth, sensitiveActionLimiter, async (req: Request, res: Response) => {
     try {
-      const report = await quranService.reconcilePendingFirestoreWrites(extractAdminEmail(req));
+      const scanStorageOrphans = req.body?.scanStorageOrphans !== false;
+      const report = await quranService.reconcilePendingFirestoreWrites(extractAdminEmail(req), {
+        scanStorageOrphans,
+        firebaseIdToken: extractFirebaseIdToken(req),
+      });
       return res.json({ success: true, report });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err?.message || 'Firestore qayta sinxronlashda xatolik' });
+    }
+  });
+
+  // Restart-safe Firebase Storage inventory & orphan metadata recovery (never deletes valid Storage objects)
+  router.post('/api/admin/quran-ecosystem/reconcile-storage', requireAdminAuth, sensitiveActionLimiter, async (req: Request, res: Response) => {
+    try {
+      const report = await quranService.reconcileOrphanedStorageObjects(
+        extractAdminEmail(req),
+        extractFirebaseIdToken(req)
+      );
+      return res.json({ success: report.ok, report });
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || 'Storage inventarizatsiyada xatolik' });
     }
   });
 

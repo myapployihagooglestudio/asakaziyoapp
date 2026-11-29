@@ -11,11 +11,16 @@ import {
 } from '../services/quranEcosystemServer';
 import {
   AudioStorageError,
+  FirebaseAudioStorageDriver,
   InMemoryAudioStorageDriver,
+  buildImmutableAudioStoragePath,
+  buildMultipartRelatedUploadPayload,
   type AudioObjectStorageDriver,
 } from '../services/firebaseAudioStorage';
 import { createQuranPremiumEcosystemRouter } from '../../server/quranPremiumEcosystemRouter';
 import { TelegramQuranMp3Service } from '../../telegram/services/quranMp3Service';
+import { CentralContentProvider } from '../../telegram/content/centralContentProvider';
+import { toNewUzbekAlphabet } from './newUzbekAlphabet';
 
 function makeValidMp3Buffer(tagText: string, bodyLen = 4096): Buffer {
   const header = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10]);
@@ -392,6 +397,7 @@ async function runAuditTests() {
           });
         },
         objectExists: async () => false,
+        listObjects: async () => [],
       };
 
       const failDir = fs.mkdtempSync(path.join(os.tmpdir(), 'asaka-nofallback-'));
@@ -564,7 +570,250 @@ async function runAuditTests() {
     assert.equal(botTrack.sourceKind, 'cloud_storage');
     assert.equal(botTrack.available, true);
 
-    console.log('✅ ALL 14 Audio Storage Repair & Data Persistence Audit Checks PASSED!');
+    // -------------------------------------------------------------------------
+    // CHECK 15: Strictly Immutable storage.rules Audit (ZERO allow update / ZERO delete on quran-audio)
+    // -------------------------------------------------------------------------
+    const storageRulesText = fs.readFileSync(path.resolve(process.cwd(), 'storage.rules'), 'utf-8');
+    const quranAudioBlockMatch = storageRulesText.match(
+      /match\s+\/quran-audio\/\{qariId\}\/\{surahSlot\}\/\{fileName\}\s*\{([\s\S]*?)\}/
+    );
+    assert.ok(quranAudioBlockMatch, 'Check 15: storage.rules must contain /quran-audio/ match block');
+    const quranAudioBlock = quranAudioBlockMatch![1];
+    assert.ok(/allow\s+read\s*:\s*if\s+true\s*;/.test(quranAudioBlock), 'Check 15: Public playback read must remain allowed');
+    assert.ok(/allow\s+create\s*:\s*if\s+isAsakaAdmin\(\)\s*&&\s*isValidAudioUpload\(\)\s*;/.test(quranAudioBlock), 'Check 15: Only admin may create new audio versions');
+    assert.ok(/allow\s+update\s*,\s*delete\s*:\s*if\s+false\s*;/.test(quranAudioBlock), 'Check 15: Overwrite, metadata update, and delete MUST be strictly forbidden');
+    assert.ok(!/resource\.size\s*==\s*request\.resource\.size/.test(quranAudioBlock), 'Check 15: Unsafe same-size update rule must be completely removed');
+
+    // -------------------------------------------------------------------------
+    // CHECK 16: Atomic multipart/related REST upload (ZERO PATCH calls) & Overwrite Rejection (409)
+    // -------------------------------------------------------------------------
+    const recordedMethods: Array<{ method: string; url: string; contentType?: string }> = [];
+    const mockRestBucket = new Map<string, { body: Buffer; metadata: Record<string, any> }>();
+    const mockFetch: typeof fetch = (async (input: any, init?: any) => {
+      const url = String(input);
+      const method = String(init?.method || 'GET').toUpperCase();
+      const headersObj = (init?.headers || {}) as Record<string, string>;
+      recordedMethods.push({ method, url, contentType: headersObj['Content-Type'] });
+
+      assert.notEqual(method, 'PATCH', 'Check 16: REST audio upload MUST NEVER send PATCH requests!');
+      assert.notEqual(method, 'DELETE', 'Check 16: Audio driver MUST NEVER send DELETE requests!');
+
+      if (method === 'GET' && url.includes('/o/')) {
+        const encodedObj = url.split('/o/')[1].split('?')[0];
+        const objPath = decodeURIComponent(encodedObj);
+        const found = mockRestBucket.get(objPath);
+        if (!found) return new Response('Not Found', { status: 404 });
+        return new Response(
+          JSON.stringify({
+            bucket: 'basic-petal-001dl.firebasestorage.app',
+            name: objPath,
+            size: String(found.body.length),
+            contentType: 'audio/mpeg',
+            metadata: found.metadata,
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (method === 'POST' && url.includes('uploadType=multipart')) {
+        assert.ok(url.includes('ifGenerationMatch=0'), 'Check 16: REST upload must enforce ifGenerationMatch=0');
+        const nameParam = new URL(url).searchParams.get('name') || '';
+        if (mockRestBucket.has(nameParam)) {
+          return new Response('Precondition Failed', { status: 412 });
+        }
+        const rawBody = Buffer.from(init.body as Uint8Array);
+        assert.ok(
+          String(headersObj['Content-Type'] || '').startsWith('multipart/related; boundary='),
+          'Check 16: REST upload must use multipart/related framing'
+        );
+        mockRestBucket.set(nameParam, { body: rawBody, metadata: { attachedAtCreate: 'true' } });
+        return new Response(
+          JSON.stringify({
+            bucket: 'basic-petal-001dl.firebasestorage.app',
+            name: nameParam,
+            size: String(rawBody.length),
+            contentType: 'audio/mpeg',
+            metadata: { sha256: 'abc123', attachedAtCreate: 'true' },
+          }),
+          { status: 200 }
+        );
+      }
+
+      return new Response('Unexpected', { status: 500 });
+    }) as any;
+
+    const restDriver = new FirebaseAudioStorageDriver({
+      projectId: 'basic-petal-001dl',
+      bucketName: 'basic-petal-001dl.firebasestorage.app',
+      fetchImpl: mockFetch,
+    });
+    const immPath = buildImmutableAudioStoragePath({
+      qariId: ODILJON_QORI_ID,
+      surahNumber: 108,
+      version: 1,
+      sha256: 'aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899',
+      ext: '.mp3',
+    });
+    const mpPayload = buildMultipartRelatedUploadPayload({
+      objectPath: immPath,
+      contentType: 'audio/mpeg',
+      cacheControl: 'public, max-age=31536000, immutable',
+      customMetadata: { qariId: ODILJON_QORI_ID, surahNumber: '108' },
+      buffer: makeValidMp3Buffer('multipart_test', 1024),
+    });
+    assert.ok(mpPayload.body.toString('utf8').includes('"qariId":"odiljon_qori"'), 'Check 16: Multipart payload embeds customMetadata atomically');
+
+    await restDriver.uploadObject({
+      objectPath: immPath,
+      buffer: makeValidMp3Buffer('rest_immutable_v1', 2048),
+      contentType: 'audio/mpeg',
+      customMetadata: { qariId: ODILJON_QORI_ID, surahNumber: '108', version: '1' },
+      firebaseIdToken: 'mock-admin-id-token',
+    });
+    assert.ok(!recordedMethods.some((r) => r.method === 'PATCH'), 'Check 16: Zero PATCH requests issued');
+
+    // Attempt to overwrite the exact same versioned object path -> MUST reject with STORAGE_IMMUTABLE_CONFLICT (409)
+    let restOverwriteRejected = false;
+    try {
+      await restDriver.uploadObject({
+        objectPath: immPath,
+        buffer: makeValidMp3Buffer('rest_overwrite_attempt', 2048),
+        contentType: 'audio/mpeg',
+        firebaseIdToken: 'mock-admin-id-token',
+      });
+    } catch (err: any) {
+      restOverwriteRejected = err instanceof AudioStorageError && err.code === 'STORAGE_IMMUTABLE_CONFLICT' && err.httpStatus === 409;
+    }
+    assert.equal(restOverwriteRejected, true, 'Check 16: REST driver must reject overwrite with STORAGE_IMMUTABLE_CONFLICT (409)');
+
+    let memOverwriteRejected = false;
+    try {
+      await cloudStorage.uploadObject({
+        objectPath: upV1.record.storagePath,
+        buffer: makeValidMp3Buffer('mem_overwrite_attempt', 2048),
+        contentType: 'audio/mpeg',
+      });
+    } catch (err: any) {
+      memOverwriteRejected = err instanceof AudioStorageError && err.code === 'STORAGE_IMMUTABLE_CONFLICT' && err.httpStatus === 409;
+    }
+    assert.equal(memOverwriteRejected, true, 'Check 16: InMemory driver must reject overwrite with STORAGE_IMMUTABLE_CONFLICT (409)');
+
+    // -------------------------------------------------------------------------
+    // CHECK 17: Restart-Safe Storage Orphan Recovery (Cold Container + Empty Local Disk + Missing Firestore Doc)
+    // -------------------------------------------------------------------------
+    const orphanBuf = makeValidMp3Buffer('orphan_surah_113_after_crash', 3072);
+    const orphanSha = crypto.createHash('sha256').update(orphanBuf).digest('hex');
+    const orphanPath = buildImmutableAudioStoragePath({
+      qariId: ODILJON_QORI_ID,
+      surahNumber: 113,
+      version: 1,
+      sha256: orphanSha,
+      ext: '.mp3',
+    });
+    // Simulate: binary reached Firebase Storage, then container crashed before Firestore write OR local queue persisted!
+    await cloudStorage.uploadObject({
+      objectPath: orphanPath,
+      buffer: orphanBuf,
+      contentType: 'audio/mpeg',
+      customMetadata: {
+        qariId: ODILJON_QORI_ID,
+        surahNumber: '113',
+        version: '1',
+        sha256: orphanSha,
+        uploadedBy: 'asakaziyo0@gmail.com',
+      },
+    });
+    assert.equal(
+      fakeFirestoreDb.get('quranAudioFiles')?.get(`${ODILJON_QORI_ID}_s113`),
+      undefined,
+      'Check 17: Firestore doc intentionally missing prior to restart recovery'
+    );
+
+    // Cold-start a brand-new Cloud Run instance with completely empty local disk!
+    const coldRestartDir2 = path.join(tmpRoot, 'cloud-run-cold-orphan-recovery');
+    fs.mkdirSync(coldRestartDir2, { recursive: true });
+    const svcCold = new QuranEcosystemService({
+      dataDir: coldRestartDir2,
+      uploadsDir: path.join(coldRestartDir2, 'uploads'),
+      audioStorage: cloudStorage,
+      firestoreMirror: firestoreWriter,
+      firestoreReadCollection: firestoreReader,
+    });
+    await svcCold.hydrateFromFirestore();
+    const orphanRes = await svcCold.reconcileOrphanedStorageObjects('asakaziyo0@gmail.com');
+    assert.equal(orphanRes.ok, true, 'Check 17: Storage orphan recovery must succeed');
+    assert.ok(orphanRes.recoveredIds.includes(`${ODILJON_QORI_ID}_s113`), 'Check 17: Orphaned Surah 113 must be recovered from Firebase Storage');
+    assert.ok(
+      fakeFirestoreDb.get('quranAudioFiles')?.get(`${ODILJON_QORI_ID}_s113`),
+      'Check 17: Recovered metadata must be durably written to Firestore'
+    );
+    assert.ok(
+      fakeFirestoreDb.get('config')?.get('quran_reconciliation_state'),
+      'Check 17: Durable reconciliation summary must be written to Firestore config/quran_reconciliation_state'
+    );
+    assert.equal(
+      await cloudStorage.objectExists(orphanPath),
+      true,
+      'Check 17: Valid Storage object must NEVER be deleted during reconciliation'
+    );
+
+    // Idempotency check: running orphan reconciliation a second time recovers 0 duplicates!
+    const orphanResSecond = await svcCold.reconcileOrphanedStorageObjects('asakaziyo0@gmail.com');
+    assert.equal(orphanResSecond.recoveredCount, 0, 'Check 17: Repeated orphan reconciliation must be idempotent');
+    assert.ok(orphanResSecond.alreadyTrackedCount >= 1, 'Check 17: Already recovered object must be recognized as tracked');
+
+    // -------------------------------------------------------------------------
+    // CHECK 18: Honest Qari Statistics (External CDN ≠ Firebase Storage; Broken ≠ Published; Jahongir honest)
+    // -------------------------------------------------------------------------
+    const allQaris = svcCold.listQaris(true);
+    const mishary = allQaris.find((q) => q.id === 'mishary');
+    const jahongir = allQaris.find((q) => q.id === 'jahongir_nematov');
+    assert.ok(mishary, 'Check 18: Mishary reciter must exist');
+    assert.equal(mishary!.uploadedSurahsCount, 0, 'Check 18: External CDN reciter must report 0 uploadedSurahsCount');
+    assert.equal(mishary!.firebaseStorageSurahsCount, 0, 'Check 18: External CDN reciter must report 0 firebaseStorageSurahsCount');
+    assert.equal(mishary!.syncedSurahsCount, 0, 'Check 18: Unverified external CDN must NEVER blindly claim 114 syncedSurahsCount');
+    assert.equal(mishary!.isCompleteReady, false, 'Check 18: Unverified external CDN must NEVER blindly claim isCompleteReady=true');
+    const misharyCatalog = svcCold.getQariSurahCatalog('mishary', true)!;
+    assert.equal(misharyCatalog.externalCdnAvailableCount, 114, 'Check 18: External CDN streams remain playable separately from Storage uploads');
+    assert.equal(misharyCatalog.syncedCount, 0, 'Check 18: Catalog syncedCount must remain honest (0 until verified)');
+
+    assert.ok(jahongir, 'Check 18: Jahongir Nematov reciter must exist');
+    assert.equal(jahongir!.uploadedSurahsCount, 0, 'Check 18: Jahongir must report 0 uploaded surahs');
+    assert.equal(jahongir!.publishedSurahsCount, 0, 'Check 18: Jahongir must report 0 published surahs');
+    assert.equal(jahongir!.missingSurahsCount, 114, 'Check 18: Jahongir must honestly report 114 missing surahs');
+    assert.equal(jahongir!.isCompleteReady, false, 'Check 18: Jahongir must NOT be marked complete ready');
+
+    // -------------------------------------------------------------------------
+    // CHECK 19: Tombstone Deletion Protection (Deleted items NEVER resurrect from seeds/stale backups)
+    // -------------------------------------------------------------------------
+    const tgCentral = new CentralContentProvider(() => ({
+      articles: [],
+      deletedTombstones: {
+        articles: { 'art-1': '2026-11-28T09:00:00.000Z' },
+      },
+    }));
+    const publishedArticles = tgCentral.getPublishedArticles();
+    assert.ok(
+      !publishedArticles.some((a) => a.id === 'art-1'),
+      'Check 19: Permanently deleted/tombstoned article art-1 must NEVER resurrect from seed defaults'
+    );
+
+    // -------------------------------------------------------------------------
+    // CHECK 20: 5-Language New Uzbek Alphabet Rules (sh->ş, ch->ç, oʻ->ö, gʻ->ğ) + Arabic Untouched + Android Alignment
+    // -------------------------------------------------------------------------
+    const sampleUz = 'Oʻzbekiston shahar va chiroyli bogʻlar';
+    const convertedUz = toNewUzbekAlphabet(sampleUz);
+    assert.ok(convertedUz.includes('Ö') && convertedUz.includes('ş') && convertedUz.includes('ç') && convertedUz.includes('ğ'), 'Check 20: New Uzbek transliteration rules verified');
+    const sampleArabic = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+    assert.equal(toNewUzbekAlphabet(sampleArabic), sampleArabic, 'Check 20: Arabic Qur\'an script must remain 100% untouched');
+    const androidLocKt = fs.readFileSync(
+      path.resolve(process.cwd(), 'android/app/src/main/java/uz/asakaziyo/app/i18n/AsakaLocalization.kt'),
+      'utf-8'
+    );
+    assert.ok(androidLocKt.includes('UZ_NEW("uz-Latn-new"'), 'Check 20: Android UZ_NEW locale aligned to canonical uz-Latn-new');
+    assert.ok(androidLocKt.includes('ARABIC_CHAR_REGEX'), 'Check 20: Android toNewUzbekLatin guards Arabic script');
+
+    console.log('✅ ALL 20 Audio Storage Hardening, Persistence, Consistency & Multi-Platform Audit Checks PASSED!');
   } finally {
     server.close();
     fs.rmSync(tmpRoot, { recursive: true, force: true });

@@ -674,6 +674,9 @@ function readDatabase(): any {
   if (!Array.isArray(data.dailyContent)) data.dailyContent = [];
   if (!data.telegramConfig) data.telegramConfig = defaultData.telegramConfig;
   if (!data.supabaseConfig) data.supabaseConfig = defaultData.supabaseConfig;
+  if (!data.deletedTombstones || typeof data.deletedTombstones !== 'object') {
+    data.deletedTombstones = {};
+  }
 
   return data;
 }
@@ -1232,13 +1235,22 @@ function syncLocalMirrorForDoc(
       displayAnnouncements: 'displayAnnouncements',
     };
 
+    if (!db.deletedTombstones || typeof db.deletedTombstones !== 'object') {
+      db.deletedTombstones = {};
+    }
     const dbKey = arrayCollectionMap[collectionName];
     if (dbKey) {
       if (!Array.isArray(db[dbKey])) db[dbKey] = [];
       if (isDelete) {
         db[dbKey] = db[dbKey].filter((item: any) => String(item?.id) !== String(docId));
+        if (!db.deletedTombstones[collectionName]) db.deletedTombstones[collectionName] = {};
+        db.deletedTombstones[collectionName][String(docId)] = new Date().toISOString();
       } else if (payload) {
         const record = { ...payload, id: payload.id || docId };
+        // Clear tombstone if explicitly recreated/updated after deletion
+        if (db.deletedTombstones[collectionName]?.[String(docId)]) {
+          delete db.deletedTombstones[collectionName][String(docId)];
+        }
         const idx = db[dbKey].findIndex((item: any) => String(item?.id) === String(docId));
         if (idx >= 0) {
           db[dbKey][idx] = { ...db[dbKey][idx], ...record };
@@ -1256,7 +1268,12 @@ function syncLocalMirrorForDoc(
       }
       if (isDelete) {
         delete db.quranAudioOverrides[docId];
+        if (!db.deletedTombstones[collectionName]) db.deletedTombstones[collectionName] = {};
+        db.deletedTombstones[collectionName][String(docId)] = new Date().toISOString();
       } else if (payload) {
+        if (db.deletedTombstones[collectionName]?.[String(docId)]) {
+          delete db.deletedTombstones[collectionName][String(docId)];
+        }
         db.quranAudioOverrides[docId] = { ...db.quranAudioOverrides[docId], ...payload };
       }
       writeDatabase(db);
@@ -1296,10 +1313,47 @@ async function hydrateServerDatabaseFromFirestore(): Promise<void> {
       );
     }
 
-    // 2. Pull Prayer Schedule from live Firestore (`schedules/asaka-main`)
+    // 1b. Hydrate durable deleted tombstones (`config/deleted_tombstones`) from Firestore
+    // so deleted records NEVER resurrect from stale local JSON backups after Cloud Run restart!
+    if (!db.deletedTombstones || typeof db.deletedTombstones !== 'object') {
+      db.deletedTombstones = {};
+    }
+    const tombSnap = await serverReadFirestoreDoc('config', 'deleted_tombstones');
+    if (tombSnap.exists && tombSnap.data && typeof tombSnap.data.collections === 'object') {
+      for (const [colName, colMap] of Object.entries(tombSnap.data.collections as Record<string, any>)) {
+        if (!colMap || typeof colMap !== 'object') continue;
+        if (!db.deletedTombstones[colName]) db.deletedTombstones[colName] = {};
+        for (const [docId, delTs] of Object.entries(colMap as Record<string, any>)) {
+          const tsStr = String(delTs || '');
+          const prevTs = String(db.deletedTombstones[colName][docId] || '');
+          if (tsStr && (!prevTs || tsStr > prevTs)) {
+            db.deletedTombstones[colName][docId] = tsStr;
+          }
+        }
+      }
+    }
+
+    const isTombstoned = (colName: string, docId: string, item?: any): boolean => {
+      const delTs = db.deletedTombstones?.[colName]?.[docId];
+      if (!delTs) return false;
+      const itemTs = String(item?.updatedAt || item?._serverSyncedAt || '');
+      if (!itemTs) return true;
+      return delTs >= itemTs;
+    };
+
+    // 2. Pull Prayer Schedule from live Firestore (`schedules/asaka-main`) — strict MANUAL_ADMIN authority
     const schedSnap = await serverReadFirestoreDoc('schedules', 'asaka-main');
     if (schedSnap.exists && schedSnap.data && Array.isArray(schedSnap.data.times) && schedSnap.data.times.length >= 5) {
-      db.prayerSchedule = { ...db.prayerSchedule, ...schedSnap.data };
+      const remoteUpdated = String(schedSnap.data.updatedAt || schedSnap.data._serverSyncedAt || '');
+      const localUpdated = String(db.prayerSchedule?.updatedAt || '');
+      if (!localUpdated || !remoteUpdated || remoteUpdated >= localUpdated) {
+        db.prayerSchedule = {
+          ...db.prayerSchedule,
+          ...schedSnap.data,
+          id: 'asaka-main',
+          sourceMode: 'MANUAL_ADMIN',
+        };
+      }
       lastVerifiedFirestoreHealth = {
         connected: true,
         checkedAt: new Date().toISOString(),
@@ -1342,19 +1396,26 @@ async function hydrateServerDatabaseFromFirestore(): Promise<void> {
     };
 
     for (const { col, key } of collectionsToHydrate) {
+      // Purge locally cached items whose Firestore tombstone is newer (prevents deleted doc resurrection)
+      if (Array.isArray(db[key])) {
+        db[key] = db[key].filter((item: any) => !item?.id || !isTombstoned(col, String(item.id), item));
+      }
       const colRes = await serverReadFirestoreCollectionDetailed(col);
       if (colRes.ok && colRes.docs.length > 0) {
         const cleanRemote = colRes.docs.filter(
           (docItem: any) =>
             !String(docItem?.id || '').startsWith('e2e-test-') &&
             !String(docItem?.id || '').startsWith('diag-') &&
-            !String(docItem?.id || '').startsWith('audit-test-')
+            !String(docItem?.id || '').startsWith('audit-test-') &&
+            !isTombstoned(col, String(docItem?.id || ''), docItem)
         );
         if (cleanRemote.length > 0) {
           const existingList = Array.isArray(db[key]) ? db[key] : [];
           const mergedMap = new Map<string, any>();
           for (const item of existingList) {
-            if (item?.id) mergedMap.set(String(item.id), item);
+            if (item?.id && !isTombstoned(col, String(item.id), item)) {
+              mergedMap.set(String(item.id), item);
+            }
           }
           for (const remoteItem of cleanRemote) {
             if (remoteItem?.id) {
@@ -1813,13 +1874,28 @@ app.post('/api/admin/firestore/delete', requireAdminAuth, async (req: Request, r
 
   syncLocalMirrorForDoc(String(collectionName), String(docId), null, true);
 
+  // Persist durable tombstone to Firestore so deleted items NEVER resurrect from stale local backups
+  const deletedAt = new Date().toISOString();
+  try {
+    const dbAfterDelete = readDatabase();
+    await serverWriteFirestoreDoc('config', 'deleted_tombstones', {
+      id: 'deleted_tombstones',
+      collections: dbAfterDelete.deletedTombstones || {},
+      updatedAt: deletedAt,
+      updatedBy: req.adminUser?.email || AUTHORIZED_ADMIN_EMAIL,
+    });
+  } catch (tombErr) {
+    console.warn('[Firestore Tombstone] Non-fatal tombstone mirror warning:', tombErr);
+  }
+
   return res.json({
     success: true,
     firestoreConfirmed: true,
+    tombstoneRecorded: true,
     path: result.path,
     projectId: result.projectId,
     databaseId: result.databaseId,
-    deletedAt: new Date().toISOString(),
+    deletedAt,
   });
 });
 
@@ -2308,6 +2384,7 @@ app.post('/api/database/prayer', requireAdminAuth, async (req: Request, res: Res
   const updatedSchedule = {
     ...schedule,
     id: 'asaka-main',
+    sourceMode: 'MANUAL_ADMIN',
     updatedAt: new Date().toISOString(),
     publishedBy: req.adminUser?.email || AUTHORIZED_ADMIN_EMAIL,
   };

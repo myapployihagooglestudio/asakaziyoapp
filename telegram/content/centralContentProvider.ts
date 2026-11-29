@@ -108,6 +108,7 @@ export interface CentralDatabaseSnapshot {
   }>;
   quranReciters?: QuranReciter[];
   quranAudioOverrides?: Record<string, any>;
+  deletedTombstones?: Record<string, Record<string, string>>;
   updatedAt?: string;
 }
 
@@ -140,21 +141,25 @@ export function isRecordVisibleToEndUsers(record: {
  */
 function mergeLiveWithSeeds<T extends { id: string; isArchived?: boolean; status?: string; isPublished?: boolean; scheduledAt?: string }>(
   liveItems: T[] | undefined,
-  seedItems: T[]
+  seedItems: T[],
+  tombstones?: Record<string, string>
 ): T[] {
   const liveById = new Map<string, T>();
   const orderedLive: T[] = [];
 
   for (const item of liveItems || []) {
     if (!item || !item.id) continue;
+    if (tombstones && tombstones[item.id]) continue;
     liveById.set(item.id, item);
     if (isRecordVisibleToEndUsers(item)) {
       orderedLive.push(item);
     }
   }
 
-  // Append built-in seed items ONLY if they haven't been overridden or archived in central DB
-  const remainingSeeds = seedItems.filter((seed) => !liveById.has(seed.id));
+  // Append built-in seed items ONLY if they haven't been overridden, archived, or permanently deleted (tombstoned)
+  const remainingSeeds = seedItems.filter(
+    (seed) => !liveById.has(seed.id) && !(tombstones && tombstones[seed.id])
+  );
   return [...orderedLive, ...remainingSeeds];
 }
 
@@ -179,7 +184,7 @@ export class CentralContentProvider {
 
   getPublishedArticles(): Article[] {
     const snap = this.getSnapshot();
-    return mergeLiveWithSeeds(snap.articles, EDITORIAL_ARTICLES);
+    return mergeLiveWithSeeds(snap.articles, EDITORIAL_ARTICLES, snap.deletedTombstones?.articles);
   }
 
   getArticleById(id: string): Article | null {
@@ -188,7 +193,7 @@ export class CentralContentProvider {
 
   getPublishedNews(): NewsItem[] {
     const snap = this.getSnapshot();
-    return mergeLiveWithSeeds(snap.news, COMMUNITY_NEWS);
+    return mergeLiveWithSeeds(snap.news, COMMUNITY_NEWS, snap.deletedTombstones?.news);
   }
 
   getNewsById(id: string): NewsItem | null {
@@ -197,7 +202,7 @@ export class CentralContentProvider {
 
   getPublishedAnnouncements(): AnnouncementItem[] {
     const snap = this.getSnapshot();
-    return mergeLiveWithSeeds(snap.announcements, COMMUNITY_ANNOUNCEMENTS);
+    return mergeLiveWithSeeds(snap.announcements, COMMUNITY_ANNOUNCEMENTS, snap.deletedTombstones?.announcements);
   }
 
   getAnnouncementById(id: string): AnnouncementItem | null {
@@ -206,7 +211,7 @@ export class CentralContentProvider {
 
   getPublishedHadiths(): HadithItem[] {
     const snap = this.getSnapshot();
-    return mergeLiveWithSeeds(snap.hadiths, AUTHENTIC_HADITHS);
+    return mergeLiveWithSeeds(snap.hadiths, AUTHENTIC_HADITHS, snap.deletedTombstones?.hadiths);
   }
 
   getHadithById(id: string): HadithItem | null {
@@ -215,7 +220,7 @@ export class CentralContentProvider {
 
   getPublishedDhikrs(): DhikrItem[] {
     const snap = this.getSnapshot();
-    return mergeLiveWithSeeds(snap.dhikrs, AUTHENTIC_DHIKRS);
+    return mergeLiveWithSeeds(snap.dhikrs, AUTHENTIC_DHIKRS, snap.deletedTombstones?.dhikrs);
   }
 
   getPublishedAudioItems(): UnifiedAudioItem[] {

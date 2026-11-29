@@ -17,22 +17,34 @@ import androidx.compose.runtime.staticCompositionLocalOf
 enum class AsakaLocale(val code: String, val nativeLabel: String) {
     UZ_LATN("uz-Latn", "Oʻzbek (Lotin)"),
     UZ_CYRL("uz-Cyrl", "Ўзбек (Кирилл)"),
-    UZ_NEW("uz-New", "Yangi oʻzbek (ş ç ö ğ)"),
+    UZ_NEW("uz-Latn-new", "Yangi oʻzbek (ş ç ö ğ)"),
     RU("ru", "Русский"),
     EN("en", "English");
 
     companion object {
         fun fromCode(raw: String?): AsakaLocale {
-            return entries.firstOrNull { it.code.equals(raw, ignoreCase = true) } ?: UZ_LATN
+            val cleaned = raw?.trim() ?: return UZ_LATN
+            if (cleaned.equals("uz-New", ignoreCase = true) || cleaned.equals("uz-Latn-new", ignoreCase = true)) {
+                return UZ_NEW
+            }
+            return entries.firstOrNull { it.code.equals(cleaned, ignoreCase = true) } ?: UZ_LATN
         }
     }
 }
 
+private val ARABIC_CHAR_REGEX = Regex("[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]")
+
 /**
  * Exact New Uzbek Latin transliterator matching the ASAKA ZIYO Web App standard:
  * sh -> ş, ch -> ç, oʻ/o'/o‘ -> ö, gʻ/g'/g‘ -> ğ (preserving capitalization).
+ * CRITICAL: Pure Arabic Qur'an/Hadith strings are returned verbatim and NEVER altered.
  */
 fun toNewUzbekLatin(input: String): String {
+    if (input.isBlank()) return input
+    // If string contains Arabic script and no Latin letters, return strictly untouched
+    if (ARABIC_CHAR_REGEX.containsMatchIn(input) && !input.any { it in 'A'..'Z' || it in 'a'..'z' }) {
+        return input
+    }
     return input
         .replace(Regex("O[ʻ’'‘`]"), "Ö")
         .replace(Regex("o[ʻ’'‘`]"), "ö")

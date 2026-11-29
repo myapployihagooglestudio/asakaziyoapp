@@ -36,7 +36,7 @@
         "Kengaytirilgan Hifz va Murojaʼa rejasi",
         "Ustuvor AI Ustoz va barcha qurilmalarda yagona Premium"
       ],
-      "updatedAt": "2026-11-25T12:19:24.971Z"
+      "updatedAt": "2026-11-29T00:25:39.143Z"
     },
     "premium_3m": {
       "id": "premium_3m",
@@ -1198,6 +1198,116 @@
       "reviewedAt": "2026-11-25T12:28:48.640Z",
       "reviewedBy": "asakaziyo0@gmail.com",
       "activatedSubscriptionId": "web_365a4448de474f54"
+    },
+    "ORD-20261129-70B833": {
+      "orderId": "ORD-20261129-70B833",
+      "userId": "buyer_test_1795911795323",
+      "userDisplayName": "Test Buyer",
+      "platform": "web",
+      "planId": "premium_1m",
+      "planNameUz": "Premium · 1 oylik",
+      "durationDays": 30,
+      "baseAmountUzs": 15000,
+      "discountAmountUzs": 0,
+      "finalAmountUzs": 15000,
+      "paymentMethod": "manual_card",
+      "receiptReference": "CHK-test_1795911795323",
+      "status": "APPROVED",
+      "duplicateRefWarning": false,
+      "createdAt": "2026-11-29T00:23:17.100Z",
+      "reviewedAt": "2026-11-29T00:23:17.278Z",
+      "reviewedBy": "asakaziyo0@gmail.com",
+      "activatedSubscriptionId": "buyer_test_1795911795323"
+    },
+    "ORD-20261129-5C252D": {
+      "orderId": "ORD-20261129-5C252D",
+      "userId": "buyer2_test_1795911795323",
+      "platform": "web",
+      "planId": "premium_1m",
+      "planNameUz": "Premium · 1 oylik",
+      "durationDays": 30,
+      "baseAmountUzs": 15000,
+      "discountAmountUzs": 0,
+      "finalAmountUzs": 15000,
+      "paymentMethod": "manual_card",
+      "receiptReference": "CHK-test_1795911795323",
+      "status": "PENDING",
+      "duplicateRefWarning": true,
+      "createdAt": "2026-11-29T00:23:17.187Z"
+    },
+    "ORD-20261129-E2EF24": {
+      "orderId": "ORD-20261129-E2EF24",
+      "userId": "reject_user_test_1795911795323",
+      "platform": "web",
+      "planId": "premium_1m",
+      "planNameUz": "Premium · 1 oylik",
+      "durationDays": 30,
+      "baseAmountUzs": 15000,
+      "discountAmountUzs": 0,
+      "finalAmountUzs": 15000,
+      "paymentMethod": "manual_card",
+      "receiptReference": "REJ-test_1795911795323",
+      "status": "REJECTED",
+      "duplicateRefWarning": false,
+      "createdAt": "2026-11-29T00:23:17.451Z",
+      "reviewedAt": "2026-11-29T00:23:17.536Z",
+      "reviewedBy": "asakaziyo0@gmail.com",
+      "rejectionReason": "Chek aniq emas"
+    },
+    "ORD-20261129-04F777": {
+      "orderId": "ORD-20261129-04F777",
+      "userId": "buyer_test_1795911937906",
+      "userDisplayName": "Test Buyer",
+      "platform": "web",
+      "planId": "premium_1m",
+      "planNameUz": "Premium · 1 oylik",
+      "durationDays": 30,
+      "baseAmountUzs": 15000,
+      "discountAmountUzs": 0,
+      "finalAmountUzs": 15000,
+      "paymentMethod": "manual_card",
+      "receiptReference": "CHK-test_1795911937906",
+      "status": "APPROVED",
+      "duplicateRefWarning": false,
+      "createdAt": "2026-11-29T00:25:39.231Z",
+      "reviewedAt": "2026-11-29T00:25:39.399Z",
+      "reviewedBy": "asakaziyo0@gmail.com",
+      "activatedSubscriptionId": "buyer_test_1795911937906"
+    },
+    "ORD-20261129-4A79C4": {
+      "orderId": "ORD-20261129-4A79C4",
+      "userId": "buyer2_test_1795911937906",
+      "platform": "web",
+      "planId": "premium_1m",
+      "planNameUz": "Premium · 1 oylik",
+      "durationDays": 30,
+      "baseAmountUzs": 15000,
+      "discountAmountUzs": 0,
+      "finalAmountUzs": 15000,
+      "paymentMethod": "manual_card",
+      "receiptReference": "CHK-test_1795911937906",
+      "status": "PENDING",
+      "duplicateRefWarning": true,
+      "createdAt": "2026-11-29T00:25:39.312Z"
+    },
+    "ORD-20261129-CA6B67": {
+      "orderId": "ORD-20261129-CA6B67",
+      "userId": "reject_user_test_1795911937906",
+      "platform": "web",
+      "planId": "premium_1m",
+      "planNameUz": "Premium · 1 oylik",
+      "durationDays": 30,
+      "baseAmountUzs": 15000,
+      "discountAmountUzs": 0,
+      "finalAmountUzs": 15000,
+      "paymentMethod": "manual_card",
+      "receiptReference": "REJ-test_1795911937906",
+      "status": "REJECTED",
+      "duplicateRefWarning": false,
+      "createdAt": "2026-11-29T00:25:39.561Z",
+      "reviewedAt": "2026-11-29T00:25:39.641Z",
+      "reviewedBy": "asakaziyo0@gmail.com",
+      "rejectionReason": "Chek aniq emas"
     }
   },
   "subscriptions": {
@@ -2178,6 +2288,272 @@
           "timestamp": "2026-11-25T12:28:48.640Z"
         }
       ]
+    },
+    "buyer_test_1795911795323": {
+      "userId": "buyer_test_1795911795323",
+      "status": "ACTIVE",
+      "planId": "premium_1m",
+      "source": "manual_card",
+      "startsAt": "2026-11-29T00:23:17.279Z",
+      "expiresAt": "2026-12-29T00:23:17.279Z",
+      "lastOrderId": "ORD-20261129-70B833",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:23:17.279Z",
+      "history": [
+        {
+          "action": "SUBSCRIPTION_ACTIVATED",
+          "planId": "premium_1m",
+          "status": "ACTIVE",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Karta toʻlovi tasdiqlandi (15000 UZS, ref: CHK-test_1795911795323)",
+          "timestamp": "2026-11-29T00:23:17.279Z"
+        }
+      ]
+    },
+    "gift_test_1795911795323": {
+      "userId": "gift_test_1795911795323",
+      "status": "EXPIRED",
+      "planId": "premium_1m",
+      "source": "manual_card",
+      "startsAt": "2026-11-29T00:23:17.622Z",
+      "expiresAt": "2026-11-29T00:23:16.907Z",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "giftReason": "Ramazon hadyasi",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:23:17.907Z",
+      "history": [
+        {
+          "action": "ADMIN_EXPIRE_NOW",
+          "planId": "premium_1m",
+          "status": "EXPIRED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Muddat tugatildi",
+          "timestamp": "2026-11-29T00:23:17.907Z"
+        },
+        {
+          "action": "ADMIN_SUSPEND",
+          "planId": "premium_1m",
+          "status": "SUSPENDED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Vaqtincha toʻxtatildi",
+          "timestamp": "2026-11-29T00:23:17.798Z"
+        },
+        {
+          "action": "SUBSCRIPTION_ACTIVATED",
+          "planId": "premium_1m",
+          "status": "ACTIVE",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Qoʻshimcha 10 kun",
+          "timestamp": "2026-11-29T00:23:17.710Z"
+        },
+        {
+          "action": "ADMIN_GIFT_GRANTED",
+          "planId": "premium_1m",
+          "status": "GIFTED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Ramazon hadyasi",
+          "timestamp": "2026-11-29T00:23:17.622Z"
+        }
+      ]
+    },
+    "promo_user_test_1795911795323": {
+      "userId": "promo_user_test_1795911795323",
+      "status": "GIFTED",
+      "planId": "premium_1m",
+      "source": "promo_code",
+      "startsAt": "2026-11-29T00:23:17.996Z",
+      "expiresAt": "2026-12-06T00:23:17.996Z",
+      "grantedBy": "promo:ASAKA97988",
+      "giftReason": "ASAKA97988 promokodi orqali +7 kun Premium",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:23:17.996Z",
+      "history": [
+        {
+          "action": "ADMIN_GIFT_GRANTED",
+          "planId": "premium_1m",
+          "status": "GIFTED",
+          "actor": "promo:ASAKA97988",
+          "note": "ASAKA97988 promokodi orqali +7 kun Premium",
+          "timestamp": "2026-11-29T00:23:17.996Z"
+        }
+      ]
+    },
+    "draw_u1_test_1795911795323": {
+      "userId": "draw_u1_test_1795911795323",
+      "status": "GIFTED",
+      "planId": "premium_1m",
+      "source": "random_draw",
+      "startsAt": "2026-11-29T00:23:18.103Z",
+      "expiresAt": "2026-12-29T00:23:18.103Z",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "giftReason": "Tanlov gʻolibi hadyasi: Juma Hadya Tanlovi (test_1795911795323) (+30 kun)",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:23:18.103Z",
+      "history": [
+        {
+          "action": "ADMIN_GIFT_GRANTED",
+          "planId": "premium_1m",
+          "status": "GIFTED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Tanlov gʻolibi hadyasi: Juma Hadya Tanlovi (test_1795911795323) (+30 kun)",
+          "timestamp": "2026-11-29T00:23:18.103Z"
+        }
+      ]
+    },
+    "web_link_test_1795911795323": {
+      "userId": "web_link_test_1795911795323",
+      "status": "ACTIVE",
+      "planId": "premium_1m",
+      "source": "manual_card",
+      "startsAt": "2026-11-29T00:23:18.214Z",
+      "expiresAt": "2026-12-29T00:23:18.214Z",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:23:18.214Z",
+      "history": [
+        {
+          "action": "SUBSCRIPTION_ACTIVATED",
+          "planId": "premium_1m",
+          "status": "ACTIVE",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Admin tomonidan uzaytirildi",
+          "timestamp": "2026-11-29T00:23:18.214Z"
+        }
+      ]
+    },
+    "buyer_test_1795911937906": {
+      "userId": "buyer_test_1795911937906",
+      "status": "ACTIVE",
+      "planId": "premium_1m",
+      "source": "manual_card",
+      "startsAt": "2026-11-29T00:25:39.399Z",
+      "expiresAt": "2026-12-29T00:25:39.399Z",
+      "lastOrderId": "ORD-20261129-04F777",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:25:39.399Z",
+      "history": [
+        {
+          "action": "SUBSCRIPTION_ACTIVATED",
+          "planId": "premium_1m",
+          "status": "ACTIVE",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Karta toʻlovi tasdiqlandi (15000 UZS, ref: CHK-test_1795911937906)",
+          "timestamp": "2026-11-29T00:25:39.399Z"
+        }
+      ]
+    },
+    "gift_test_1795911937906": {
+      "userId": "gift_test_1795911937906",
+      "status": "EXPIRED",
+      "planId": "premium_1m",
+      "source": "manual_card",
+      "startsAt": "2026-11-29T00:25:39.730Z",
+      "expiresAt": "2026-11-29T00:25:38.974Z",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "giftReason": "Ramazon hadyasi",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:25:39.974Z",
+      "history": [
+        {
+          "action": "ADMIN_EXPIRE_NOW",
+          "planId": "premium_1m",
+          "status": "EXPIRED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Muddat tugatildi",
+          "timestamp": "2026-11-29T00:25:39.974Z"
+        },
+        {
+          "action": "ADMIN_SUSPEND",
+          "planId": "premium_1m",
+          "status": "SUSPENDED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Vaqtincha toʻxtatildi",
+          "timestamp": "2026-11-29T00:25:39.887Z"
+        },
+        {
+          "action": "SUBSCRIPTION_ACTIVATED",
+          "planId": "premium_1m",
+          "status": "ACTIVE",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Qoʻshimcha 10 kun",
+          "timestamp": "2026-11-29T00:25:39.813Z"
+        },
+        {
+          "action": "ADMIN_GIFT_GRANTED",
+          "planId": "premium_1m",
+          "status": "GIFTED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Ramazon hadyasi",
+          "timestamp": "2026-11-29T00:25:39.730Z"
+        }
+      ]
+    },
+    "promo_user_test_1795911937906": {
+      "userId": "promo_user_test_1795911937906",
+      "status": "GIFTED",
+      "planId": "premium_1m",
+      "source": "promo_code",
+      "startsAt": "2026-11-29T00:25:40.072Z",
+      "expiresAt": "2026-12-06T00:25:40.072Z",
+      "grantedBy": "promo:ASAKA40064",
+      "giftReason": "ASAKA40064 promokodi orqali +7 kun Premium",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:25:40.072Z",
+      "history": [
+        {
+          "action": "ADMIN_GIFT_GRANTED",
+          "planId": "premium_1m",
+          "status": "GIFTED",
+          "actor": "promo:ASAKA40064",
+          "note": "ASAKA40064 promokodi orqali +7 kun Premium",
+          "timestamp": "2026-11-29T00:25:40.072Z"
+        }
+      ]
+    },
+    "draw_u2_test_1795911937906": {
+      "userId": "draw_u2_test_1795911937906",
+      "status": "GIFTED",
+      "planId": "premium_1m",
+      "source": "random_draw",
+      "startsAt": "2026-11-29T00:25:40.174Z",
+      "expiresAt": "2026-12-29T00:25:40.174Z",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "giftReason": "Tanlov gʻolibi hadyasi: Juma Hadya Tanlovi (test_1795911937906) (+30 kun)",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:25:40.174Z",
+      "history": [
+        {
+          "action": "ADMIN_GIFT_GRANTED",
+          "planId": "premium_1m",
+          "status": "GIFTED",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Tanlov gʻolibi hadyasi: Juma Hadya Tanlovi (test_1795911937906) (+30 kun)",
+          "timestamp": "2026-11-29T00:25:40.174Z"
+        }
+      ]
+    },
+    "web_link_test_1795911937906": {
+      "userId": "web_link_test_1795911937906",
+      "status": "ACTIVE",
+      "planId": "premium_1m",
+      "source": "manual_card",
+      "startsAt": "2026-11-29T00:25:40.298Z",
+      "expiresAt": "2026-12-29T00:25:40.298Z",
+      "grantedBy": "asakaziyo0@gmail.com",
+      "isSuspended": false,
+      "updatedAt": "2026-11-29T00:25:40.298Z",
+      "history": [
+        {
+          "action": "SUBSCRIPTION_ACTIVATED",
+          "planId": "premium_1m",
+          "status": "ACTIVE",
+          "actor": "asakaziyo0@gmail.com",
+          "note": "Admin tomonidan uzaytirildi",
+          "timestamp": "2026-11-29T00:25:40.298Z"
+        }
+      ]
     }
   },
   "promoCodes": {
@@ -2417,6 +2793,44 @@
       "isActive": true,
       "createdAt": "2026-11-25T11:14:29.473Z",
       "createdBy": "asakaziyo0@gmail.com"
+    },
+    "ASAKA97988": {
+      "code": "ASAKA97988",
+      "titleUz": "E2E 7 kunlik hadya",
+      "type": "free_premium_days",
+      "value": 7,
+      "maxUses": 10,
+      "usedCount": 1,
+      "usedByUserIds": [
+        "promo_user_test_1795911795323"
+      ],
+      "applicablePlans": [
+        "premium_1m",
+        "premium_3m",
+        "premium_6m"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-29T00:23:17.991Z",
+      "createdBy": "asakaziyo0@gmail.com"
+    },
+    "ASAKA40064": {
+      "code": "ASAKA40064",
+      "titleUz": "E2E 7 kunlik hadya",
+      "type": "free_premium_days",
+      "value": 7,
+      "maxUses": 10,
+      "usedCount": 1,
+      "usedByUserIds": [
+        "promo_user_test_1795911937906"
+      ],
+      "applicablePlans": [
+        "premium_1m",
+        "premium_3m",
+        "premium_6m"
+      ],
+      "isActive": true,
+      "createdAt": "2026-11-29T00:25:40.066Z",
+      "createdBy": "asakaziyo0@gmail.com"
     }
   },
   "campaigns": {},
@@ -2627,6 +3041,82 @@
       "drawnBy": "asakaziyo0@gmail.com",
       "approvedAt": "2026-11-25T08:08:22.010Z",
       "approvedBy": "asakaziyo0@gmail.com"
+    },
+    "draw_1795911798076_37e5": {
+      "id": "draw_1795911798076_37e5",
+      "titleUz": "Juma Hadya Tanlovi (test_1795911795323)",
+      "descriptionUz": "Bepul ishtirok etiladigan hadya tanlovi.",
+      "prizePlanId": "premium_1m",
+      "prizeDays": 30,
+      "winnersCount": 1,
+      "entryType": "FREE_ONLY",
+      "status": "APPROVED_AND_GRANTED",
+      "startsAt": "2026-11-29T00:23:18.076Z",
+      "endsAt": "2026-12-13T00:23:18.076Z",
+      "entries": [
+        {
+          "userId": "draw_u1_test_1795911795323",
+          "displayName": "Abdulloh",
+          "platform": "web",
+          "joinedAt": "2026-11-29T00:23:18.081Z"
+        },
+        {
+          "userId": "draw_u2_test_1795911795323",
+          "displayName": "Bilol",
+          "platform": "telegram_miniapp",
+          "joinedAt": "2026-11-29T00:23:18.090Z"
+        }
+      ],
+      "selectedWinnerUserIds": [
+        "draw_u1_test_1795911795323"
+      ],
+      "approvedWinnerUserIds": [
+        "draw_u1_test_1795911795323"
+      ],
+      "createdAt": "2026-11-29T00:23:18.076Z",
+      "createdBy": "asakaziyo0@gmail.com",
+      "drawnAt": "2026-11-29T00:23:18.096Z",
+      "drawnBy": "asakaziyo0@gmail.com",
+      "approvedAt": "2026-11-29T00:23:18.177Z",
+      "approvedBy": "asakaziyo0@gmail.com"
+    },
+    "draw_1795911940152_4163": {
+      "id": "draw_1795911940152_4163",
+      "titleUz": "Juma Hadya Tanlovi (test_1795911937906)",
+      "descriptionUz": "Bepul ishtirok etiladigan hadya tanlovi.",
+      "prizePlanId": "premium_1m",
+      "prizeDays": 30,
+      "winnersCount": 1,
+      "entryType": "FREE_ONLY",
+      "status": "APPROVED_AND_GRANTED",
+      "startsAt": "2026-11-29T00:25:40.152Z",
+      "endsAt": "2026-12-13T00:25:40.153Z",
+      "entries": [
+        {
+          "userId": "draw_u1_test_1795911937906",
+          "displayName": "Abdulloh",
+          "platform": "web",
+          "joinedAt": "2026-11-29T00:25:40.157Z"
+        },
+        {
+          "userId": "draw_u2_test_1795911937906",
+          "displayName": "Bilol",
+          "platform": "telegram_miniapp",
+          "joinedAt": "2026-11-29T00:25:40.164Z"
+        }
+      ],
+      "selectedWinnerUserIds": [
+        "draw_u2_test_1795911937906"
+      ],
+      "approvedWinnerUserIds": [
+        "draw_u2_test_1795911937906"
+      ],
+      "createdAt": "2026-11-29T00:25:40.152Z",
+      "createdBy": "asakaziyo0@gmail.com",
+      "drawnAt": "2026-11-29T00:25:40.170Z",
+      "drawnBy": "asakaziyo0@gmail.com",
+      "approvedAt": "2026-11-29T00:25:40.249Z",
+      "approvedBy": "asakaziyo0@gmail.com"
     }
   },
   "accountLinks": {
@@ -2641,7 +3131,9 @@
     "and_e2e_mww71iam": "web_e2e_mww71iam",
     "and_e2e_mww72ac2": "web_e2e_mww72ac2",
     "and_e2e_mww72yp9": "web_e2e_mww72yp9",
-    "and_e2e_mww73nbj": "web_e2e_mww73nbj"
+    "and_e2e_mww73nbj": "web_e2e_mww73nbj",
+    "tg:880098212": "web_link_test_1795911795323",
+    "tg:880040295": "web_link_test_1795911937906"
   },
   "pendingLinkCodes": {
     "165021": {
@@ -2658,6 +3150,13 @@
       "expiresAt": "2026-11-25T08:26:03.833Z",
       "used": true
     },
+    "268451": {
+      "code": "268451",
+      "primaryUserId": "web_link_test_1795911795323",
+      "createdAt": "2026-11-29T00:23:18.305Z",
+      "expiresAt": "2026-11-29T00:38:18.305Z",
+      "used": true
+    },
     "320026": {
       "code": "320026",
       "primaryUserId": "android_subtest_1795605268225_547f18_u1",
@@ -2670,6 +3169,13 @@
       "primaryUserId": "web_link_test_1795594101187",
       "createdAt": "2026-11-25T08:08:22.052Z",
       "expiresAt": "2026-11-25T08:23:22.052Z",
+      "used": true
+    },
+    "439319": {
+      "code": "439319",
+      "primaryUserId": "web_link_test_1795911937906",
+      "createdAt": "2026-11-29T00:25:40.375Z",
+      "expiresAt": "2026-11-29T00:40:40.375Z",
       "used": true
     },
     "474029": {
@@ -3107,9 +3613,480 @@
       "platforms": [
         "android"
       ]
+    },
+    "web_free_test_1795911795323": {
+      "userId": "web_free_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:16.714Z",
+      "lastSeenAt": "2026-11-29T00:23:16.884Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "buyer_test_1795911795323": {
+      "userId": "buyer_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:17.100Z",
+      "lastSeenAt": "2026-11-29T00:23:17.447Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "buyer2_test_1795911795323": {
+      "userId": "buyer2_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:17.187Z",
+      "lastSeenAt": "2026-11-29T00:23:17.187Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "reject_user_test_1795911795323": {
+      "userId": "reject_user_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:17.451Z",
+      "lastSeenAt": "2026-11-29T00:23:17.618Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "gift_test_1795911795323": {
+      "userId": "gift_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:17.886Z",
+      "lastSeenAt": "2026-11-29T00:23:17.984Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "draw_u1_test_1795911795323": {
+      "userId": "draw_u1_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:18.081Z",
+      "lastSeenAt": "2026-11-29T00:23:18.185Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "draw_u2_test_1795911795323": {
+      "userId": "draw_u2_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:18.090Z",
+      "lastSeenAt": "2026-11-29T00:23:18.090Z",
+      "platforms": [
+        "telegram_miniapp"
+      ]
+    },
+    "web_link_test_1795911795323": {
+      "userId": "web_link_test_1795911795323",
+      "firstSeenAt": "2026-11-29T00:23:18.314Z",
+      "lastSeenAt": "2026-11-29T00:23:18.314Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "web_free_test_1795911937906": {
+      "userId": "web_free_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:38.842Z",
+      "lastSeenAt": "2026-11-29T00:25:39.038Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "buyer_test_1795911937906": {
+      "userId": "buyer_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:39.231Z",
+      "lastSeenAt": "2026-11-29T00:25:39.557Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "buyer2_test_1795911937906": {
+      "userId": "buyer2_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:39.312Z",
+      "lastSeenAt": "2026-11-29T00:25:39.312Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "reject_user_test_1795911937906": {
+      "userId": "reject_user_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:39.561Z",
+      "lastSeenAt": "2026-11-29T00:25:39.725Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "gift_test_1795911937906": {
+      "userId": "gift_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:39.965Z",
+      "lastSeenAt": "2026-11-29T00:25:40.061Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "draw_u1_test_1795911937906": {
+      "userId": "draw_u1_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:40.157Z",
+      "lastSeenAt": "2026-11-29T00:25:40.157Z",
+      "platforms": [
+        "web"
+      ]
+    },
+    "draw_u2_test_1795911937906": {
+      "userId": "draw_u2_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:40.164Z",
+      "lastSeenAt": "2026-11-29T00:25:40.256Z",
+      "platforms": [
+        "telegram_miniapp",
+        "web"
+      ]
+    },
+    "web_link_test_1795911937906": {
+      "userId": "web_link_test_1795911937906",
+      "firstSeenAt": "2026-11-29T00:25:40.387Z",
+      "lastSeenAt": "2026-11-29T00:25:40.387Z",
+      "platforms": [
+        "web"
+      ]
     }
   },
   "auditLogs": [
+    {
+      "id": "saud_1795911940381_7939a7",
+      "actor": "tg:880040295",
+      "action": "ACCOUNT_LINKED",
+      "targetType": "account_link",
+      "targetId": "web_link_test_1795911937906",
+      "details": "tg:880040295 hisobi web_link_test_1795911937906 bilan bogʻlandi",
+      "createdAt": "2026-11-29T00:25:40.381Z"
+    },
+    {
+      "id": "saud_1795911940298_11acd2",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_ACTIVATED",
+      "targetType": "subscription",
+      "targetId": "web_link_test_1795911937906",
+      "details": "premium_1m (+30 kun) -> 2026-12-29T00:25:40.298Z",
+      "createdAt": "2026-11-29T00:25:40.298Z"
+    },
+    {
+      "id": "saud_1795911940249_418e7a",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "RANDOM_DRAW_APPROVED_AND_GRANTED",
+      "targetType": "random_draw",
+      "targetId": "draw_1795911940152_4163",
+      "details": "1 nafar gʻolibga 30 kunlik GIFTED Premium berildi",
+      "createdAt": "2026-11-29T00:25:40.249Z"
+    },
+    {
+      "id": "saud_1795911940174_2b0501",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_GIFTED",
+      "targetType": "subscription",
+      "targetId": "draw_u2_test_1795911937906",
+      "details": "premium_1m (+30 kun) -> 2026-12-29T00:25:40.174Z",
+      "createdAt": "2026-11-29T00:25:40.174Z"
+    },
+    {
+      "id": "saud_1795911940170_515fc0",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "RANDOM_DRAW_SELECTED_CSPRNG",
+      "targetType": "random_draw",
+      "targetId": "draw_1795911940152_4163",
+      "details": "Ishtirokchilar: 2, tanlangan gʻoliblar: draw_u2_test_1795911937906",
+      "createdAt": "2026-11-29T00:25:40.170Z"
+    },
+    {
+      "id": "saud_1795911940153_1b0dae",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "RANDOM_DRAW_CREATED",
+      "targetType": "random_draw",
+      "targetId": "draw_1795911940152_4163",
+      "details": "Juma Hadya Tanlovi (test_1795911937906) (1 gʻolib, 30 kun)",
+      "createdAt": "2026-11-29T00:25:40.153Z"
+    },
+    {
+      "id": "saud_1795911940072_3033d0",
+      "actor": "promo:ASAKA40064",
+      "action": "SUBSCRIPTION_GIFTED",
+      "targetType": "subscription",
+      "targetId": "promo_user_test_1795911937906",
+      "details": "premium_1m (+7 kun) -> 2026-12-06T00:25:40.072Z",
+      "createdAt": "2026-11-29T00:25:40.072Z"
+    },
+    {
+      "id": "saud_1795911940066_2000ed",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PROMO_SAVED",
+      "targetType": "promo",
+      "targetId": "ASAKA40064",
+      "details": "free_premium_days: 7",
+      "createdAt": "2026-11-29T00:25:40.066Z"
+    },
+    {
+      "id": "saud_1795911939974_294f23",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_EXPIRE_NOW",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911937906",
+      "details": "Muddat tugatildi",
+      "createdAt": "2026-11-29T00:25:39.974Z"
+    },
+    {
+      "id": "saud_1795911939888_f45b67",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_SUSPEND",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911937906",
+      "details": "Vaqtincha toʻxtatildi",
+      "createdAt": "2026-11-29T00:25:39.888Z"
+    },
+    {
+      "id": "saud_1795911939813_4260b8",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_ACTIVATED",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911937906",
+      "details": "premium_1m (+10 kun) -> 2026-12-24T00:25:39.730Z",
+      "createdAt": "2026-11-29T00:25:39.813Z"
+    },
+    {
+      "id": "saud_1795911939730_eb0085",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_GIFTED",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911937906",
+      "details": "premium_1m (+15 kun) -> 2026-12-14T00:25:39.730Z",
+      "createdAt": "2026-11-29T00:25:39.730Z"
+    },
+    {
+      "id": "saud_1795911939641_5cd6f6",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PAYMENT_ORDER_REJECTED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-CA6B67",
+      "details": "Sabab: Chek aniq emas",
+      "createdAt": "2026-11-29T00:25:39.642Z"
+    },
+    {
+      "id": "saud_1795911939561_432b29",
+      "actor": "reject_user_test_1795911937906",
+      "action": "PAYMENT_ORDER_CREATED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-CA6B67",
+      "details": "Premium · 1 oylik · 15000 UZS · Ref: REJ-test_1795911937906",
+      "createdAt": "2026-11-29T00:25:39.561Z"
+    },
+    {
+      "id": "saud_1795911939476_cfd76d",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PAYMENT_ORDER_APPROVED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-04F777",
+      "details": "buyer_test_1795911937906 -> premium_1m (+30 kun)",
+      "createdAt": "2026-11-29T00:25:39.476Z"
+    },
+    {
+      "id": "saud_1795911939399_08e0f5",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_ACTIVATED",
+      "targetType": "subscription",
+      "targetId": "buyer_test_1795911937906",
+      "details": "premium_1m (+30 kun) -> 2026-12-29T00:25:39.399Z",
+      "createdAt": "2026-11-29T00:25:39.400Z"
+    },
+    {
+      "id": "saud_1795911939312_a413da",
+      "actor": "buyer2_test_1795911937906",
+      "action": "PAYMENT_ORDER_CREATED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-4A79C4",
+      "details": "Premium · 1 oylik · 15000 UZS · Ref: CHK-test_1795911937906 [DUPLICATE_REF_WARNING]",
+      "createdAt": "2026-11-29T00:25:39.312Z"
+    },
+    {
+      "id": "saud_1795911939231_462d81",
+      "actor": "buyer_test_1795911937906",
+      "action": "PAYMENT_ORDER_CREATED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-04F777",
+      "details": "Premium · 1 oylik · 15000 UZS · Ref: CHK-test_1795911937906",
+      "createdAt": "2026-11-29T00:25:39.231Z"
+    },
+    {
+      "id": "saud_1795911939143_a2bfd3",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PLAN_UPDATED",
+      "targetType": "plan",
+      "targetId": "premium_1m",
+      "details": "Premium · 1 oylik -> 15000 UZS (30 kun)",
+      "createdAt": "2026-11-29T00:25:39.143Z"
+    },
+    {
+      "id": "saud_1795911798310_1adda3",
+      "actor": "tg:880098212",
+      "action": "ACCOUNT_LINKED",
+      "targetType": "account_link",
+      "targetId": "web_link_test_1795911795323",
+      "details": "tg:880098212 hisobi web_link_test_1795911795323 bilan bogʻlandi",
+      "createdAt": "2026-11-29T00:23:18.310Z"
+    },
+    {
+      "id": "saud_1795911798214_6cf98e",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_ACTIVATED",
+      "targetType": "subscription",
+      "targetId": "web_link_test_1795911795323",
+      "details": "premium_1m (+30 kun) -> 2026-12-29T00:23:18.214Z",
+      "createdAt": "2026-11-29T00:23:18.215Z"
+    },
+    {
+      "id": "saud_1795911798177_c16717",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "RANDOM_DRAW_APPROVED_AND_GRANTED",
+      "targetType": "random_draw",
+      "targetId": "draw_1795911798076_37e5",
+      "details": "1 nafar gʻolibga 30 kunlik GIFTED Premium berildi",
+      "createdAt": "2026-11-29T00:23:18.177Z"
+    },
+    {
+      "id": "saud_1795911798103_cf8230",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_GIFTED",
+      "targetType": "subscription",
+      "targetId": "draw_u1_test_1795911795323",
+      "details": "premium_1m (+30 kun) -> 2026-12-29T00:23:18.103Z",
+      "createdAt": "2026-11-29T00:23:18.103Z"
+    },
+    {
+      "id": "saud_1795911798096_7ddd1e",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "RANDOM_DRAW_SELECTED_CSPRNG",
+      "targetType": "random_draw",
+      "targetId": "draw_1795911798076_37e5",
+      "details": "Ishtirokchilar: 2, tanlangan gʻoliblar: draw_u1_test_1795911795323",
+      "createdAt": "2026-11-29T00:23:18.096Z"
+    },
+    {
+      "id": "saud_1795911798076_7647c1",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "RANDOM_DRAW_CREATED",
+      "targetType": "random_draw",
+      "targetId": "draw_1795911798076_37e5",
+      "details": "Juma Hadya Tanlovi (test_1795911795323) (1 gʻolib, 30 kun)",
+      "createdAt": "2026-11-29T00:23:18.076Z"
+    },
+    {
+      "id": "saud_1795911797996_5e1347",
+      "actor": "promo:ASAKA97988",
+      "action": "SUBSCRIPTION_GIFTED",
+      "targetType": "subscription",
+      "targetId": "promo_user_test_1795911795323",
+      "details": "premium_1m (+7 kun) -> 2026-12-06T00:23:17.996Z",
+      "createdAt": "2026-11-29T00:23:17.996Z"
+    },
+    {
+      "id": "saud_1795911797991_f63428",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PROMO_SAVED",
+      "targetType": "promo",
+      "targetId": "ASAKA97988",
+      "details": "free_premium_days: 7",
+      "createdAt": "2026-11-29T00:23:17.991Z"
+    },
+    {
+      "id": "saud_1795911797907_becead",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_EXPIRE_NOW",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911795323",
+      "details": "Muddat tugatildi",
+      "createdAt": "2026-11-29T00:23:17.907Z"
+    },
+    {
+      "id": "saud_1795911797798_a9dbb4",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_SUSPEND",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911795323",
+      "details": "Vaqtincha toʻxtatildi",
+      "createdAt": "2026-11-29T00:23:17.798Z"
+    },
+    {
+      "id": "saud_1795911797711_ea918c",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_ACTIVATED",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911795323",
+      "details": "premium_1m (+10 kun) -> 2026-12-24T00:23:17.622Z",
+      "createdAt": "2026-11-29T00:23:17.711Z"
+    },
+    {
+      "id": "saud_1795911797622_2f52d9",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_GIFTED",
+      "targetType": "subscription",
+      "targetId": "gift_test_1795911795323",
+      "details": "premium_1m (+15 kun) -> 2026-12-14T00:23:17.622Z",
+      "createdAt": "2026-11-29T00:23:17.622Z"
+    },
+    {
+      "id": "saud_1795911797536_3d0036",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PAYMENT_ORDER_REJECTED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-E2EF24",
+      "details": "Sabab: Chek aniq emas",
+      "createdAt": "2026-11-29T00:23:17.536Z"
+    },
+    {
+      "id": "saud_1795911797451_b8ff04",
+      "actor": "reject_user_test_1795911795323",
+      "action": "PAYMENT_ORDER_CREATED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-E2EF24",
+      "details": "Premium · 1 oylik · 15000 UZS · Ref: REJ-test_1795911795323",
+      "createdAt": "2026-11-29T00:23:17.451Z"
+    },
+    {
+      "id": "saud_1795911797359_0a54cc",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PAYMENT_ORDER_APPROVED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-70B833",
+      "details": "buyer_test_1795911795323 -> premium_1m (+30 kun)",
+      "createdAt": "2026-11-29T00:23:17.359Z"
+    },
+    {
+      "id": "saud_1795911797279_ddc8ad",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "SUBSCRIPTION_ACTIVATED",
+      "targetType": "subscription",
+      "targetId": "buyer_test_1795911795323",
+      "details": "premium_1m (+30 kun) -> 2026-12-29T00:23:17.279Z",
+      "createdAt": "2026-11-29T00:23:17.279Z"
+    },
+    {
+      "id": "saud_1795911797187_604586",
+      "actor": "buyer2_test_1795911795323",
+      "action": "PAYMENT_ORDER_CREATED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-5C252D",
+      "details": "Premium · 1 oylik · 15000 UZS · Ref: CHK-test_1795911795323 [DUPLICATE_REF_WARNING]",
+      "createdAt": "2026-11-29T00:23:17.187Z"
+    },
+    {
+      "id": "saud_1795911797100_a7db16",
+      "actor": "buyer_test_1795911795323",
+      "action": "PAYMENT_ORDER_CREATED",
+      "targetType": "order",
+      "targetId": "ORD-20261129-70B833",
+      "details": "Premium · 1 oylik · 15000 UZS · Ref: CHK-test_1795911795323",
+      "createdAt": "2026-11-29T00:23:17.100Z"
+    },
+    {
+      "id": "saud_1795911796999_b3986b",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "PLAN_UPDATED",
+      "targetType": "plan",
+      "targetId": "premium_1m",
+      "details": "Premium · 1 oylik -> 15000 UZS (30 kun)",
+      "createdAt": "2026-11-29T00:23:16.999Z"
+    },
     {
       "id": "saud_1795615490013_0d5983",
       "actor": "and_e2e_mww73nbj",
@@ -4722,5 +5699,5 @@
       "createdAt": "2026-11-25T05:12:24.650Z"
     }
   ],
-  "updatedAt": "2026-11-28T01:57:23.171Z"
+  "updatedAt": "2026-11-29T00:25:40.387Z"
 }

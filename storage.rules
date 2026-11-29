@@ -37,10 +37,10 @@ service firebase.storage {
     // quran-audio/{qariId}/surah-{001..114}/v{version}-{sha12}.{ext}
     match /quran-audio/{qariId}/{surahSlot}/{fileName} {
       allow read: if true;
-      // Only create new immutable versions — NEVER overwrite or delete an existing version!
+      // Only create new immutable versions — NEVER overwrite, update, or delete an existing version!
+      // Custom metadata is attached atomically at initial creation time (multipart upload / Admin SDK).
       allow create: if isAsakaAdmin() && isValidAudioUpload();
-      allow update: if isAsakaAdmin() && resource.size == request.resource.size; // metadata patch only
-      allow delete: if false;
+      allow update, delete: if false;
     }
 
     // Legacy reciter migration prefix (immutable create only)

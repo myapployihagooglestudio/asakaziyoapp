@@ -23,6 +23,7 @@ import {
   FirebaseAudioStorageDriver,
   buildImmutableAudioStoragePath,
   buildImmutableAvatarStoragePath,
+  parseImmutableAudioStoragePath,
 } from './firebaseAudioStorage';
 
 export const ODILJON_QORI_ID = 'odiljon_qori';
@@ -49,6 +50,11 @@ export interface QariProfileRecord {
   isProtectedPermanent?: boolean;
   sortOrder: number;
   externalSurahBaseUrl?: string; // Only for verified canonical public CDNs (never fabricated!)
+  audioSourceType?: 'firebase_storage' | 'external_cdn' | 'hybrid';
+  externalCdnConfigured?: boolean;
+  firebaseStorageSurahsCount?: number;
+  verifiedExternalSurahsCount?: number;
+  verifiedExternalSurahNumbers?: number[];
   uploadedSurahsCount: number;
   verifiedSurahsCount?: number;
   publishedSurahsCount: number;
@@ -1069,13 +1075,325 @@ export class QuranEcosystemService {
   }
 
   /**
-   * Retries all pending Firestore metadata writes in the reconciliation queue.
+   * Persists a lightweight durable reconciliation state summary into Firestore (`config/quran_reconciliation_state`)
+   * whenever Firestore is reachable, so Cloud Run restarts do not depend solely on ephemeral local JSON files.
    */
-  public async reconcilePendingFirestoreWrites(actor = 'system_reconciler'): Promise<{
+  private async persistDurableReconciliationSummaryToFirestore(extra?: {
+    lastOrphanScanAt?: string;
+    lastOrphanRecoveredCount?: number;
+    actor?: string;
+  }): Promise<void> {
+    if (!this.firestoreMirror) return;
+    try {
+      await this.firestoreMirror('config', 'quran_reconciliation_state', {
+        id: 'quran_reconciliation_state',
+        pendingCount: this.reconciliationQueue.length,
+        pendingTargets: this.reconciliationQueue.slice(0, 100).map((item) => ({
+          id: item.id,
+          collection: item.collection,
+          docId: item.docId,
+          attempts: item.attempts,
+          lastErrorCode: item.lastErrorCode || null,
+          lastAttemptAt: item.lastAttemptAt,
+        })),
+        lastOrphanScanAt: extra?.lastOrphanScanAt || null,
+        lastOrphanRecoveredCount: extra?.lastOrphanRecoveredCount ?? 0,
+        updatedAt: new Date().toISOString(),
+        updatedBy: extra?.actor || 'system_reconciler',
+      });
+    } catch {
+      // Non-fatal: Firestore may currently be unreachable; Storage object inventory remains the durable fallback
+    }
+  }
+
+  /**
+   * Restart-safe Storage-to-Firestore Orphan Inventory & Recovery:
+   * Scans immutable audio objects in Firebase Storage (`quran-audio/{qariId}/surah-{001..114}/v{N}-{sha12}.{ext}`),
+   * detects any valid uploaded binary whose Firestore metadata write failed before a Cloud Run restart,
+   * verifies magic bytes + SHA-256 directly from Storage, and idempotently reconstructs & writes Firestore metadata.
+   * NEVER deletes valid Firebase Storage objects!
+   */
+  public async reconcileOrphanedStorageObjects(
+    actor = 'system_reconciler',
+    firebaseIdToken?: string
+  ): Promise<{
+    ok: boolean;
+    scannedObjects: number;
+    alreadyTrackedCount: number;
+    recoveredCount: number;
+    corruptedCount: number;
+    firestoreWriteFailures: number;
+    recoveredIds: string[];
+    errors: Array<{ objectPath: string; error: string }>;
+  }> {
+    const errors: Array<{ objectPath: string; error: string }> = [];
+    const recoveredIds: string[] = [];
+    let scannedObjects = 0;
+    let alreadyTrackedCount = 0;
+    let recoveredCount = 0;
+    let corruptedCount = 0;
+    let firestoreWriteFailures = 0;
+
+    let objects;
+    try {
+      objects = await this.audioStorage.listObjects('quran-audio/', firebaseIdToken);
+    } catch (err: any) {
+      const msg = err?.message || String(err);
+      this.recordErrorLog('reconcile_storage_orphans', 'quran-audio/', err?.code || 'STORAGE_LIST_FAILED', msg);
+      return {
+        ok: false,
+        scannedObjects: 0,
+        alreadyTrackedCount: 0,
+        recoveredCount: 0,
+        corruptedCount: 0,
+        firestoreWriteFailures: 0,
+        recoveredIds: [],
+        errors: [{ objectPath: 'quran-audio/', error: msg }],
+      };
+    }
+
+    // Group valid canonical paths by audioId and process ascending by version for idempotent history rebuild
+    const grouped = new Map<
+      string,
+      Array<{
+        meta: (typeof objects)[number];
+        parsed: NonNullable<ReturnType<typeof parseImmutableAudioStoragePath>>;
+      }>
+    >();
+
+    for (const meta of objects) {
+      scannedObjects += 1;
+      const parsed = parseImmutableAudioStoragePath(meta.objectPath);
+      if (!parsed) continue;
+      const audioId = `${parsed.qariId}_s${String(parsed.surahNumber).padStart(3, '0')}`;
+      const list = grouped.get(audioId) || [];
+      list.push({ meta, parsed });
+      grouped.set(audioId, list);
+    }
+
+    const touchedQariIds = new Set<string>();
+    const now = new Date().toISOString();
+
+    for (const [audioId, entries] of grouped.entries()) {
+      entries.sort((a, b) => a.parsed.version - b.parsed.version);
+      const qariId = entries[0].parsed.qariId;
+      const surahNum = entries[0].parsed.surahNumber;
+      const surahInfo = SURAHS_LIST.find((s) => s.number === surahNum);
+      if (!surahInfo) continue;
+
+      // Ensure Qari profile exists (if orphaned after cold start before qariProfiles doc synced)
+      if (!this.store.qaris[qariId]) {
+        this.store.qaris[qariId] = {
+          id: qariId,
+          nameUz: qariId === ODILJON_QORI_ID ? 'Odiljon qori' : qariId,
+          nameAr: qariId === ODILJON_QORI_ID ? 'عادل جان قارئ' : qariId,
+          nameLatn: qariId === ODILJON_QORI_ID ? 'Odiljon qori' : qariId,
+          countryUz: 'Oʻzbekiston',
+          styleUz: 'Murattal · Firebase Storageʼdan tiklangan',
+          bioUz: 'Firebase Storage obyektlari inventarizatsiyasi orqali tiklangan qori profili.',
+          isActive: true,
+          isVerified: true,
+          isFeatured: qariId === ODILJON_QORI_ID,
+          isProtectedPermanent: qariId === ODILJON_QORI_ID,
+          sortOrder: 50,
+          uploadedSurahsCount: 0,
+          verifiedSurahsCount: 0,
+          publishedSurahsCount: 0,
+          syncedSurahsCount: 0,
+          archivedSurahsCount: 0,
+          missingSurahsCount: 114,
+          isCompleteReady: false,
+          createdAt: now,
+          updatedAt: now,
+          updatedBy: actor,
+        };
+      }
+
+      for (const { meta, parsed } of entries) {
+        const existing = this.store.audioFiles[audioId];
+        const alreadyInHistory = Boolean(
+          existing &&
+            (existing.storagePath === meta.objectPath ||
+              existing.versionHistory?.some((v) => v.storagePath === meta.objectPath))
+        );
+        if (alreadyInHistory && existing?.reconciliationStatus === 'synced') {
+          alreadyTrackedCount += 1;
+          continue;
+        }
+
+        // Download object bytes from Firebase Storage to verify magic bytes & compute authoritative SHA-256
+        let buf: Buffer;
+        try {
+          buf = await this.audioStorage.downloadObjectBuffer(meta.objectPath, firebaseIdToken);
+        } catch (err: any) {
+          errors.push({ objectPath: meta.objectPath, error: err?.message || 'Storage read failed' });
+          continue;
+        }
+
+        const actualSha256 = crypto.createHash('sha256').update(buf).digest('hex');
+        const magic = validateAudioMagicBytes(buf);
+        const hashMatchesPath = actualSha256.startsWith(parsed.shaPrefix);
+        const expectedMetaSha = meta.customMetadata?.sha256?.toLowerCase();
+        const hashMatchesMeta = !expectedMetaSha || expectedMetaSha === actualSha256;
+        const isIntegrityOk = magic.valid && hashMatchesPath && hashMatchesMeta;
+
+        if (!isIntegrityOk) {
+          corruptedCount += 1;
+          errors.push({
+            objectPath: meta.objectPath,
+            error: !magic.valid
+              ? 'Storage obyekti haqiqiy audio formatida emas'
+              : `Storage SHA-256 nazorati mos kelmadi (obyekt oʻchirilmadi, tekshiruv talab etiladi)`,
+          });
+        }
+
+        const fileName = path.basename(meta.objectPath);
+        const detectedMime = magic.valid ? magic.detectedMime : meta.contentType || 'audio/mpeg';
+        const durationSec = Math.max(1, Math.round(buf.length / 16000));
+        const uploadedAt = meta.updatedAt || now;
+        const uploadedBy = meta.customMetadata?.uploadedBy || actor;
+
+        const versionEntry: QariAudioVersionEntry = {
+          version: parsed.version,
+          fileName,
+          storageBackend: 'firebase_storage',
+          storageBucket: meta.bucket || this.audioStorage.bucketName,
+          storagePath: meta.objectPath,
+          relativePath: meta.objectPath,
+          mimeType: detectedMime,
+          sha256: actualSha256,
+          sizeBytes: buf.length,
+          durationSec,
+          uploadedAt,
+          uploadedBy,
+        };
+
+        const prevHistory = Array.isArray(existing?.versionHistory) ? [...existing.versionHistory] : [];
+        if (!prevHistory.some((v) => v.storagePath === meta.objectPath)) {
+          prevHistory.push(versionEntry);
+          prevHistory.sort((a, b) => a.version - b.version);
+        }
+
+        const shouldPromoteActive = !existing || parsed.version >= existing.version;
+        const desiredStatus: AudioPublishStatus = !isIntegrityOk
+          ? 'DRAFT'
+          : meta.customMetadata?.autoPublish === 'true' || existing?.status === 'PUBLISHED'
+            ? 'PUBLISHED'
+            : 'VERIFIED';
+
+        const updatedRecord: QariSurahAudioRecord = shouldPromoteActive
+          ? {
+              id: audioId,
+              qariId,
+              surahNumber: surahNum,
+              surahNameUz: surahInfo.nameUz,
+              surahNameAr: surahInfo.nameAr,
+              fileName,
+              storageBackend: 'firebase_storage',
+              storageBucket: meta.bucket || this.audioStorage.bucketName,
+              storagePath: meta.objectPath,
+              relativePath: meta.objectPath,
+              backupVerified: isIntegrityOk,
+              streamUrl: `/api/quran-ecosystem/audio-stream/${encodeURIComponent(audioId)}`,
+              mimeType: detectedMime,
+              sizeBytes: buf.length,
+              durationSec,
+              sha256: actualSha256,
+              status: desiredStatus,
+              integrityStatus: isIntegrityOk ? 'ok' : 'corrupted',
+              reconciliationStatus: 'synced',
+              lastIntegrityCheckAt: now,
+              version: parsed.version,
+              versionHistory: prevHistory.slice(-30),
+              previousVersions: prevHistory.filter((v) => v.version !== parsed.version).slice(-29),
+              uploadedBy,
+              uploadedAt,
+              verifiedAt: isIntegrityOk ? now : undefined,
+              publishedAt: desiredStatus === 'PUBLISHED' ? existing?.publishedAt || now : existing?.publishedAt,
+              publishedBy: desiredStatus === 'PUBLISHED' ? existing?.publishedBy || actor : existing?.publishedBy,
+              isDeleted: false,
+            }
+          : {
+              ...existing!,
+              versionHistory: prevHistory.slice(-30),
+              previousVersions: prevHistory.filter((v) => v.version !== existing!.version).slice(-29),
+            };
+
+        this.store.audioFiles[audioId] = updatedRecord;
+        touchedQariIds.add(qariId);
+
+        const fsRes = await this.writeFirestoreMetadataVerified(
+          'quranAudioFiles',
+          audioId,
+          updatedRecord,
+          'reconcile_storage_orphan'
+        );
+        if (!fsRes.ok) {
+          updatedRecord.reconciliationStatus = 'pending_firestore_retry';
+          this.store.audioFiles[audioId] = updatedRecord;
+          firestoreWriteFailures += 1;
+          errors.push({ objectPath: meta.objectPath, error: fsRes.error || 'Firestore write failed' });
+        } else {
+          recoveredCount += 1;
+          if (!recoveredIds.includes(audioId)) recoveredIds.push(audioId);
+        }
+      }
+    }
+
+    this.recomputeQariCounters(this.store);
+    for (const qariId of touchedQariIds) {
+      if (this.store.qaris[qariId]) {
+        await this.writeFirestoreMetadataVerified(
+          'qariProfiles',
+          qariId,
+          this.store.qaris[qariId],
+          'reconcile_storage_orphan_qari'
+        );
+      }
+    }
+
+    if (recoveredCount > 0 || touchedQariIds.size > 0) {
+      this.recordAudit(
+        actor,
+        'STORAGE_ORPHAN_RECONCILIATION_RUN',
+        'backup',
+        'firebase_storage_inventory',
+        `Firebase Storage inventarizatsiya: ${scannedObjects} obyekt tekshirildi, ${recoveredCount} ta yetim audio metadata tiklandi, ${alreadyTrackedCount} ta allaqachon sinxronlangan`
+      );
+      this.persistStore();
+    }
+
+    await this.persistDurableReconciliationSummaryToFirestore({
+      lastOrphanScanAt: now,
+      lastOrphanRecoveredCount: recoveredCount,
+      actor,
+    });
+
+    return {
+      ok: errors.length === 0 && firestoreWriteFailures === 0,
+      scannedObjects,
+      alreadyTrackedCount,
+      recoveredCount,
+      corruptedCount,
+      firestoreWriteFailures,
+      recoveredIds,
+      errors,
+    };
+  }
+
+  /**
+   * Retries all pending Firestore metadata writes in the reconciliation queue,
+   * and optionally performs restart-safe Firebase Storage orphan inventory recovery.
+   */
+  public async reconcilePendingFirestoreWrites(
+    actor = 'system_reconciler',
+    options?: { scanStorageOrphans?: boolean; firebaseIdToken?: string }
+  ): Promise<{
     totalPendingBefore: number;
     reconciledCount: number;
     stillPendingCount: number;
     errors: Array<{ target: string; error: string }>;
+    orphanRecovery?: Awaited<ReturnType<QuranEcosystemService['reconcileOrphanedStorageObjects']>>;
   }> {
     const items = [...this.reconciliationQueue];
     const totalPendingBefore = items.length;
@@ -1099,7 +1417,15 @@ export class QuranEcosystemService {
       }
     }
 
+    let orphanRecovery:
+      | Awaited<ReturnType<QuranEcosystemService['reconcileOrphanedStorageObjects']>>
+      | undefined;
+    if (options?.scanStorageOrphans) {
+      orphanRecovery = await this.reconcileOrphanedStorageObjects(actor, options.firebaseIdToken);
+    }
+
     if (reconciledCount > 0) {
+      this.recomputeQariCounters(this.store);
       this.recordAudit(
         actor,
         'FIRESTORE_RECONCILIATION_RUN',
@@ -1110,11 +1436,18 @@ export class QuranEcosystemService {
       this.persistStore();
     }
 
+    await this.persistDurableReconciliationSummaryToFirestore({
+      lastOrphanScanAt: orphanRecovery ? new Date().toISOString() : undefined,
+      lastOrphanRecoveredCount: orphanRecovery?.recoveredCount,
+      actor,
+    });
+
     return {
       totalPendingBefore,
       reconciledCount,
       stillPendingCount: this.reconciliationQueue.length,
       errors,
+      orphanRecovery,
     };
   }
 
@@ -1339,13 +1672,18 @@ export class QuranEcosystemService {
           isFeatured: idx < 4,
           sortOrder: idx === 0 ? 1 : idx + 3,
           externalSurahBaseUrl: rec.surahServerBaseUrl || undefined,
+          audioSourceType: rec.surahServerBaseUrl ? 'external_cdn' : 'firebase_storage',
+          externalCdnConfigured: Boolean(rec.surahServerBaseUrl),
+          firebaseStorageSurahsCount: 0,
+          verifiedExternalSurahsCount: 0,
+          verifiedExternalSurahNumbers: [],
           uploadedSurahsCount: 0,
           verifiedSurahsCount: 0,
           publishedSurahsCount: 0,
           syncedSurahsCount: 0,
           archivedSurahsCount: 0,
-          missingSurahsCount: rec.surahServerBaseUrl ? 0 : 114,
-          isCompleteReady: Boolean(rec.surahServerBaseUrl),
+          missingSurahsCount: 114,
+          isCompleteReady: false,
           createdAt: now,
           updatedAt: now,
           updatedBy: 'system_seed',
@@ -1379,38 +1717,113 @@ export class QuranEcosystemService {
   private recomputeQariCounters(store: QuranEcosystemStore): void {
     const counts: Record<
       string,
-      { uploaded: number; verified: number; published: number; synced: number; archived: number }
+      {
+        uploaded: number;
+        firebaseStorageHealthy: number;
+        verified: number;
+        published: number;
+        synced: number;
+        archived: number;
+        healthySurahNumbers: Set<number>;
+      }
     > = {};
     for (const audio of Object.values(store.audioFiles)) {
       if (!counts[audio.qariId]) {
-        counts[audio.qariId] = { uploaded: 0, verified: 0, published: 0, synced: 0, archived: 0 };
+        counts[audio.qariId] = {
+          uploaded: 0,
+          firebaseStorageHealthy: 0,
+          verified: 0,
+          published: 0,
+          synced: 0,
+          archived: 0,
+          healthySurahNumbers: new Set<number>(),
+        };
       }
       if (audio.isDeleted || audio.status === 'ARCHIVED') {
         counts[audio.qariId].archived += 1;
         continue;
       }
-      counts[audio.qariId].uploaded += 1;
-      if (audio.status === 'VERIFIED' || audio.status === 'PUBLISHED') {
-        counts[audio.qariId].verified += 1;
-      }
-      if (audio.status === 'PUBLISHED') {
-        counts[audio.qariId].published += 1;
-        if (audio.integrityStatus !== 'corrupted' && audio.integrityStatus !== 'missing_file') {
-          counts[audio.qariId].synced += 1;
+      const isHealthy =
+        audio.integrityStatus !== 'corrupted' && audio.integrityStatus !== 'missing_file';
+      const isFirestoreSynced = audio.reconciliationStatus !== 'pending_firestore_retry' &&
+        audio.reconciliationStatus !== 'failed';
+
+      if (isHealthy) {
+        counts[audio.qariId].uploaded += 1;
+        counts[audio.qariId].healthySurahNumbers.add(audio.surahNumber);
+        if (audio.storageBackend === 'firebase_storage') {
+          counts[audio.qariId].firebaseStorageHealthy += 1;
+        }
+        if (audio.status === 'VERIFIED' || audio.status === 'PUBLISHED') {
+          counts[audio.qariId].verified += 1;
+        }
+        if (audio.status === 'PUBLISHED') {
+          counts[audio.qariId].published += 1;
+          if (isFirestoreSynced) {
+            counts[audio.qariId].synced += 1;
+          }
         }
       }
     }
+
     for (const qari of Object.values(store.qaris)) {
-      const c = counts[qari.id] || { uploaded: 0, verified: 0, published: 0, synced: 0, archived: 0 };
+      const c = counts[qari.id] || {
+        uploaded: 0,
+        firebaseStorageHealthy: 0,
+        verified: 0,
+        published: 0,
+        synced: 0,
+        archived: 0,
+        healthySurahNumbers: new Set<number>(),
+      };
       const hasExternalCdn = Boolean(qari.externalSurahBaseUrl && qari.externalSurahBaseUrl.trim());
+      // Only count explicitly verified external CDN surahs (NEVER blindly assume 114 without verification!)
+      const verifiedExternalSet = new Set<number>(
+        Array.isArray(qari.verifiedExternalSurahNumbers)
+          ? qari.verifiedExternalSurahNumbers.filter((n) => Number.isInteger(n) && n >= 1 && n <= 114)
+          : []
+      );
+      const verifiedCoverage = new Set<number>([...c.healthySurahNumbers, ...verifiedExternalSet]);
+      const combinedSyncedSurahs = new Set<number>();
+      for (const n of verifiedExternalSet) combinedSyncedSurahs.add(n);
+      for (const audio of Object.values(store.audioFiles)) {
+        if (
+          audio.qariId === qari.id &&
+          !audio.isDeleted &&
+          audio.status === 'PUBLISHED' &&
+          audio.integrityStatus !== 'corrupted' &&
+          audio.integrityStatus !== 'missing_file' &&
+          audio.reconciliationStatus !== 'pending_firestore_retry' &&
+          audio.reconciliationStatus !== 'failed'
+        ) {
+          combinedSyncedSurahs.add(audio.surahNumber);
+        }
+      }
+
+      qari.audioSourceType =
+        hasExternalCdn && c.firebaseStorageHealthy > 0
+          ? 'hybrid'
+          : hasExternalCdn
+            ? 'external_cdn'
+            : 'firebase_storage';
+      qari.externalCdnConfigured = hasExternalCdn;
+      qari.firebaseStorageSurahsCount = c.firebaseStorageHealthy;
+      qari.verifiedExternalSurahsCount = verifiedExternalSet.size;
+      // STRICT HONESTY RULES:
+      // - External CDN URLs are NEVER counted as uploadedSurahsCount or firebaseStorageSurahsCount.
+      // - publishedSurahsCount ONLY includes genuinely published, healthy (non-corrupted, non-missing) records.
+      // - syncedSurahsCount NEVER blindly equals 114 unless all 114 are genuinely verified & synced.
       qari.uploadedSurahsCount = c.uploaded;
       qari.verifiedSurahsCount = c.verified;
       qari.publishedSurahsCount = c.published;
-      qari.syncedSurahsCount = hasExternalCdn ? 114 : c.synced;
+      qari.syncedSurahsCount = combinedSyncedSurahs.size;
       qari.archivedSurahsCount = c.archived;
-      qari.missingSurahsCount = hasExternalCdn ? 0 : Math.max(0, 114 - c.uploaded);
-      // STRICT HONESTY RULE: A custom/permanent Qari is ONLY complete-ready when ALL 114 surahs are uploaded, verified & published!
-      qari.isCompleteReady = hasExternalCdn ? true : c.published === 114 && c.synced === 114;
+      qari.missingSurahsCount = Math.max(0, 114 - verifiedCoverage.size);
+      qari.isCompleteReady =
+        combinedSyncedSurahs.size === 114 &&
+        (hasExternalCdn
+          ? verifiedExternalSet.size + c.firebaseStorageHealthy >= 114
+          : c.published === 114 && c.firebaseStorageHealthy === 114);
     }
   }
 
@@ -1735,7 +2148,13 @@ export class QuranEcosystemService {
       };
     });
 
-    const uploadedCount = surahs.filter((s) => s.uploadedRecord !== null && !s.isArchived).length;
+    const uploadedCount = surahs.filter(
+      (s) =>
+        s.uploadedRecord !== null &&
+        !s.isArchived &&
+        s.uploadedRecord.integrityStatus !== 'missing_file' &&
+        s.uploadedRecord.integrityStatus !== 'corrupted'
+    ).length;
     const verifiedCount = surahs.filter(
       (s) =>
         s.uploadedRecord &&
@@ -1752,9 +2171,24 @@ export class QuranEcosystemService {
         s.uploadedRecord.integrityStatus !== 'corrupted' &&
         s.uploadedRecord.status === 'PUBLISHED'
     ).length;
+    const syncedUploadedCount = surahs.filter(
+      (s) =>
+        s.uploadedRecord &&
+        !s.isArchived &&
+        s.uploadedRecord.integrityStatus !== 'missing_file' &&
+        s.uploadedRecord.integrityStatus !== 'corrupted' &&
+        s.uploadedRecord.status === 'PUBLISHED' &&
+        s.uploadedRecord.reconciliationStatus !== 'pending_firestore_retry' &&
+        s.uploadedRecord.reconciliationStatus !== 'failed'
+    ).length;
     const archivedCount = surahs.filter((s) => s.isArchived).length;
     const cloudStoredCount = surahs.filter(
-      (s) => s.uploadedRecord && !s.isArchived && s.uploadedRecord.storageBackend === 'firebase_storage'
+      (s) =>
+        s.uploadedRecord &&
+        !s.isArchived &&
+        s.uploadedRecord.integrityStatus !== 'missing_file' &&
+        s.uploadedRecord.integrityStatus !== 'corrupted' &&
+        s.uploadedRecord.storageBackend === 'firebase_storage'
     ).length;
     const legacyDiskCount = surahs.filter(
       (s) => s.uploadedRecord && !s.isArchived && s.uploadedRecord.storageBackend !== 'firebase_storage'
@@ -1763,12 +2197,19 @@ export class QuranEcosystemService {
       (s) =>
         s.uploadedRecord &&
         !s.isArchived &&
+        s.uploadedRecord.integrityStatus !== 'missing_file' &&
+        s.uploadedRecord.integrityStatus !== 'corrupted' &&
         (s.uploadedRecord.storageBackend === 'firebase_storage' || s.uploadedRecord.backupVerified)
     ).length;
+    const externalCdnAvailableCount = surahs.filter((s) => s.audioSource === 'verified_cdn').length;
+    const verifiedExternalCount = Array.isArray(qari.verifiedExternalSurahNumbers)
+      ? qari.verifiedExternalSurahNumbers.length
+      : 0;
+    const syncedCount = Math.min(114, syncedUploadedCount + verifiedExternalCount);
     const playableCount = surahs.filter((s) => Boolean(s.audioUrl)).length;
-    const isCompleteReady = Boolean(qari.externalSurahBaseUrl)
-      ? true
-      : publishedCount === 114 && errorSurahs.length === 0 && legacyDiskCount === 0;
+    const isCompleteReady = Boolean(
+      qari.isCompleteReady && syncedCount === 114 && errorSurahs.length === 0 && legacyDiskCount === 0
+    );
 
     return {
       qari,
@@ -1777,20 +2218,24 @@ export class QuranEcosystemService {
       uploadedCount,
       verifiedCount,
       publishedCount,
-      syncedCount: Boolean(qari.externalSurahBaseUrl) ? 114 : publishedCount,
+      syncedCount,
+      externalCdnAvailableCount,
+      verifiedExternalCount,
       archivedCount,
       backedUpCount,
       cloudStoredCount,
       legacyDiskCount,
-      missingCount: missingSurahs.length,
+      missingCount: qari.missingSurahsCount ?? missingSurahs.length,
       errorCount: errorSurahs.length,
       missingSurahs,
       errorSurahs,
       playableCount,
       isCompleteReady,
       readinessLabelUz: isCompleteReady
-        ? 'Toʻliq tayyor (114/114 sura Firebase Storageʼda tasdiqlangan va sinxronlangan)'
-        : `Toʻliq emas (${publishedCount}/114 sura tayyor, ${missingSurahs.length} ta yetishmayapti${errorSurahs.length > 0 ? `, ${errorSurahs.length} ta xatolik` : ''})`,
+        ? 'Toʻliq tayyor (114/114 sura tasdiqlangan va sinxronlangan)'
+        : qari.externalSurahBaseUrl
+          ? `Tashqi CDN sozlangan (${externalCdnAvailableCount} sura eshittirishga ochiq · ${cloudStoredCount} ta Firebase Storageʼda · ${verifiedExternalCount}/114 tekshirilgan)`
+          : `Toʻliq emas (${publishedCount}/114 sura tayyor, ${missingSurahs.length} ta yetishmayapti${errorSurahs.length > 0 ? `, ${errorSurahs.length} ta xatolik` : ''})`,
       storageSummary: {
         provider: this.audioStorage.provider,
         bucketName: this.audioStorage.bucketName,
@@ -1798,6 +2243,7 @@ export class QuranEcosystemService {
         independentBackupPath: `gs://${this.audioStorage.bucketName}/quran-audio/${qari.id}/ (immutable versioned objects)`,
         cloudStoredCount,
         legacyDiskCount,
+        externalCdnAvailableCount,
         pendingReconciliationCount: this.reconciliationQueue.length,
         permanentDeleteProtected: Boolean(qari.isProtectedPermanent),
         firestoreStoresOnlyMetadata: true,
@@ -1930,10 +2376,7 @@ export class QuranEcosystemService {
         });
       } catch (err: any) {
         const code = err instanceof AudioStorageError ? err.code : 'STORAGE_UNAVAILABLE';
-        const httpStatus =
-          err instanceof AudioStorageError && err.httpStatus >= 500
-            ? err.httpStatus
-            : 503;
+        const httpStatus = code === 'STORAGE_IMMUTABLE_CONFLICT' ? 409 : 503;
         const msg =
           err?.message ||
           `Firebase Storage (${this.audioStorage.bucketName}) ga audio yuklab boʻlmadi. Cloud Run lokal diskiga jim oʻtish bloklandi.`;
@@ -2091,6 +2534,7 @@ export class QuranEcosystemService {
       if (!firestoreSynced) {
         record.reconciliationStatus = 'pending_firestore_retry';
         this.store.audioFiles[audioId] = record;
+        this.recomputeQariCounters(this.store);
       }
       this.persistStore();
 
