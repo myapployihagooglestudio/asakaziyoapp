@@ -312,6 +312,11 @@ export class TelegramBotEngine {
   >();
   private startupRetryCount = 0;
   private readonly processedUpdateIds = new Set<number>();
+  private readonly recentCallbackSignatures = new Map<
+    string,
+    { data: string; lang: string; ts: number }
+  >();
+  private readonly activeAiUsers = new Set<string>();
   private readonly hasCustomAiGenerator: boolean;
   private readonly centralAdminWriter?: TelegramCentralAdminWriter;
 
@@ -2557,8 +2562,37 @@ export class TelegramBotEngine {
         return { ok: true, updateId, kind: 'rate_limited', detail: `retryAfterMs=${rl.retryAfterMs}` };
       }
 
-      // 4. Inline Callback Queries
+      // 4. Inline Callback Queries (with 1500ms consecutive identical double-tap deduplication)
       if (update.callback_query) {
+        const cbMsgId = update.callback_query.message?.message_id ?? 0;
+        const cbData = update.callback_query.data || '';
+        const cbKey = `${actorId}:${cbMsgId}`;
+        const nowTs = Date.now();
+        const isRepeatableCounterAction = cbData.startsWith('dhikr:tasbeh:');
+        const prevEntry = this.recentCallbackSignatures.get(cbKey);
+        if (
+          !isRepeatableCounterAction &&
+          prevEntry &&
+          prevEntry.data === cbData &&
+          prevEntry.lang === user.language &&
+          nowTs - prevEntry.ts < 1500
+        ) {
+          this.deduplicatedUpdates++;
+          await this.apiClient
+            .answerCallbackQuery({ callback_query_id: update.callback_query.id })
+            .catch(() => {});
+          return { ok: true, updateId, kind: 'callback', detail: 'deduplicated_callback' };
+        }
+        this.recentCallbackSignatures.set(cbKey, {
+          data: cbData,
+          lang: user.language,
+          ts: nowTs,
+        });
+        if (this.recentCallbackSignatures.size > 500) {
+          for (const [k, entry] of this.recentCallbackSignatures.entries()) {
+            if (nowTs - entry.ts >= 3000) this.recentCallbackSignatures.delete(k);
+          }
+        }
         const result = await handleCallbackQuery(update.callback_query, user, {
           apiClient: this.apiClient,
           config: this.config,
@@ -2924,39 +2958,55 @@ export class TelegramBotEngine {
               return { ok: true, updateId, kind: 'ai_reply', detail: entCheck.reasonCode };
             }
           }
-          await this.apiClient.sendChatAction(chatId, 'typing');
-          if (settings.aiStreamingDraftsEnabled) {
-            const draftFmt = this.emojiRegistry.formatMessage(
-              `${dict.aiTitle}\n\n{{emoji:loading}} Javob tayyorlanmoqda...`
+          if (this.activeAiUsers.has(actorId)) {
+            const busyFmt = this.emojiRegistry.formatMessage(
+              `${dict.aiTitle}\n\n{{emoji:loading}} Oldingi savolingizga javob tayyorlanmoqda, biroz kuting...`
             );
-            await this.apiClient
-              .sendMessageDraft({
-                chat_id: chatId,
-                draft_id: Math.max(1, (Date.now() % 2_000_000_000) | 0),
-                text: draftFmt.text,
-                ...(draftFmt.entities.length > 0 ? { entities: draftFmt.entities } : {}),
-              })
-              .catch(() => {});
+            await this.apiClient.sendMessage({
+              chat_id: chatId,
+              text: busyFmt.text,
+              ...(busyFmt.entities.length > 0 ? { entities: busyFmt.entities } : {}),
+            });
+            return { ok: true, updateId, kind: 'ai_reply', detail: 'ai_already_in_flight' };
           }
-          const aiRes = await this.aiBridge.handleQuestion(actorId, user.language, message.text);
-          const formatted = this.emojiRegistry.formatAiResponse(
-            `${dict.aiTitle}\n\n${aiRes.answerText || aiRes.reason || dict.aiErrorNotice}`
-          );
-          await this.apiClient.sendMessage({
-            chat_id: chatId,
-            text: formatted.text,
-            ...(formatted.entities.length > 0 ? { entities: formatted.entities } : {}),
-            reply_markup: this.styleManager.decorateInlineMarkup(
-              buildAiModeKeyboard(user.language, this.emojiRegistry)
-            ),
-            disable_web_page_preview: true,
-          });
-          return {
-            ok: true,
-            updateId,
-            kind: 'ai_reply',
-            detail: aiRes.ok ? 'answered' : aiRes.errorCode,
-          };
+          this.activeAiUsers.add(actorId);
+          try {
+            await this.apiClient.sendChatAction(chatId, 'typing');
+            if (settings.aiStreamingDraftsEnabled) {
+              const draftFmt = this.emojiRegistry.formatMessage(
+                `${dict.aiTitle}\n\n{{emoji:loading}} Javob tayyorlanmoqda...`
+              );
+              await this.apiClient
+                .sendMessageDraft({
+                  chat_id: chatId,
+                  draft_id: Math.max(1, (Date.now() % 2_000_000_000) | 0),
+                  text: draftFmt.text,
+                  ...(draftFmt.entities.length > 0 ? { entities: draftFmt.entities } : {}),
+                })
+                .catch(() => {});
+            }
+            const aiRes = await this.aiBridge.handleQuestion(actorId, user.language, message.text);
+            const formatted = this.emojiRegistry.formatAiResponse(
+              `${dict.aiTitle}\n\n${aiRes.answerText || aiRes.reason || dict.aiErrorNotice}`
+            );
+            await this.apiClient.sendMessage({
+              chat_id: chatId,
+              text: formatted.text,
+              ...(formatted.entities.length > 0 ? { entities: formatted.entities } : {}),
+              reply_markup: this.styleManager.decorateInlineMarkup(
+                buildAiModeKeyboard(user.language, this.emojiRegistry)
+              ),
+              disable_web_page_preview: true,
+            });
+            return {
+              ok: true,
+              updateId,
+              kind: 'ai_reply',
+              detail: aiRes.ok ? 'answered' : aiRes.errorCode,
+            };
+          } finally {
+            this.activeAiUsers.delete(actorId);
+          }
         }
 
         const formatted = this.emojiRegistry.formatMessage(

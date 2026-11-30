@@ -186,4 +186,36 @@ class AsakaV6UnitTests {
         assertEquals(114, odiljonPartial.missingSurahsCount)
         assertTrue(odiljonPartial.isProtectedPermanent)
     }
+
+    @Test
+    fun testArabicTextPreservedInNewUzbekAndFiveLanguagePicker() {
+        val arabicAyah = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
+        assertEquals(arabicAyah, toNewUzbekLatin(arabicAyah))
+
+        val uzNew = resolveAsakaStrings(AsakaLocale.UZ_NEW)
+        assertEquals("Qurʼon Şarhi", uzNew.pick("Qurʼon Sharhi", "Қуръон Шарҳи", "Тафсир", "Tafsir"))
+        assertEquals("Тафсир", resolveAsakaStrings(AsakaLocale.RU).pick("Qurʼon Sharhi", "Қуръон Шарҳи", "Тафсир", "Tafsir"))
+        assertEquals("Tafsir", resolveAsakaStrings(AsakaLocale.EN).pick("Qurʼon Sharhi", "Қуръон Шарҳи", "Тафсир", "Tafsir"))
+        assertEquals("Қуръон Шарҳи", resolveAsakaStrings(AsakaLocale.UZ_CYRL).pick("Qurʼon Sharhi", "Қуръон Шарҳи", "Тафсир", "Tafsir"))
+    }
+
+    @Test
+    fun testMediaPlaybackSnapshotSupportsBufferingErrorAndResume() {
+        val snap = uz.asakaziyo.app.data.MediaPlaybackSnapshot(
+            trackKey = "odiljon_qori_36",
+            title = "36. Yosin",
+            artist = "Odiljon qori",
+            isPlaying = false,
+            isBuffering = true,
+            errorMessage = "Audio ulanishi qayta tiklanmoqda...",
+            audioUrl = "https://asakaziyo.ai.studio/api/quran-ecosystem/audio-stream/test",
+            positionMs = 42_500L,
+            durationMs = 310_000L,
+            speed = 1.25f
+        )
+        assertTrue(snap.isBuffering)
+        assertEquals(42_500L, snap.positionMs)
+        assertEquals("36. Yosin", snap.title)
+        assertTrue(!snap.errorMessage.isNullOrBlank())
+    }
 }

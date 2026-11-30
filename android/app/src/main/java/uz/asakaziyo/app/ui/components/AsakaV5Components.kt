@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.School
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -214,9 +216,11 @@ fun AsakaV5BottomNavBar(
 fun AsakaFloatingMiniPlayer(
     playback: MediaPlaybackSnapshot,
     onTogglePlay: () -> Unit,
-    onExpand: () -> Unit
+    onExpand: () -> Unit,
+    onRetry: () -> Unit = {}
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
     val visible = playback.title.isNotBlank()
     AnimatedVisibility(
         visible = visible,
@@ -231,7 +235,7 @@ fun AsakaFloatingMiniPlayer(
                 .clickable { onExpand() },
             shape = RoundedCornerShape(18.dp),
             color = palette.glassSurfaceElevated,
-            border = BorderStroke(1.dp, palette.goldAccent.copy(alpha = 0.55f)),
+            border = BorderStroke(1.dp, if (playback.errorMessage != null) palette.danger.copy(alpha = 0.7f) else palette.goldAccent.copy(alpha = 0.55f)),
             shadowElevation = 8.dp
         ) {
             Row(
@@ -240,7 +244,15 @@ fun AsakaFloatingMiniPlayer(
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AsakaAudioWaveform(isPlaying = playback.isPlaying, barCount = 5)
+                if (playback.isBuffering) {
+                    CircularProgressIndicator(
+                        color = palette.goldAccent,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(20.dp)
+                    )
+                } else {
+                    AsakaAudioWaveform(isPlaying = playback.isPlaying, barCount = 5)
+                }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -250,20 +262,35 @@ fun AsakaFloatingMiniPlayer(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val subStatus = when {
+                        !playback.errorMessage.isNullOrBlank() -> playback.errorMessage
+                        playback.isBuffering -> strings.pick("Yuklanmoqda...", "Юкланмоқда...", "Загрузка...", "Buffering...")
+                        else -> "${playback.artist} · ${playback.speed}x"
+                    }
                     Text(
-                        text = "${playback.artist} · ${playback.speed}x",
-                        color = palette.textSecondary,
+                        text = subStatus,
+                        color = if (playback.errorMessage != null) palette.danger else palette.textSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onTogglePlay) {
-                    Icon(
-                        imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = "Play/Pause",
-                        tint = palette.goldAccent
-                    )
+                if (playback.errorMessage != null) {
+                    IconButton(onClick = onRetry) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Retry",
+                            tint = palette.goldAccent
+                        )
+                    }
+                } else {
+                    IconButton(onClick = onTogglePlay) {
+                        Icon(
+                            imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = "Play/Pause",
+                            tint = palette.goldAccent
+                        )
+                    }
                 }
             }
         }
@@ -282,9 +309,11 @@ fun AsakaFullAudioPlayerSheet(
     onChangeSpeed: (Float) -> Unit,
     onCycleRepeat: () -> Unit,
     onToggleShuffle: () -> Unit,
-    onSetSleepTimer: (Int) -> Unit
+    onSetSleepTimer: (Int) -> Unit,
+    onRetry: () -> Unit = {}
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     val timers = listOf(0, 15, 30, 60)
@@ -354,6 +383,34 @@ fun AsakaFullAudioPlayerSheet(
                 Text(formatDurationMs(playback.durationMs), style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
             }
 
+            if (!playback.errorMessage.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.danger.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, palette.danger.copy(alpha = 0.5f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = playback.errorMessage,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = palette.danger,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = onRetry) {
+                            Text(
+                                text = strings.pick("Qayta", "Қайта", "Повтор", "Retry"),
+                                color = palette.goldAccent
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
             // Transport Controls
             Row(
@@ -379,12 +436,20 @@ fun AsakaFullAudioPlayerSheet(
                         .clickable { onTogglePlay() }
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = "Play/Pause",
-                            tint = Color(0xFF031814),
-                            modifier = Modifier.size(34.dp)
-                        )
+                        if (playback.isBuffering) {
+                            CircularProgressIndicator(
+                                color = Color(0xFF031814),
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (playback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = "Play/Pause",
+                                tint = Color(0xFF031814),
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
                     }
                 }
                 IconButton(onClick = onNext) {

@@ -84,6 +84,7 @@ export interface TelegramAiAnswerResult {
     | 'BUDGET_EXCEEDED'
     | 'USER_CAP_EXCEEDED'
     | 'MODEL_UNAVAILABLE'
+    | 'RATE_LIMITED'
     | 'UPSTREAM_ERROR';
   reason?: string;
   logId?: string;
@@ -527,17 +528,51 @@ export class TelegramAiEngine {
     contents: any,
     systemInstruction: string
   ): Promise<string> {
-    if (this.customGenerator) {
-      const promptStr = typeof contents === 'string' ? contents : JSON.stringify(contents);
-      return (await this.customGenerator(promptStr, systemInstruction, modelId)).trim();
+    const maxAttempts = 3; // initial attempt + 2 controlled retries on 429/503
+    const timeoutMs = 18_000;
+    let lastErr: unknown = null;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const runOnce = async (): Promise<string> => {
+          if (this.customGenerator) {
+            const promptStr = typeof contents === 'string' ? contents : JSON.stringify(contents);
+            return (await this.customGenerator(promptStr, systemInstruction, modelId)).trim();
+          }
+          const ai = createGeminiClient(this.getApiKey());
+          const response = await ai.models.generateContent({
+            model: modelId,
+            contents,
+            config: { systemInstruction },
+          });
+          return (response.text || '').trim();
+        };
+
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        try {
+          return await Promise.race([
+            runOnce(),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new Error('AI_TIMEOUT: Upstream Gemini call exceeded 18s')), timeoutMs);
+            }),
+          ]);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      } catch (err: unknown) {
+        lastErr = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        const isTransientQuotaOrUnavailable = /\b(429|503)\b|RESOURCE_EXHAUSTED|quota|rate.?limit|temporarily unavailable/i.test(msg);
+        if (isTransientQuotaOrUnavailable && attempt < maxAttempts) {
+          const baseBackoffMs = this.customGenerator ? 35 : 600;
+          const waitMs = baseBackoffMs * attempt * (attempt === 2 ? 1.2 : 1);
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          continue;
+        }
+        throw err;
+      }
     }
-    const ai = createGeminiClient(this.getApiKey());
-    const response = await ai.models.generateContent({
-      model: modelId,
-      contents,
-      config: { systemInstruction },
-    });
-    return (response.text || '').trim();
+    throw lastErr instanceof Error ? lastErr : new Error(String(lastErr || 'AI invocation failed'));
   }
 
   async handleQuestion(
@@ -593,9 +628,10 @@ export class TelegramAiEngine {
     );
 
     const eng = this.repo.getUserEngagement(telegramId);
+    // Token-optimized memory window: last 6 turns, max 320 chars per turn
     const historyContext = eng.aiHistory
-      .slice(-8)
-      .map((t) => `${t.role === 'user' ? 'User' : 'Assistant'}: ${t.text}`)
+      .slice(-6)
+      .map((t) => `${t.role === 'user' ? 'User' : 'Assistant'}: ${String(t.text || '').slice(0, 320)}`)
       .join('\n');
     const fullPrompt = historyContext
       ? `Recent conversation context:\n${historyContext}\n\nCurrent question: ${prompt}`
@@ -648,6 +684,12 @@ export class TelegramAiEngine {
         }
       } else {
         const isNotFound = /404|not found|not supported/i.test(primaryMsg);
+        const isRateLimited = /\b429\b|RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(primaryMsg);
+        const errorCode = isRateLimited
+          ? 'RATE_LIMITED'
+          : isNotFound
+          ? 'MODEL_UNAVAILABLE'
+          : 'UPSTREAM_ERROR';
         const log = await this.repo.appendAiLog({
           telegramId,
           mode: options?.mode || 'chat',
@@ -658,15 +700,17 @@ export class TelegramAiEngine {
           promptTokensEst: estimateTokens(fullPrompt),
           responseTokensEst: 0,
           ok: false,
-          errorCode: isNotFound ? 'MODEL_UNAVAILABLE' : 'UPSTREAM_ERROR',
+          errorCode,
           errorDetail: primaryMsg.slice(0, 350),
         });
         return {
           handled: true,
           ok: false,
           modelRequested: primaryModel,
-          errorCode: isNotFound ? 'MODEL_UNAVAILABLE' : 'UPSTREAM_ERROR',
-          answerText: dict.aiErrorNotice,
+          errorCode,
+          answerText: isRateLimited
+            ? 'AI xizmati hozir band (soʻrovlar limiti vaqtincha toʻlgan). Iltimos, 1 daqiqadan soʻng qayta urinib koʻring — botning qolgan barcha boʻlimlari odatdagidek ishlamoqda.'
+            : dict.aiErrorNotice,
           reason: primaryMsg,
           logId: log.id,
         };

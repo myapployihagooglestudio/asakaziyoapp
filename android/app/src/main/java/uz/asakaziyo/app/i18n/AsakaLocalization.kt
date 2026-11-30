@@ -102,7 +102,15 @@ data class AsakaStrings(
     val globalSearch: String,
     val customizeHome: String,
     val developerAttribution: String = "Dev by Ulug‘bek Mirzayev"
-)
+) {
+    fun pick(uzLatn: String, uzCyrl: String, ru: String, en: String): String = when (locale) {
+        AsakaLocale.UZ_LATN -> uzLatn
+        AsakaLocale.UZ_NEW -> toNewUzbekLatin(uzLatn)
+        AsakaLocale.UZ_CYRL -> uzCyrl
+        AsakaLocale.RU -> ru
+        AsakaLocale.EN -> en
+    }
+}
 
 fun resolveAsakaStrings(locale: AsakaLocale): AsakaStrings {
     val uzLatn = AsakaStrings(

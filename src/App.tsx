@@ -237,9 +237,27 @@ export default function App() {
   const [isTvModalOpen, setIsTvModalOpen] = useState(false);
   const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState(false);
+  const [pwaUpdateApply, setPwaUpdateApply] = useState<(() => Promise<void>) | null>(null);
+  const [isUpdatingPwa, setIsUpdatingPwa] = useState(false);
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false
   );
+
+  useEffect(() => {
+    const existingApply = (window as unknown as { __ASAKA_APPLY_PWA_UPDATE__?: () => Promise<void> })
+      .__ASAKA_APPLY_PWA_UPDATE__;
+    if (typeof existingApply === 'function') {
+      setPwaUpdateApply(() => existingApply);
+    }
+    const handlePwaUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ applyUpdate?: () => Promise<void> }>).detail;
+      if (detail && typeof detail.applyUpdate === 'function') {
+        setPwaUpdateApply(() => detail.applyUpdate!);
+      }
+    };
+    window.addEventListener('asaka:pwa-update-available', handlePwaUpdate);
+    return () => window.removeEventListener('asaka:pwa-update-available', handlePwaUpdate);
+  }, []);
 
   // Prayer schedule with central database service
   const [prayerSchedule, setPrayerSchedule] = useState<PrayerSchedule>(() =>
@@ -1230,6 +1248,45 @@ export default function App() {
           />
         )}
       </Suspense>
+
+      {/* Non-Intrusive PWA Update Available Toast */}
+      {pwaUpdateApply && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 right-4 z-[90] max-w-xs rounded-2xl border border-[#c5a869]/50 bg-[#071614]/95 text-stone-100 shadow-2xl p-3.5 backdrop-blur-md flex items-center gap-3"
+        >
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-bold text-[#e5c97b]">Yangi talqin tayyor</div>
+            <div className="text-[11px] text-stone-300 leading-snug">
+              ASAKA ZIYO yangilandi. Oflayn audio saqlanib qoladi.
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={isUpdatingPwa}
+            onClick={async () => {
+              setIsUpdatingPwa(true);
+              try {
+                await pwaUpdateApply();
+              } finally {
+                setIsUpdatingPwa(false);
+              }
+            }}
+            className="px-3 py-1.5 rounded-xl bg-emerald-500 text-[#04120d] text-xs font-bold hover:bg-emerald-400 transition-colors shrink-0 cursor-pointer"
+          >
+            {isUpdatingPwa ? 'Yuklanmoqda...' : 'Yangilash'}
+          </button>
+          <button
+            type="button"
+            aria-label="Yopish"
+            onClick={() => setPwaUpdateApply(null)}
+            className="text-stone-400 hover:text-white text-xs px-1 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Persistent Global Audio Mini/Expanded Players */}
       <PersistentAudioPlayer />

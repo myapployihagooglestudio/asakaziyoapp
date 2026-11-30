@@ -33,7 +33,7 @@ android {
         versionCode 700
         versionName "7.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        base.archivesName = "Asaka-Ziyo-v${versionName}"
+        base.archivesName = "ASAKA_ZIYO_v${versionName}"
 
         buildConfigField "String", "BACKEND_BASE_URL", "\"https://asakaziyo.ai.studio\""
         buildConfigField "String", "DEVELOPER_TELEGRAM_URL", "\"https://t.me/Ulugbek_Mirzayev_uz\""

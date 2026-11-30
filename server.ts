@@ -41,7 +41,14 @@ import {
 import { SubscriptionEcosystemService } from './src/services/subscriptionEcosystemServer';
 import { createQuranPremiumEcosystemRouter } from './server/quranPremiumEcosystemRouter';
 import { createTelegramPlatformRouter } from './telegram/bot/router';
-import { AppReleaseService } from './telegram/services/appReleaseService';
+import {
+  AppReleaseService,
+  CANONICAL_APK_FILENAME,
+  CANONICAL_APK_LEGACY_FILENAME,
+  PINNED_SIGNING_CERT_SHA256,
+  isTrustedExternalApkUrl,
+  type ReleasePlatform,
+} from './telegram/services/appReleaseService';
 import { resolveAsakaDateContext } from './telegram/services/dateCalendarService';
 import type { SyncActionType, SyncEntityType } from './telegram/sync/syncEngine';
 import {
@@ -1546,8 +1553,43 @@ let lastVerifiedFirestoreWriteHealth: {
   checkedAt: null,
 };
 
-// 1. Health & Genuine Firestore Connectivity Probe (Real Read + Write-Gate Verification)
+// 1. Liveness, Readiness & Genuine Firestore Connectivity Probes
+app.get('/api/live', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json({
+    status: 'alive',
+    app: 'ASAKA ZIYO',
+    uptimeSec: Math.round(process.uptime()),
+    serverTime: new Date().toISOString(),
+  });
+});
+
+app.get('/api/ready', async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const probeStart = Date.now();
+  const readProbe = await serverReadFirestoreDoc('schedules', 'asaka-main');
+  await ensureServerVaultInitialized();
+  const writeProbe = await serverWriteFirestoreDoc('_diagnostics', 'server_readiness_probe', {
+    status: 'ready',
+    checkedAt: new Date().toISOString(),
+    architecture: firebaseAdminSdkMode,
+  });
+  const ready = !readProbe.error && writeProbe.success;
+  res.status(ready ? 200 : 503).json({
+    status: ready ? 'ready' : 'not_ready',
+    app: 'ASAKA ZIYO',
+    firestoreReadReady: !readProbe.error,
+    firestoreWriteReady: writeProbe.success,
+    projectId: TARGET_FIRESTORE_PROJECT_ID,
+    databaseId: TARGET_FIRESTORE_DATABASE_ID,
+    latencyMs: Date.now() - probeStart,
+    serverTime: new Date().toISOString(),
+    error: readProbe.error || writeProbe.error || undefined,
+  });
+});
+
 app.get('/api/health', async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
   const nowMs = Date.now();
   const lastCheckAgeMs = lastVerifiedFirestoreHealth.checkedAt
     ? nowMs - new Date(lastVerifiedFirestoreHealth.checkedAt).getTime()
@@ -6471,60 +6513,37 @@ app.get('/api/admin/storage-stats', requireAdminAuth, (_req: Request, res: Respo
 });
 
 // ---------------------------------------------------------------------------
-// 5.8. NATIVE ANDROID APK v7.0.0 RELEASE METADATA & VERIFIED BINARY DOWNLOAD
+// 5.8. CENTRAL MULTI-PLATFORM RELEASE REGISTRY & VERIFIED ANDROID APK DOWNLOAD
 // ---------------------------------------------------------------------------
 const APK_TARGET_VERSION = '7.0.0';
 const APK_TARGET_BUILD_CODE = 700;
-const APK_CANONICAL_FILENAME = `Asaka-Ziyo-v${APK_TARGET_VERSION}.apk`;
-const AAB_CANONICAL_FILENAME = `Asaka-Ziyo-v${APK_TARGET_VERSION}.aab`;
-
-const APK_RELEASE_PATH_CURRENT = path.join(DATA_DIR, 'release', APK_CANONICAL_FILENAME);
-const APK_PUBLIC_PATH_CURRENT = path.join(__dirname, 'public', APK_CANONICAL_FILENAME);
-const AAB_RELEASE_PATH_CURRENT = path.join(DATA_DIR, 'release', AAB_CANONICAL_FILENAME);
-const APK_METADATA_PATHS = [
-  path.join(DATA_DIR, 'release', 'apk_release_metadata.json'),
-  path.join(DATA_DIR, 'apk_release_metadata.json'),
-];
 
 const V7_FEATURES_UZ: string[] = [
-  'ASAKA ZIYO v7.0.0 (Build 700 · uz.asakaziyo.app) — 100% Web App Feature Parity: barcha 36 ta modul native Kotlin + Jetpack Compose + Material 3 da',
-  'Yangi v7 modullari: Kunlik Hikmatlar Arxivi, Islomiy Yutuqlar (XP/Darajalar), Namoz Kundaligi & Qazo Hisobi, Aqlli Eslatmalar Markazi, Ommaviy Ekran va 7-boʻlimli Admin Savol-Javob Moderatsiyasi',
-  'Toʻliq Cross-Platform Sinxronizatsiya (Web ↔ Android ↔ Telegram Mini App ↔ Bot): 6 xonali hisob bogʻlash, Sevimlilar, Xatcho‘p, Hifz, O‘qish jarayoni va 5 til (ş ç ö ğ)',
+  'ASAKA ZIYO (uz.asakaziyo.app) — 100% Web App Feature Parity: barcha 36 ta modul native Kotlin + Jetpack Compose + Material 3 da',
+  'Yangi modullar: Kunlik Hikmatlar Arxivi, Islomiy Yutuqlar (XP/Darajalar), Namoz Kundaligi & Qazo Hisobi, Aqlli Eslatmalar Markazi, Ommaviy Ekran va 7-boʻlimli Admin Moderatsiyasi',
+  'Toʻliq Cross-Platform Sinxronizatsiya (Web ↔ Android ↔ Telegram Mini App ↔ Bot): 6 xonali hisob bogʻlash, Odiljon qori Qurʼon audio katalogi, Sevimlilar, Xatchoʻp, Hifz va 5 til (ş ç ö ğ)',
   '7 ta uy ekrani vidjeti, 5 ta Quick Settings Tile, 6 ta App Shortcut, Media3 ExoPlayer fon audio pleeri (Sleep Timer + Lockscreen), BiometricPrompt va WorkManager oflayn sinxronizatsiya',
-  'RSA-4096 APK Signature Scheme v2 + v3 imzosi (v5/v6 bilan bir xil doimiy sertifikat — maʼlumotlarni yoʻqotmasdan toʻgʻridan-toʻgʻri yangilanadi)',
+  'RSA-4096 APK Signature Scheme v2 + v3 imzosi (doimiy sertifikat — maʼlumotlarni yoʻqotmasdan toʻgʻridan-toʻgʻri yangilanadi)',
 ];
 
-const V7_INSTALL_STEPS_UZ: Array<{ step: number; title: string; desc: string }> = [
-  {
-    step: 1,
-    title: 'Rasmiy imzolangan APK v7.0.0 faylni yuklab oling',
-    desc: '«Rasmiy APK v7.0.0 Yuklab Olish» tugmasini bosing. Binar va SHA-256 tekshiruvdan oʻtgan Asaka-Ziyo-v7.0.0.apk smartfoningizga saqlanadi.',
-  },
-  {
-    step: 2,
-    title: 'Manbadan oʻrnatishga ruxsat bering',
-    desc: 'Android «Nomaʼlum ilovalarni oʻrnatish» soʻrovini koʻrsatsa, «Sozlamalar -> Ushbu manbadan ruxsat berish» tugmasini yoqing.',
-  },
-  {
-    step: 3,
-    title: 'Oʻrnating yoki v6.0.0/v5.0.0 ustidan yangilang',
-    desc: '«Oʻrnatish» (Install / Update) tugmasini bosing. Bir xil RSA-4096 sertifikatda imzolanganligi sababli barcha sozlamalaringiz saqlanib qoladi.',
-  },
-];
-
-let cachedApkSha256: { filePath: string; mtimeMs: number; sizeBytes: number; sha256: string } | null = null;
-
-function readApkReleaseMetadataFile(): any {
-  for (const metaPath of APK_METADATA_PATHS) {
-    if (!fs.existsSync(metaPath)) continue;
-    try {
-      const parsed = JSON.parse(fs.readFileSync(metaPath, 'utf-8'));
-      if (parsed && typeof parsed === 'object') return parsed;
-    } catch {
-      // try next candidate
-    }
-  }
-  return {};
+function buildInstallStepsForVersion(version: string, filename: string): Array<{ step: number; title: string; desc: string }> {
+  return [
+    {
+      step: 1,
+      title: `Rasmiy imzolangan APK v${version} faylni yuklab oling`,
+      desc: `«Rasmiy APK v${version} Yuklab Olish» tugmasini bosing. Binar va SHA-256 tekshiruvdan oʻtgan ${filename} smartfoningizga saqlanadi.`,
+    },
+    {
+      step: 2,
+      title: 'Manbadan oʻrnatishga ruxsat bering',
+      desc: 'Android «Nomaʼlum ilovalarni oʻrnatish» soʻrovini koʻrsatsa, «Sozlamalar -> Ushbu manbadan ruxsat berish» tugmasini yoqing.',
+    },
+    {
+      step: 3,
+      title: 'Oʻrnating yoki mavjud versiya ustidan yangilang',
+      desc: '«Oʻrnatish» (Install / Update) tugmasini bosing. Bir xil RSA-4096 sertifikatda imzolanganligi sababli barcha sozlamalaringiz saqlanib qoladi.',
+    },
+  ];
 }
 
 function isValidZipBinaryHeader(filePath: string): { valid: boolean; sizeBytes: number; mtimeMs: number } {
@@ -6548,118 +6567,29 @@ function isValidZipBinaryHeader(filePath: string): { valid: boolean; sizeBytes: 
   }
 }
 
-function computeFileSha256Cached(filePath: string, sizeBytes: number, mtimeMs: number): string {
-  if (
-    cachedApkSha256 &&
-    cachedApkSha256.filePath === filePath &&
-    cachedApkSha256.sizeBytes === sizeBytes &&
-    cachedApkSha256.mtimeMs === mtimeMs
-  ) {
-    return cachedApkSha256.sha256;
-  }
-  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
-  cachedApkSha256 = { filePath, mtimeMs, sizeBytes, sha256 };
-  return sha256;
-}
-
-function resolveVerifiedLocalV6Release(): any | null {
-  const meta = readApkReleaseMetadataFile();
-  const candidatePath = fs.existsSync(APK_RELEASE_PATH_CURRENT)
-    ? APK_RELEASE_PATH_CURRENT
-    : fs.existsSync(APK_PUBLIC_PATH_CURRENT)
-    ? APK_PUBLIC_PATH_CURRENT
-    : '';
-  if (!candidatePath) return null;
-
-  const check = isValidZipBinaryHeader(candidatePath);
-  if (!check.valid || check.sizeBytes < 100_000) return null;
-
-  const actualSha256 = computeFileSha256Cached(candidatePath, check.sizeBytes, check.mtimeMs);
-  const metaMatchesBinary =
-    meta.packageId === 'uz.asakaziyo.app' &&
-    meta.version === APK_TARGET_VERSION &&
-    Number(meta.buildCode) === APK_TARGET_BUILD_CODE &&
-    Boolean(meta.signed) &&
-    Boolean(meta.apksignerVerified) &&
-    Number(meta.sizeBytes) === check.sizeBytes &&
-    String(meta.sha256Checksum || '').toLowerCase() === actualSha256.toLowerCase();
-
-  if (!metaMatchesBinary) return null;
-
-  const aabCheck = fs.existsSync(AAB_RELEASE_PATH_CURRENT)
-    ? isValidZipBinaryHeader(AAB_RELEASE_PATH_CURRENT)
-    : { valid: false, sizeBytes: 0, mtimeMs: 0 };
-  const sizeMb = (check.sizeBytes / (1024 * 1024)).toFixed(2);
-
-  return {
-    appName: 'ASAKA ZIYO',
-    packageId: 'uz.asakaziyo.app',
-    version: APK_TARGET_VERSION,
-    buildCode: APK_TARGET_BUILD_CODE,
-    minSdk: Number(meta.minSdk || 24),
-    targetSdk: Number(meta.targetSdk || 36),
-    minAndroid: String(meta.minAndroid || 'Android 7.0+ (API 24 – API 36)'),
-    targetAndroid: String(meta.targetAndroid || 'Android 16 (API 36)'),
-    apkFilename: APK_CANONICAL_FILENAME,
-    aabFilename: AAB_CANONICAL_FILENAME,
-    apkAvailable: true,
-    aabAvailable: aabCheck.valid,
-    signed: true,
-    apksignerVerified: true,
-    signingCertSha256: String(meta.signingCertSha256 || meta.certSha256 || ''),
-    sizeBytes: check.sizeBytes,
-    fileSizeDisplay: `${sizeMb} MB`,
-    sha256Checksum: actualSha256,
-    aabSizeBytes: aabCheck.valid ? aabCheck.sizeBytes : Number(meta.aabSizeBytes || 0),
-    aabSha256Checksum: String(meta.aabSha256Checksum || ''),
-    signatureScheme: String(meta.signatureScheme || 'APK Signature Scheme v2 + v3 (RSA-4096 SHA256withRSA)'),
-    axmlVerified: true,
-    dexVerified: true,
-    resourcesArscVerified: true,
-    pkcs7Signed: true,
-    downloadUrl: '/api/apk/download',
-    directUrl: `/${APK_CANONICAL_FILENAME}`,
-    remoteApkUrl: `https://asakaziyo.ai.studio/${APK_CANONICAL_FILENAME}`,
-    remoteAabUrl: '',
-    githubReleaseUrl: `https://github.com/myapployihagooglestudio/asakaziyoapp/releases/tag/v${APK_TARGET_VERSION}`,
-    githubTag: `v${APK_TARGET_VERSION}`,
-    releaseDate: String(meta.releaseDate || '2026-11-26'),
-    releaseNotesUz: String(
-      meta.releaseNotesUz ||
-        'ASAKA ZIYO v7.0.0 (Build 700) — yagona ekotizim va 100% Web App parity native Android ilovasi.'
-    ),
-    featuresUz: V7_FEATURES_UZ,
-    installStepsUz: V7_INSTALL_STEPS_UZ,
-    downloadCount: Number(appReleaseService.getPublishedReleases()[0]?.downloadCount || 0),
-    source: 'local_file',
-    status: 'ready',
-    statusMessageUz: String(
-      meta.statusMessageUz ||
-        `ASAKA ZIYO v${APK_TARGET_VERSION} (Build ${APK_TARGET_BUILD_CODE}) rasmiy RSA-4096 imzolangan Android APK yuklab olish uchun tayyor.`
-    ),
-    localFilePath: candidatePath,
-    releaseHistory: Array.isArray(meta.releaseHistory) ? meta.releaseHistory : [],
-  };
-}
-
 const appReleaseService = new AppReleaseService({
   rootDir: __dirname,
   serverWriteFirestoreDoc,
+  serverReadFirestoreDoc,
   serverReadFirestoreCollection,
 });
 void appReleaseService.hydrateFromFirestore().catch(() => {});
 
 async function resolveCurrentAndroidRelease(options?: { checkGitHub?: boolean; forceRefresh?: boolean }) {
-  const localVerified = resolveVerifiedLocalV6Release();
-  if (localVerified) return localVerified;
-  return appReleaseService.getResolvedReleaseInfo({
+  const resolved = await appReleaseService.getResolvedReleaseInfo({
     checkGitHub: options?.checkGitHub ?? true,
     forceRefresh: options?.forceRefresh ?? false,
   });
+  const dlFilename = resolved.canonicalDownloadFilename || resolved.apkFilename;
+  return {
+    ...resolved,
+    featuresUz: V7_FEATURES_UZ,
+    installStepsUz: buildInstallStepsForVersion(resolved.version, dlFilename),
+  };
 }
 
 async function handleAndroidReleaseInfoRequest(req: Request, res: Response) {
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   const forceRefresh = req.query.refresh === '1';
   const checkGitHub = req.query.checkGitHub !== '0';
   const release = await resolveCurrentAndroidRelease({ checkGitHub, forceRefresh });
@@ -6676,11 +6606,178 @@ app.get('/api/apk/info', handleAndroidReleaseInfoRequest);
 app.get('/api/android/release', handleAndroidReleaseInfoRequest);
 app.get('/api/android/release/latest', handleAndroidReleaseInfoRequest);
 
+// Public Unified Multi-Platform Release Manifest (Web, PWA, Android, Mini App, Bot, Backend)
+app.get('/api/releases/manifest', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  try {
+    const checkGitHub = req.query.checkGitHub !== '0';
+    const manifest = await appReleaseService.getUnifiedReleaseManifest({ checkGitHub });
+    return res.status(200).json({ success: true, ...manifest });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Reliz manifestini olishda xatolik.' });
+  }
+});
+
+// Admin Release Manager — List all releases across platforms
+app.get('/api/admin/releases', requireAdminAuth, (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const platform = typeof req.query.platform === 'string' && req.query.platform.trim()
+    ? (req.query.platform.trim() as ReleasePlatform)
+    : undefined;
+  return res.status(200).json({
+    success: true,
+    pinnedSigningCertSha256: PINNED_SIGNING_CERT_SHA256,
+    releases: appReleaseService.listReleases(platform),
+    rollbackHistory: appReleaseService.listRollbackHistory(25),
+  });
+});
+
+// Admin Release Manager — Full Monitoring Summary
+app.get('/api/admin/releases/monitoring', requireAdminAuth, async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const forceRefresh = req.query.refresh === '1';
+    if (forceRefresh) {
+      await appReleaseService.getResolvedReleaseInfo({ checkGitHub: true, forceRefresh: true });
+    }
+    const summary = await appReleaseService.getReleaseMonitoringSummary();
+    return res.status(200).json({ success: true, ...summary });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Reliz monitoringini olishda xatolik.' });
+  }
+});
+
+// Admin Release Manager — Create / Update Draft or Verified Release Metadata
+app.post('/api/admin/releases', requireAdminAuth, sensitiveActionLimiter, async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const actor = String((req as any).adminUser?.email || (req as any).adminUser?.uid || 'admin');
+    const saved = await appReleaseService.upsertRelease(req.body || {}, actor);
+    const validation = appReleaseService.validateReleaseForPublish(saved);
+    return res.status(200).json({ success: true, release: saved, publishValidation: validation });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, error: err?.message || 'Relizni saqlashda xatolik.' });
+  }
+});
+
+// Admin Release Manager — Upload & Cryptographically Verify APK Binary (base64 JSON payload, max 45MB)
+app.post('/api/admin/releases/upload-apk', requireAdminAuth, sensitiveActionLimiter, async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const actor = String((req as any).adminUser?.email || (req as any).adminUser?.uid || 'admin');
+    const body = req.body || {};
+    const versionName = String(body.versionName || '').trim();
+    const versionCode = Number(body.versionCode || 0);
+    const base64Data = String(body.apkBase64 || '').trim();
+    if (!versionName || !Number.isFinite(versionCode) || versionCode <= 0 || !base64Data) {
+      return res.status(400).json({
+        success: false,
+        error: 'versionName, versionCode va apkBase64 maydonlari majburiy.',
+      });
+    }
+    const cleanB64 = base64Data.includes(',') ? base64Data.split(',').pop() || '' : base64Data;
+    const buffer = Buffer.from(cleanB64, 'base64');
+    if (buffer.length > 48 * 1024 * 1024) {
+      return res.status(413).json({ success: false, error: 'APK fayli 48 MB chegarasidan oshib ketdi.' });
+    }
+    const result = await appReleaseService.registerVerifiedApkBinary({
+      versionName,
+      versionCode,
+      buffer,
+      fileName: typeof body.fileName === 'string' ? body.fileName : undefined,
+      signingCertSha256: typeof body.signingCertSha256 === 'string' ? body.signingCertSha256 : undefined,
+      apksignerVerified: Boolean(body.apksignerVerified),
+      releaseNotesUz: typeof body.releaseNotesUz === 'string' ? body.releaseNotesUz : undefined,
+      releaseChannel: body.releaseChannel,
+      buildCommitSha: typeof body.buildCommitSha === 'string' ? body.buildCommitSha : undefined,
+      actor,
+    });
+    if (!result.ok) {
+      return res.status(400).json({ success: false, inspection: result.inspection, error: result.error });
+    }
+    return res.status(200).json({
+      success: true,
+      release: result.release,
+      inspection: result.inspection,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'APK faylini tekshirishda xatolik.' });
+  }
+});
+
+// Admin Release Manager — Publish a Verified Release (Strict Gatekeeper)
+app.post('/api/admin/releases/:id/publish', requireAdminAuth, sensitiveActionLimiter, async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const actor = String((req as any).adminUser?.email || (req as any).adminUser?.uid || 'admin');
+  const result = await appReleaseService.publishRelease(req.params.id, actor);
+  if (!result.ok) {
+    const errs = result.errors || ['Relizni nashr qilib bo‘lmadi.'];
+    return res.status(400).json({ success: false, errors: errs, error: errs.join(' ') });
+  }
+  if (result.release) {
+    await serverWriteFirestoreDoc('auditLogs', `release_pub_${Date.now()}`, {
+      action: 'release_published',
+      releaseId: result.release.id,
+      platform: result.release.platform,
+      versionName: result.release.versionName,
+      versionCode: result.release.versionCode,
+      actor,
+      createdAt: new Date().toISOString(),
+    }).catch(() => {});
+  }
+  return res.status(200).json({ success: true, release: result.release });
+});
+
+// Admin Release Manager — Deprecate a Release
+app.post('/api/admin/releases/:id/deprecate', requireAdminAuth, sensitiveActionLimiter, async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const actor = String((req as any).adminUser?.email || (req as any).adminUser?.uid || 'admin');
+  const reason = String(req.body?.reason || '').trim();
+  const result = await appReleaseService.deprecateRelease(req.params.id, reason, actor);
+  if (!result.ok) {
+    return res.status(400).json({ success: false, error: result.error });
+  }
+  return res.status(200).json({ success: true, release: result.release });
+});
+
+// Admin Release Manager — Safe Rollback to a Previous Verified Release (Preserves All Old Binaries)
+app.post('/api/admin/releases/:id/rollback', requireAdminAuth, sensitiveActionLimiter, async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const actor = String((req as any).adminUser?.email || (req as any).adminUser?.uid || 'admin');
+  const reason = String(req.body?.reason || '').trim();
+  const result = await appReleaseService.rollbackRelease(req.params.id, reason, actor);
+  if (!result.ok) {
+    return res.status(400).json({ success: false, error: result.error });
+  }
+  return res.status(200).json({
+    success: true,
+    release: result.release,
+    rollbackEntry: result.rollbackEntry,
+  });
+});
+
+// Admin Release Manager — Force Refresh GitHub Releases Probe
+app.post('/api/admin/releases/sync-github', requireAdminAuth, async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const release = await resolveCurrentAndroidRelease({ checkGitHub: true, forceRefresh: true });
+    const summary = await appReleaseService.getReleaseMonitoringSummary();
+    return res.status(200).json({
+      success: true,
+      activeAndroid: { ...release, localFilePath: undefined },
+      monitoring: summary,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'GitHub Relizlarini sinxronlashda xatolik.' });
+  }
+});
+
 async function streamVerifiedApkResponse(req: Request, res: Response) {
   const release = await resolveCurrentAndroidRelease({ checkGitHub: true });
+  const downloadFilename = release.canonicalDownloadFilename || release.apkFilename || CANONICAL_APK_FILENAME;
 
   if (!release.apkAvailable) {
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.status(404).json({
       success: false,
@@ -6695,7 +6792,7 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
   if (release.localFilePath && fs.existsSync(release.localFilePath)) {
     const binaryCheck = isValidZipBinaryHeader(release.localFilePath);
     if (!binaryCheck.valid) {
-      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       return res.status(500).json({
         success: false,
@@ -6705,9 +6802,9 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
     }
     const fileSize = binaryCheck.sizeBytes;
     res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-    res.setHeader('Content-Disposition', `attachment; filename="${release.apkFilename}"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
     res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-APK-Package-Id', release.packageId);
     res.setHeader('X-APK-Version', release.version);
@@ -6757,10 +6854,10 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
     return stream.pipe(res);
   }
 
+  // SSRF-safe & self-loop-protected remote binary proxy (only trusted GitHub/Firebase Storage hosts)
   if (
     release.remoteApkUrl &&
-    release.remoteApkUrl.startsWith('https://') &&
-    release.remoteApkUrl.toLowerCase().endsWith('.apk') &&
+    isTrustedExternalApkUrl(release.remoteApkUrl) &&
     !release.remoteApkUrl.includes('/releases/tag/')
   ) {
     try {
@@ -6774,9 +6871,9 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
       if (upstream.ok && !ct.includes('text/html') && (len === 0 || len >= 100_000)) {
         if (req.method === 'HEAD') {
           res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-          res.setHeader('Content-Disposition', `attachment; filename="${release.apkFilename}"`);
+          res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
           res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
           res.setHeader('X-APK-Package-Id', release.packageId);
           res.setHeader('X-APK-Version', release.version);
           res.setHeader('X-APK-Build-Code', String(release.buildCode));
@@ -6794,9 +6891,9 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
         if (isApkZip) {
           const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
           res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-          res.setHeader('Content-Disposition', `attachment; filename="${release.apkFilename}"`);
+          res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
           res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
           res.setHeader('Accept-Ranges', 'bytes');
           res.setHeader('X-APK-Package-Id', release.packageId);
           res.setHeader('X-APK-Version', release.version);
@@ -6812,7 +6909,7 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
     }
   }
 
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.status(404).json({
     success: false,
@@ -6821,20 +6918,24 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
   });
 }
 
-app.get('/api/apk/download', streamVerifiedApkResponse);
-app.head('/api/apk/download', streamVerifiedApkResponse);
-app.get(`/${APK_CANONICAL_FILENAME}`, streamVerifiedApkResponse);
-app.head(`/${APK_CANONICAL_FILENAME}`, streamVerifiedApkResponse);
-app.get('/Asaka-Ziyo-v6.0.0.apk', streamVerifiedApkResponse);
-app.head('/Asaka-Ziyo-v6.0.0.apk', streamVerifiedApkResponse);
-app.get('/Asaka-Ziyo-v5.0.0.apk', streamVerifiedApkResponse);
-app.head('/Asaka-Ziyo-v5.0.0.apk', streamVerifiedApkResponse);
-app.get('/app-release.apk', streamVerifiedApkResponse);
-app.head('/app-release.apk', streamVerifiedApkResponse);
-app.get(`/downloads/${APK_CANONICAL_FILENAME}`, streamVerifiedApkResponse);
-app.head(`/downloads/${APK_CANONICAL_FILENAME}`, streamVerifiedApkResponse);
-app.get('/downloads/app-release.apk', streamVerifiedApkResponse);
-app.head('/downloads/app-release.apk', streamVerifiedApkResponse);
+const APK_DOWNLOAD_ROUTES = [
+  '/api/apk/download',
+  `/${CANONICAL_APK_FILENAME}`,
+  `/${CANONICAL_APK_LEGACY_FILENAME}`,
+  '/ASAKA_ZIYO_v6.0.0.apk',
+  '/Asaka-Ziyo-v6.0.0.apk',
+  '/Asaka-Ziyo-v5.0.0.apk',
+  '/app-release.apk',
+  `/downloads/${CANONICAL_APK_FILENAME}`,
+  `/downloads/${CANONICAL_APK_LEGACY_FILENAME}`,
+  '/downloads/ASAKA_ZIYO_v6.0.0.apk',
+  '/downloads/Asaka-Ziyo-v6.0.0.apk',
+  '/downloads/app-release.apk',
+];
+for (const routePath of APK_DOWNLOAD_ROUTES) {
+  app.get(routePath, streamVerifiedApkResponse);
+  app.head(routePath, streamVerifiedApkResponse);
+}
 
 // ---------------------------------------------------------------------------
 // 5.9. GOOGLE PLAY COMPLIANCE: UGC REPORT, ACCOUNT DELETION & PUBLIC LEGAL PAGES
@@ -7721,8 +7822,20 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(__dirname, 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        setHeaders: (res, filePath) => {
+          const base = path.basename(filePath);
+          if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js' || base.endsWith('.webmanifest')) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
     app.get('*', (_req: Request, res: Response) => {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

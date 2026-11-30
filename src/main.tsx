@@ -259,8 +259,25 @@ if (
         console.log('[PWA] ASAKA ZIYO offline cache ready');
       },
       onNeedRefresh() {
-        console.log('[PWA] ASAKA ZIYO new update detected — refreshing to latest bundle');
-        updateSW(true);
+        const applyUpdate = async () => {
+          try {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              // Preserve user-downloaded offline Quran audio caches while clearing stale app shells
+              await Promise.all(
+                keys
+                  .filter((k) => !k.toLowerCase().includes('offline-audio') && !k.toLowerCase().includes('quran-offline'))
+                  .map((k) => caches.delete(k).catch(() => false))
+              );
+            }
+          } catch {
+            // ignore cache purge errors
+          }
+          await updateSW(true);
+        };
+        (window as unknown as { __ASAKA_APPLY_PWA_UPDATE__?: () => Promise<void> }).__ASAKA_APPLY_PWA_UPDATE__ =
+          applyUpdate;
+        window.dispatchEvent(new CustomEvent('asaka:pwa-update-available', { detail: { applyUpdate } }));
       },
     });
   } catch {

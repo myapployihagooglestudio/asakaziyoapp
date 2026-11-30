@@ -1127,3 +1127,37 @@
   opacity: 0.82 !important;
   transform: scale(0.97) !important;
 }
+
+/* ==========================================================================
+   PHASE 5 — 2026 MOBILE PERFORMANCE, SKELETON SHIMMER & REDUCED MOTION
+   ========================================================================== */
+@media (max-width: 768px) {
+  body,
+  .dark body {
+    background-attachment: scroll;
+  }
+}
+
+@keyframes azSkeletonPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+.az-skeleton {
+  background: linear-gradient(120deg, rgba(16, 185, 129, 0.09), rgba(200, 168, 94, 0.12), rgba(16, 185, 129, 0.09));
+  border-radius: 0.75rem;
+  animation: azSkeletonPulse 1.5s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  .az-skeleton,
+  .az-scroll-reveal,
+  .az-scroll-perspective,
+  .qz-answer-btn-correct::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

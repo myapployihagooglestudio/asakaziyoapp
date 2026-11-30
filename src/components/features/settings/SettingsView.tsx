@@ -869,7 +869,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex justify-between">
               <span className="text-stone-500">{getLocalizedText('Fayl nomi va holati:')}</span>
               <span className="font-mono text-stone-800 dark:text-stone-200">
-                {apkInfo.apkFilename} ({apkInfo.fileSizeDisplay})
+                {apkInfo.canonicalDownloadFilename || apkInfo.apkFilename} ({apkInfo.fileSizeDisplay})
               </span>
             </div>
             <div className="flex justify-between">
@@ -892,13 +892,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 if (onOpenInstallModal) {
                   onOpenInstallModal();
                 } else {
-                  void triggerApkDownload(apkInfo.apkFilename || 'Asaka-Ziyo-v5.0.0.apk');
+                  void triggerApkDownload(
+                    apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v7.0.0.apk'
+                  );
                 }
               }}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#c5a869] text-[#071614] text-xs font-bold hover:bg-[#d8bd7e] transition-all shadow-sm cursor-pointer"
             >
               <Download className="w-4 h-4" />
-              <span>{getLocalizedText(`APK v${apkInfo.version || '5.0.0'} Yuklab Olish Markazi`)}</span>
+              <span>{getLocalizedText(`APK v${apkInfo.version || '7.0.0'} Yuklab Olish Markazi`)}</span>
             </button>
 
             {onOpenInstallModal && (

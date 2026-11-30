@@ -23,14 +23,17 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import uz.asakaziyo.app.data.QariProfile
 import uz.asakaziyo.app.data.QariSurahTrack
+import uz.asakaziyo.app.i18n.LocalAsakaStrings
 import uz.asakaziyo.app.ui.theme.AsakaGlassCard
 import uz.asakaziyo.app.ui.theme.AsakaShimmerBox
 import uz.asakaziyo.app.ui.theme.LocalAsakaColors
@@ -56,15 +60,41 @@ fun AudioScreen(
     onOpenFullPlayer: () -> Unit
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
     var subTab by remember { mutableIntStateOf(0) } // 0=Qorilar & 114 Sura, 1=Pleylistlar
+    var surahSearch by remember { mutableStateOf("") }
+
+    val filteredTracks = remember(surahSearch, state.qariTracks) {
+        val q = surahSearch.trim().lowercase()
+        if (q.isBlank()) state.qariTracks
+        else state.qariTracks.filter {
+            it.surahNameUz.lowercase().contains(q) || it.surahNumber.toString() == q
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text("Qurʼon Audio & Qorilar", style = MaterialTheme.typography.headlineSmall, color = palette.textPrimary)
-        Text("Media3 fon pleeri · Lock Screen & Bluetooth boshqaruvi", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+        Text(
+            strings.pick("Qurʼon Audio & Qorilar", "Қуръон Аудио & Қорилар", "Аудио Коран и Чтецы", "Qur'an Audio & Qaris"),
+            style = MaterialTheme.typography.headlineSmall,
+            color = palette.textPrimary
+        )
+        Text(
+            strings.pick(
+                "Media3 fon pleeri · Lock Screen & Bluetooth boshqaruvi",
+                "Media3 фон плеери · Lock Screen ва Bluetooth бошқаруви",
+                "Фоновый плеер Media3 · Экран блокировки и Bluetooth",
+                "Media3 Background Player · Lock Screen & Bluetooth Controls"
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textSecondary
+        )
         Spacer(modifier = Modifier.height(10.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("Qorilar (114 Sura)", "Pleylistlar (${state.playlists.size})").forEachIndexed { idx, lbl ->
+            listOf(
+                strings.pick("Qorilar (114 Sura)", "Қорилар (114 Сура)", "Чтецы (114 сур)", "Qaris (114 Surahs)"),
+                "${strings.playlists} (${state.playlists.size})"
+            ).forEachIndexed { idx, lbl ->
                 val active = subTab == idx
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -97,20 +127,39 @@ fun AudioScreen(
                             Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                                 Text(qari.nameUz, style = MaterialTheme.typography.titleSmall, color = if (selected) palette.goldAccent else palette.textPrimary, fontWeight = FontWeight.Bold)
                                 val readyText = when {
-                                    qari.isCompleteReady -> "114/114 sura tayyor"
-                                    qari.publishedSurahsCount > 0 -> "${qari.publishedSurahsCount}/114 sura tayyor"
-                                    !qari.externalSurahBaseUrl.isNullOrBlank() -> "Onlayn CDN (${qari.publishedSurahsCount}/114 saqlangan)"
-                                    else -> "0/114 (yuklanmoqda)"
+                                    qari.isCompleteReady -> strings.pick("114/114 sura tayyor", "114/114 сура тайёр", "114/114 сур готово", "114/114 surahs ready")
+                                    qari.publishedSurahsCount > 0 -> "${qari.publishedSurahsCount}/114"
+                                    !qari.externalSurahBaseUrl.isNullOrBlank() -> "CDN (${qari.publishedSurahsCount}/114)"
+                                    else -> strings.pick("0/114 (yuklanmoqda)", "0/114 (юкланмоқда)", "0/114 (ожидание)", "0/114 (pending)")
                                 }
                                 Text("${qari.countryUz} · $readyText", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                OutlinedTextField(
+                    value = surahSearch,
+                    onValueChange = { surahSearch = it },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.goldAccent) },
+                    placeholder = {
+                        Text(
+                            strings.pick(
+                                "114 suradan izlash (masalan: Yosin yoki 36)...",
+                                "114 сурадан излаш (масалан: Ёсин ёки 36)...",
+                                "Поиск среди 114 сур (напр., Ясин или 36)...",
+                                "Search 114 surahs (e.g., Yasin or 36)..."
+                            )
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(10.dp))
 
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 120.dp)) {
-                    items(state.qariTracks, key = { it.trackKey }) { track ->
+                    items(filteredTracks, key = { it.trackKey }) { track ->
                         val isCurrent = state.playback.trackKey == track.trackKey
                         val dlTask = state.downloadTasks[track.trackKey]
                         AsakaGlassCard(
@@ -135,10 +184,10 @@ fun AudioScreen(
                                     Column {
                                         Text(track.surahNameUz, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         val subLabel = when {
-                                            !track.isAvailable || track.streamUrl.isBlank() -> "Hali yuklanmagan · ${track.qariName}"
-                                            dlTask?.status == "DOWNLOADING" -> "Yuklanmoqda: ${dlTask.progressPercent}%"
-                                            track.isDownloadedOffline -> "Oflayn tayyor · ${track.qariName}"
-                                            track.isServerHosted -> "Doimiy Server MP3 (v${track.version}) · ${track.qariName}"
+                                            !track.isAvailable || track.streamUrl.isBlank() -> "${strings.pick("Hali yuklanmagan", "Ҳали юкланмаган", "Ещё не загружено", "Not uploaded yet")} · ${track.qariName}"
+                                            dlTask?.status == "DOWNLOADING" -> "${strings.pick("Yuklanmoqda", "Юкланмоқда", "Загрузка", "Downloading")}: ${dlTask.progressPercent}%"
+                                            track.isDownloadedOffline -> "${strings.downloadedBadge} · ${track.qariName}"
+                                            track.isServerHosted -> "Server MP3 (v${track.version}) · ${track.qariName}"
                                             else -> track.qariName
                                         }
                                         Text(subLabel, style = MaterialTheme.typography.labelMedium, color = if (track.isDownloadedOffline) palette.emeraldAccent else palette.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -163,7 +212,11 @@ fun AudioScreen(
                                         }
                                     }
                                 } else {
-                                    Text("Kutilmoqda", style = MaterialTheme.typography.labelMedium, color = palette.textMuted)
+                                    Text(
+                                        strings.pick("Kutilmoqda", "Кутилмоқда", "Ожидание", "Pending"),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = palette.textMuted
+                                    )
                                 }
                             }
                         }
@@ -185,7 +238,12 @@ fun AudioScreen(
                                 Text(pl.titleUz, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
                                 Text(pl.descriptionUz.ifBlank { "${pl.trackCount} ta sura" }, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                             }
-                            Text(if (pl.isOfficial) "RASMIY" else "SHAXSIY", style = MaterialTheme.typography.labelMedium, color = palette.emeraldAccent)
+                            Text(
+                                if (pl.isOfficial) strings.pick("RASMIY", "РАСМИЙ", "ОФИЦ.", "OFFICIAL")
+                                else strings.pick("SHAXSIY", "ШАХСИЙ", "ЛИЧНЫЙ", "PERSONAL"),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.emeraldAccent
+                            )
                         }
                     }
                 }

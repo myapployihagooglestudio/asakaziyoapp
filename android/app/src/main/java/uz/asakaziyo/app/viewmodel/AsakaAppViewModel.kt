@@ -156,6 +156,7 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
 
     init {
         AsakaOfflineSyncWorker.schedulePeriodicSync(appContext)
+        AsakaMediaPlaybackService.restoreSavedSnapshotIfIdle(appContext)
         observeSettings()
         observeMediaPlayback()
         observeDownloads()
@@ -610,6 +611,8 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
             }
             return
         }
+        val prevSnap = _uiState.value.playback
+        val resumePos = if (prevSnap.trackKey == track.trackKey && prevSnap.positionMs > 1000L) prevSnap.positionMs else 0L
         val idx = _uiState.value.qariTracks.indexOfFirst { it.trackKey == track.trackKey }
         val intent = Intent(appContext, AsakaMediaPlaybackService::class.java).apply {
             action = AsakaMediaPlaybackService.ACTION_PLAY_AUDIO
@@ -618,6 +621,7 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
             putExtra(AsakaMediaPlaybackService.EXTRA_TITLE, "${track.surahNumber}. ${track.surahNameUz}")
             putExtra(AsakaMediaPlaybackService.EXTRA_ARTIST, track.qariName)
             putExtra(AsakaMediaPlaybackService.EXTRA_SPEED, _uiState.value.playback.speed)
+            putExtra(AsakaMediaPlaybackService.EXTRA_START_POSITION_MS, resumePos)
             if (isDownloaded) {
                 putExtra(
                     AsakaMediaPlaybackService.EXTRA_LOCAL_PATH,
@@ -634,7 +638,18 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
         val intent = Intent(appContext, AsakaMediaPlaybackService::class.java).apply {
             action = if (playing) AsakaMediaPlaybackService.ACTION_PAUSE else AsakaMediaPlaybackService.ACTION_RESUME
         }
-        appContext.startService(intent)
+        if (playing) {
+            appContext.startService(intent)
+        } else {
+            ContextCompat.startForegroundService(appContext, intent)
+        }
+    }
+
+    fun retryCurrentAudio() {
+        val intent = Intent(appContext, AsakaMediaPlaybackService::class.java).apply {
+            action = AsakaMediaPlaybackService.ACTION_RETRY_AUDIO
+        }
+        ContextCompat.startForegroundService(appContext, intent)
     }
 
     fun seekTo(positionMs: Long) {

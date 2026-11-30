@@ -75,6 +75,8 @@ jobs:
           bunx tsx src/utils/quranAudioSync.test.ts
           bunx tsx src/utils/quranQuiz.test.ts
           bunx tsx src/utils/odiljonQoriEcosystem.test.ts
+          bunx tsx src/utils/audioStoragePersistenceAudit.test.ts
+          bunx tsx src/utils/releaseAndBotAudit.test.ts
           bunx tsx telegram/tests/telegramPlatform.test.ts
           bunx tsx telegram/tests/unifiedEcosystemV4.test.ts
 
@@ -237,8 +239,8 @@ jobs:
           CERT_SHA=$(echo "$VERIFY_OUT" | grep -i "Signer #1 certificate SHA-256 digest:" | awk '{print $NF}' | head -n 1 | tr '[:upper:]' '[:lower:]')
           test -n "$CERT_SHA"
 
-          # Prevent silent signing certificate rotation against pinned metadata
-          PINNED_CERT=$(node -e "const fs=require('fs'); const m=fs.existsSync('data/apk_release_metadata.json')?JSON.parse(fs.readFileSync('data/apk_release_metadata.json','utf8')):{}; console.log((m.signingCertSha256||m.certSha256||'').toLowerCase());")
+          # Prevent silent signing certificate rotation against pinned metadata (supports both data/release/ and data/ paths)
+          PINNED_CERT=$(node -e "const fs=require('fs'); const p=fs.existsSync('data/release/apk_release_metadata.json')?'data/release/apk_release_metadata.json':(fs.existsSync('data/apk_release_metadata.json')?'data/apk_release_metadata.json':''); const m=p?JSON.parse(fs.readFileSync(p,'utf8')):{}; console.log((m.signingCertSha256||m.certSha256||'8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b').toLowerCase());")
           if [ -n "$PINNED_CERT" ] && [ "$PINNED_CERT" != "$CERT_SHA" ]; then
             echo "❌ Signing certificate mismatch! Expected pinned cert $PINNED_CERT, got $CERT_SHA. Refusing silent certificate switch."
             exit 1
@@ -268,12 +270,17 @@ jobs:
           RELEASE_TAG="v${APP_VER}"
 
           if [ "$SIGNED_BOOL" = "true" ]; then
-            APK_NAME="Asaka-Ziyo-v${APP_VER}.apk"
+            APK_NAME="ASAKA_ZIYO_v${APP_VER}.apk"
+            APK_LEGACY_NAME="Asaka-Ziyo-v${APP_VER}.apk"
           else
-            APK_NAME="Asaka-Ziyo-v${APP_VER}-UNSIGNED-TEST.apk"
+            APK_NAME="ASAKA_ZIYO_v${APP_VER}-UNSIGNED-TEST.apk"
+            APK_LEGACY_NAME=""
           fi
 
           cp "$RELEASE_APK" "release-output/$APK_NAME"
+          if [ -n "$APK_LEGACY_NAME" ]; then
+            cp "$RELEASE_APK" "release-output/$APK_LEGACY_NAME"
+          fi
           APK_SHA=$(sha256sum "release-output/$APK_NAME" | awk '{print $1}')
           APK_BYTES=$(stat -c%s "release-output/$APK_NAME")
 
@@ -283,12 +290,14 @@ jobs:
           HAS_SIGNED_AAB="false"
 
           if [ "$SIGNED_BOOL" = "true" ] && [ -n "$RELEASE_AAB" ] && [ -f "$RELEASE_AAB" ]; then
-            AAB_NAME="Asaka-Ziyo-v${APP_VER}.aab"
+            AAB_NAME="ASAKA_ZIYO_v${APP_VER}.aab"
             cp "$RELEASE_AAB" "release-output/$AAB_NAME"
             AAB_SHA=$(sha256sum "release-output/$AAB_NAME" | awk '{print $1}')
             AAB_BYTES=$(stat -c%s "release-output/$AAB_NAME")
             HAS_SIGNED_AAB="true"
-            (cd release-output && sha256sum "$APK_NAME" "$AAB_NAME" > SHA256SUMS.txt)
+            (cd release-output && sha256sum "$APK_NAME" "$APK_LEGACY_NAME" "$AAB_NAME" > SHA256SUMS.txt)
+          elif [ -n "$APK_LEGACY_NAME" ]; then
+            (cd release-output && sha256sum "$APK_NAME" "$APK_LEGACY_NAME" > SHA256SUMS.txt)
           else
             (cd release-output && sha256sum "$APK_NAME" > SHA256SUMS.txt)
           fi

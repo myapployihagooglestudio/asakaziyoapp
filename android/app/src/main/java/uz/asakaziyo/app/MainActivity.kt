@@ -460,7 +460,8 @@ private fun AsakaV5RootApp(
                     AsakaFloatingMiniPlayer(
                         playback = state.playback,
                         onTogglePlay = { viewModel.togglePlayPause() },
-                        onExpand = { viewModel.setShowFullPlayer(true) }
+                        onExpand = { viewModel.setShowFullPlayer(true) },
+                        onRetry = { viewModel.retryCurrentAudio() }
                     )
                 }
                 if (!isExpandedScreen && activeModuleId == null && !isDistractionFreeMushaf) {
@@ -617,7 +618,8 @@ private fun AsakaV5RootApp(
             onChangeSpeed = { viewModel.setPlaybackSpeed(it) },
             onCycleRepeat = { viewModel.cycleRepeatMode() },
             onToggleShuffle = { viewModel.toggleShuffle() },
-            onSetSleepTimer = { viewModel.setSleepTimer(it) }
+            onSetSleepTimer = { viewModel.setSleepTimer(it) },
+            onRetry = { viewModel.retryCurrentAudio() }
         )
     }
 

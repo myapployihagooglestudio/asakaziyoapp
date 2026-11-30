@@ -156,19 +156,23 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
     setApkProgress(5);
     setApkStatusMessage('Rasmiy imzolangan Android APK arxivi tekshirilmoqda va yuklanmoqda...');
 
+    const targetFilename =
+      apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || `ASAKA_ZIYO_v${apkInfo.version}.apk`;
+
     const result = await downloadVerifiedApkWithProgress(
       (pct, loaded) => {
         setApkProgress(pct);
         setApkLoadedBytes(loaded);
       },
-      `Asaka-Ziyo-v${apkInfo.version}.apk`
+      targetFilename
     );
 
     setIsDownloadingApk(false);
     if (result.success) {
       setApkProgress(100);
+      const savedName = result.downloadedFilename || targetFilename;
       setApkStatusMessage(
-        `✅ Asaka-Ziyo-v${apkInfo.version}.apk (${formatBytes(result.sizeBytes)}) muvaffaqiyatli yuklab olindi! Telefoningizning «Yuklanmalar» (Downloads) jildidan ochib oʻrnating.`
+        `✅ ${savedName} (${formatBytes(result.sizeBytes)}) muvaffaqiyatli yuklab olindi! Telefoningizning «Yuklanmalar» (Downloads) jildidan ochib oʻrnating.`
       );
     } else {
       setApkError(result.error || 'APK yuklab olishda xatolik yuz berdi.');
@@ -324,24 +328,36 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                 <ShieldCheck className="w-6 h-6 text-[#c9a84c] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <h4 className="font-bold text-white text-sm">
-                    {getLocalized(`ASAKA ZIYO Android v${apkInfo.version} (Build ${apkInfo.buildCode} · ${apkInfo.apkFilename})`)}
+                    {getLocalized(`ASAKA ZIYO Android v${apkInfo.version} (Build ${apkInfo.buildCode} · ${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename})`)}
                   </h4>
                   <p className="text-xs text-stone-300 leading-relaxed">
                     {getLocalized(
                       apkInfo.apkAvailable
                         ? "Haqiqiy Gradle orqali kompilatsiya qilingan, imzolangan va binar tekshiruvdan oʻtgan Android APK (Android 7.0–16, API 24–36). Telefoningizga toʻgʻridan-toʻgʻri yuklab olib oʻrnating."
                         : apkInfo.statusMessageUz ||
-                            `ASAKA ZIYO v${apkInfo.version || '5.0.0'} imzolangan Android APK fayli hozircha serverda tayyor emas. Fayl tayyor boʻlgach, yuklab olish tugmasi avtomatik faollashadi.`
+                            `ASAKA ZIYO v${apkInfo.version || '7.0.0'} imzolangan Android APK fayli hozircha serverda tayyor emas. Fayl tayyor boʻlgach, yuklab olish tugmasi avtomatik faollashadi.`
                     )}
                   </p>
                 </div>
               </div>
 
+              {apkInfo.upcomingVersion && apkInfo.upcomingStatus === 'awaiting_ci_artifact' && apkInfo.apkAvailable && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-amber-100 text-xs leading-relaxed flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+                  <span>
+                    {getLocalized(
+                      apkInfo.upcomingMessageUz ||
+                        `v${apkInfo.upcomingVersion} (Build ${apkInfo.upcomingBuildCode || 700}) relizi CI/CD imzolash bosqichida. Hozirda tasdiqlangan v${apkInfo.version} APK barqaror yuklab olish uchun ochiq.`
+                    )}
+                  </span>
+                </div>
+              )}
+
               {/* Binary Integrity Badges */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Native Compose v{apkInfo.version || '5.0.0'}</span>
+                  <span>Native Compose v{apkInfo.version || '7.0.0'}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -357,7 +373,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                 </div>
               </div>
 
-              {/* Primary Download Action (Direct signed Android APK v4.0.0) */}
+              {/* Primary Download Action */}
               {apkInfo.apkAvailable && apkInfo.signed && apkInfo.sizeBytes >= 65536 ? (
                 <div className="space-y-2">
                   <Button
@@ -376,7 +392,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                     <span>Android Chrome / toʻgʻridan-toʻgʻri havola:</span>
                     <a
                       href="/api/apk/download"
-                      download={apkInfo.apkFilename}
+                      download={apkInfo.canonicalDownloadFilename || apkInfo.apkFilename}
                       onClick={(e) => {
                         e.preventDefault();
                         if (!isDownloadingApk) {
@@ -385,7 +401,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                       }}
                       className="text-[#c9a84c] hover:underline font-mono font-semibold"
                     >
-                      {apkInfo.apkFilename}
+                      {apkInfo.canonicalDownloadFilename || apkInfo.apkFilename}
                     </a>
                   </div>
                 </div>
@@ -395,7 +411,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                     <span>
                       {getLocalized(
-                        `Imzolangan ${apkInfo.apkFilename || 'Asaka-Ziyo-v5.0.0.apk'} fayli ushbu serverda hali tayyor emas. Buzilgan yoki eski faylni berish oʻrniga yuklab olish xavfsiz bloklangan.`
+                        `Imzolangan ${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v7.0.0.apk'} fayli ushbu serverda hali tayyor emas. Buzilgan yoki eski faylni berish oʻrniga yuklab olish xavfsiz bloklangan.`
                       )}
                     </span>
                   </div>

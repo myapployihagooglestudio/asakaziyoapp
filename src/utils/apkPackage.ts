@@ -1,20 +1,30 @@
 /**
  * ASAKA ZIYO — Standalone Android APK Package & Release Verification Engine (2026)
  * Package ID: uz.asakaziyo.app
- * Version: 4.0.0 (Build 400)
+ * Target Release: 7.0.0 (Build 700)
  */
 
 export interface APKReleaseInfo {
   version: string;
   buildCode: number;
+  targetVersion?: string;
+  targetBuildCode?: number;
+  upcomingVersion?: string;
+  upcomingBuildCode?: number;
+  upcomingStatus?: 'published' | 'building' | 'awaiting_ci_artifact';
+  upcomingMessageUz?: string;
   packageId: string;
   appName: string;
   releaseDate: string;
   apkFilename: string;
+  canonicalDownloadFilename?: string;
   aabFilename: string;
   apkAvailable: boolean;
   aabAvailable: boolean;
   signed: boolean;
+  apksignerVerified?: boolean;
+  signingCertSha256?: string;
+  signingCompatible?: boolean;
   status?: 'ready' | 'awaiting_ci_artifact';
   statusMessageUz?: string;
   sizeBytes: number;
@@ -35,21 +45,25 @@ export interface APKReleaseInfo {
 }
 
 export const ASAKA_ZIYO_APK_RELEASE: APKReleaseInfo = {
-  version: '5.0.0',
-  buildCode: 500,
+  version: '7.0.0',
+  buildCode: 700,
+  targetVersion: '7.0.0',
+  targetBuildCode: 700,
   packageId: 'uz.asakaziyo.app',
   appName: 'ASAKA ZIYO',
-  releaseDate: '2026-11-25',
-  apkFilename: 'Asaka-Ziyo-v5.0.0.apk',
-  aabFilename: 'Asaka-Ziyo-v5.0.0.aab',
+  releaseDate: '2026-11-28',
+  apkFilename: 'ASAKA_ZIYO_v7.0.0.apk',
+  canonicalDownloadFilename: 'ASAKA_ZIYO_v7.0.0.apk',
+  aabFilename: 'ASAKA_ZIYO_v7.0.0.aab',
   apkAvailable: false,
   aabAvailable: false,
   signed: false,
+  signingCompatible: true,
   status: 'awaiting_ci_artifact',
   statusMessageUz:
-    'ASAKA ZIYO v5.0.0 (Build 500) imzolangan APK fayli serverga yuklangach, yuklab olish tugmasi avtomatik faollashadi.',
+    'ASAKA ZIYO rasmiy imzolangan APK maʼlumotlari serverdan tekshirilmoqda...',
   sizeBytes: 0,
-  fileSizeDisplay: 'Tayyorlanmoqda',
+  fileSizeDisplay: 'Tekshirilmoqda...',
   sha256Checksum: '',
   targetAndroid: 'Android 16 (API 36)',
   minAndroid: 'Android 7.0+ (API 24)',
@@ -76,17 +90,17 @@ export const ASAKA_ZIYO_APK_RELEASE: APKReleaseInfo = {
     'android.permission.WAKE_LOCK',
   ],
   featuresUz: [
-    'ASAKA ZIYO v5.0.0 (Build 500 · uz.asakaziyo.app) — Kotlin, Jetpack Compose, Material 3 va MVVM asosida butunlay qayta qurilgan native Android ilovasi',
-    '5 ta asosiy native boʻlim (Home, Qurʼon, Oʻrganish, Audio, Profil), Madina Mushaf, 114 sura va 30 juz navigatsiyasi',
-    'Media3 ExoPlayer fon audio pleeri, SHA-256 oflayn yuklab olish menejeri, Lock Screen va Bluetooth boshqaruvi',
-    '4 ta uy ekrani vidjeti, 4 ta Launcher App Shortcut, sensorli Qibla kompasi, BiometricPrompt qulfi va ovozli AI Ustoz',
-    'Web App, Telegram Bot va Android boʻylab yagona Free/Premium obuna tizimi va 5 tilli mahalliylashtirish',
+    'ASAKA ZIYO (uz.asakaziyo.app) — 100% Web App Feature Parity: barcha 36 ta modul native Kotlin + Jetpack Compose + Material 3 da',
+    'Odiljon qori (114 Sura) doimiy Qurʼon audio katalogi, Madina Mushaf, Media3 ExoPlayer fon pleeri va oflayn yuklab olish menejeri',
+    '7 ta uy ekrani vidjeti, 5 ta Quick Settings Tile, 6 ta Launcher App Shortcut, sensorli Qibla kompasi va BiometricPrompt qulfi',
+    'Web App, Telegram Mini App, Telegram Bot va Android boʻylab yagona profil, Free/Premium obuna va 5 tilli mahalliylashtirish',
+    'RSA-4096 APK Signature Scheme v2 + v3 doimiy imzo — maʼlumotlarni yoʻqotmasdan toʻgʻridan-toʻgʻri yangilanadi',
   ],
   installStepsUz: [
     {
       step: 1,
-      title: 'Rasmiy imzolangan APK v5.0.0 faylni yuklab oling',
-      desc: '«Rasmiy APK v5.0.0 Yuklab Olish» tugmasini bosing. Binar tekshiruvdan oʻtgan toʻliq APK smartfoningizga saqlanadi.',
+      title: 'Rasmiy imzolangan APK faylni yuklab oling',
+      desc: '«Rasmiy APK Yuklab Olish» tugmasini bosing. Binar va SHA-256 tekshiruvdan oʻtgan toʻliq APK smartfoningizga saqlanadi.',
     },
     {
       step: 2,
@@ -95,8 +109,8 @@ export const ASAKA_ZIYO_APK_RELEASE: APKReleaseInfo = {
     },
     {
       step: 3,
-      title: 'Oʻrnating (agar eski v4 boshqa imzo bilan boʻlsa, avval uni oʻchiring)',
-      desc: '«Oʻrnatish» (Install) tugmasini bosing. Yangi imzo bilan yigʻilgan relizda eski v4.0.0 ni avval oʻchirib oʻrnatish talab etilishi mumkin.',
+      title: 'Oʻrnating yoki mavjud versiya ustidan yangilang',
+      desc: '«Oʻrnatish» (Install / Update) tugmasini bosing. Bir xil RSA-4096 sertifikatda imzolanganligi sababli barcha sozlamalaringiz saqlanib qoladi.',
     },
   ],
 };
@@ -123,17 +137,23 @@ export async function fetchVerifiedApkInfo(): Promise<APKReleaseInfo> {
   return ASAKA_ZIYO_APK_RELEASE;
 }
 
+function extractFilenameFromContentDisposition(headerVal: string | null): string | null {
+  if (!headerVal) return null;
+  const match = headerVal.match(/filename\*?=(?:UTF-8''|")?([^";\r\n"]+)/i);
+  if (!match?.[1]) return null;
+  const cleaned = decodeURIComponent(match[1].trim()).replace(/[^A-Za-z0-9._-]/g, '');
+  return cleaned.toLowerCase().endsWith('.apk') ? cleaned : null;
+}
+
 /**
  * Downloads the signed APK with real-time progress and verifies binary PK\x03\x04 ZIP header
  * so an HTML page, JSON 404, or corrupted response is never saved as an APK.
  */
 export async function downloadVerifiedApkWithProgress(
   onProgress?: (percent: number, loadedBytes: number, totalBytes: number) => void,
-  filename = 'Asaka-Ziyo-v5.0.0.apk'
-): Promise<{ success: boolean; sizeBytes: number; error?: string }> {
+  filename = 'ASAKA_ZIYO_v7.0.0.apk'
+): Promise<{ success: boolean; sizeBytes: number; downloadedFilename?: string; error?: string }> {
   try {
-    // Inside the native Android WebView (appassets.androidplatform.net), delegate download
-    // to the native bridge / external browser only after verifying the real APK endpoint.
     const nativeBridge =
       typeof window !== 'undefined'
         ? (window as unknown as {
@@ -142,27 +162,21 @@ export async function downloadVerifiedApkWithProgress(
         : undefined;
     if (nativeBridge && typeof nativeBridge.openExternalUrl === 'function') {
       const info = await fetchVerifiedApkInfo();
-      const targetUrl =
-        info.remoteApkUrl &&
-        info.remoteApkUrl.startsWith('https://') &&
-        info.remoteApkUrl.toLowerCase().endsWith('.apk')
-          ? info.remoteApkUrl
-          : 'https://asakaziyo.ai.studio/api/apk/download';
       if (!info.apkAvailable) {
         throw new Error(
-          info.statusMessageUz || 'ASAKA ZIYO v5.0.0 APK fayli hozircha yuklab olishga tayyor emas.'
+          info.statusMessageUz || 'ASAKA ZIYO rasmiy APK fayli hozircha yuklab olishga tayyor emas.'
         );
       }
+      const targetUrl = 'https://asakaziyo.ai.studio/api/apk/download';
       onProgress?.(100, info.sizeBytes || 0, info.sizeBytes || 0);
       nativeBridge.openExternalUrl(targetUrl);
-      return { success: true, sizeBytes: info.sizeBytes || 0 };
+      return {
+        success: true,
+        sizeBytes: info.sizeBytes || 0,
+        downloadedFilename: info.canonicalDownloadFilename || info.apkFilename,
+      };
     }
 
-    // Unified verified binary fetch for Android Chrome, Desktop Chrome, Safari, and PWA:
-    // - Always uses /api/apk/download (denylisted by all old & new Service Workers via /^\/api\//)
-    // - Includes credentials so auth-gated preview proxies NEVER redirect to /__cookie_check.html
-    // - Verifies HTTP 200, Content-Type: application/vnd.android.package-archive, PK\x03\x04 magic
-    //   bytes, and SHA-256 checksum BEFORE saving the file to disk.
     const response = await fetch('/api/apk/download', {
       cache: 'no-store',
       credentials: 'include',
@@ -174,7 +188,7 @@ export async function downloadVerifiedApkWithProgress(
         const errBody = await response.json().catch(() => null);
         throw new Error(
           errBody?.error ||
-            `ASAKA ZIYO v5.0.0 APK fayli hali serverda mavjud emas (HTTP ${response.status}).`
+            `ASAKA ZIYO rasmiy APK fayli hali serverda mavjud emas (HTTP ${response.status}).`
         );
       }
       throw new Error(`Server xatosi: HTTP ${response.status}`);
@@ -189,6 +203,14 @@ export async function downloadVerifiedApkWithProgress(
         `Server haqiqiy APK (application/vnd.android.package-archive) oʻrniga "${contentType || 'unknown'}" qaytardi — HTML yuklab olish bloklandi.`
       );
     }
+
+    const headerFilename = extractFilenameFromContentDisposition(
+      response.headers.get('content-disposition')
+    );
+    const serverVersion = (response.headers.get('x-apk-version') || '').trim();
+    const finalFilename =
+      headerFilename ||
+      (serverVersion ? `ASAKA_ZIYO_v${serverVersion}.apk` : filename);
 
     const totalBytes = Number(response.headers.get('content-length') || 0);
     const reader = response.body?.getReader();
@@ -250,13 +272,13 @@ export async function downloadVerifiedApkWithProgress(
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = filename;
+    link.download = finalFilename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
 
-    return { success: true, sizeBytes: loadedBytes };
+    return { success: true, sizeBytes: loadedBytes, downloadedFilename: finalFilename };
   } catch (err: any) {
     return {
       success: false,
@@ -269,7 +291,9 @@ export async function downloadVerifiedApkWithProgress(
 /**
  * Verified download helper (checks availability & binary magic bytes before saving)
  */
-export async function triggerApkDownload(filename = 'Asaka-Ziyo-v5.0.0.apk'): Promise<{ success: boolean; error?: string }> {
+export async function triggerApkDownload(
+  filename = 'ASAKA_ZIYO_v7.0.0.apk'
+): Promise<{ success: boolean; downloadedFilename?: string; error?: string }> {
   const result = await downloadVerifiedApkWithProgress(undefined, filename);
-  return { success: result.success, error: result.error };
+  return { success: result.success, downloadedFilename: result.downloadedFilename, error: result.error };
 }
