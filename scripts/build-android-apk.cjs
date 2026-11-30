@@ -34,8 +34,10 @@ const RELEASES_STORE_PATH = path.join(ROOT_DIR, 'data', 'app_releases_store.json
 const APP_VERSION = '7.0.0';
 const BUILD_CODE = 700;
 const PACKAGE_ID = 'uz.asakaziyo.app';
-const APK_FILENAME = `Asaka-Ziyo-v${APP_VERSION}.apk`;
-const AAB_FILENAME = `Asaka-Ziyo-v${APP_VERSION}.aab`;
+const APK_FILENAME = `ASAKA_ZIYO_v${APP_VERSION}.apk`;
+const AAB_FILENAME = `ASAKA_ZIYO_v${APP_VERSION}.aab`;
+const PINNED_PRODUCTION_CERT_SHA256 =
+  '8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b';
 
 function commandExists(cmd) {
   try {
@@ -49,6 +51,7 @@ function resolveSdkRoot() {
   const candidates = [
     process.env.ANDROID_HOME,
     process.env.ANDROID_SDK_ROOT,
+    '/tmp/android-toolchain/sdk',
     '/opt/android-sdk',
     '/usr/local/lib/android/sdk',
     '/usr/lib/android-sdk',
@@ -104,11 +107,76 @@ function readExistingMetadata() {
   }
 }
 
-function resolveOrProvisionSigningConfig() {
-  if (
-    fs.existsSync(path.join(ROOT_DIR, 'keystore.properties')) ||
-    fs.existsSync(path.join(ANDROID_DIR, 'keystore.properties'))
-  ) {
+function parsePropertiesFile(filePath) {
+  const out = {};
+  const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('!')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq <= 0) continue;
+    out[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
+  }
+  return out;
+}
+
+function resolvePinnedCertSha256(sdkRoot) {
+  const v6ApkPath = path.join(RELEASE_DIR, 'Asaka-Ziyo-v6.0.0.apk');
+  const apksignerPath = findBuildTool('apksigner', sdkRoot);
+  if (fs.existsSync(v6ApkPath) && apksignerPath) {
+    const out = execSync(`"${apksignerPath}" verify --print-certs "${v6ApkPath}"`, { encoding: 'utf8' });
+    const match = out.match(/certificate SHA-256 digest:\s*([a-fA-F0-9]{64})/);
+    if (match && match[1].toLowerCase() !== PINNED_PRODUCTION_CERT_SHA256) {
+      throw new Error(
+        `Pinned certificate constant mismatch against v6.0.0 reference APK (${match[1].toLowerCase()}).`
+      );
+    }
+  }
+  return PINNED_PRODUCTION_CERT_SHA256;
+}
+
+function verifyKeystoreFingerprint(keystorePath, storePassword, keyAlias, expectedSha256) {
+  const keytoolBin = commandExists('keytool');
+  if (!keytoolBin) {
+    throw new Error('JDK keytool not found — cannot pre-verify production signing keystore fingerprint.');
+  }
+  const { spawnSync } = require('child_process');
+  const res = spawnSync(
+    keytoolBin,
+    ['-list', '-v', '-keystore', keystorePath, '-alias', keyAlias, '-storepass:env', 'ASAKA_VERIFY_STOREPASS'],
+    {
+      env: { ...process.env, ASAKA_VERIFY_STOREPASS: storePassword },
+      encoding: 'utf8',
+    }
+  );
+  if (res.status !== 0) {
+    throw new Error('Failed to read production signing keystore with configured alias/password.');
+  }
+  const shaMatch = (res.stdout || '').match(/SHA256:\s*([0-9A-Fa-f:]{95})/);
+  if (!shaMatch) {
+    throw new Error('Could not extract SHA-256 certificate fingerprint from signing keystore.');
+  }
+  const actualSha256 = shaMatch[1].replace(/:/g, '').toLowerCase();
+  if (actualSha256 !== expectedSha256.toLowerCase()) {
+    throw new Error(
+      `Keystore certificate SHA-256 mismatch! Expected pinned v6 cert ${expectedSha256}, got ${actualSha256}. Refusing to build with a mismatched key.`
+    );
+  }
+  console.log(`🔐 Verified existing production RSA-4096 keystore matches pinned v6 cert (${actualSha256.slice(0, 16)}...)`);
+}
+
+function resolveExistingSigningConfig(expectedCertSha256) {
+  const rootProps = path.join(ROOT_DIR, 'keystore.properties');
+  const androidProps = path.join(ANDROID_DIR, 'keystore.properties');
+  const propsPath = fs.existsSync(rootProps) ? rootProps : fs.existsSync(androidProps) ? androidProps : null;
+
+  if (propsPath) {
+    const props = parsePropertiesFile(propsPath);
+    const ksPath = props.storeFile ? path.resolve(path.dirname(propsPath), props.storeFile) : '';
+    if (!ksPath || !fs.existsSync(ksPath) || !props.storePassword || !props.keyPassword) {
+      throw new Error(`Invalid keystore.properties at ${path.relative(ROOT_DIR, propsPath)}: missing storeFile/storePassword/keyPassword.`);
+    }
+    verifyKeystoreFingerprint(ksPath, props.storePassword, props.keyAlias || 'asakaziyo', expectedCertSha256);
     return { source: 'keystore.properties', envOverrides: {} };
   }
 
@@ -118,13 +186,54 @@ function resolveOrProvisionSigningConfig() {
     process.env.ANDROID_KEYSTORE_PASSWORD &&
     process.env.ANDROID_KEY_PASSWORD
   ) {
+    verifyKeystoreFingerprint(
+      process.env.ANDROID_KEYSTORE_PATH,
+      process.env.ANDROID_KEYSTORE_PASSWORD,
+      process.env.ANDROID_KEY_ALIAS || 'asakaziyo',
+      expectedCertSha256
+    );
     return { source: 'environment', envOverrides: {} };
+  }
+
+  if (
+    process.env.ANDROID_KEYSTORE_BASE64 &&
+    process.env.ANDROID_KEYSTORE_PASSWORD &&
+    process.env.ANDROID_KEY_PASSWORD
+  ) {
+    const tmpKeystorePath = path.join('/tmp', `asaka-prod-ks-${process.pid}-${Date.now()}.jks`);
+    const decoded = Buffer.from(process.env.ANDROID_KEYSTORE_BASE64.trim(), 'base64');
+    fs.writeFileSync(tmpKeystorePath, decoded, { mode: 0o600 });
+    const cleanup = () => {
+      try {
+        if (fs.existsSync(tmpKeystorePath)) fs.unlinkSync(tmpKeystorePath);
+      } catch {
+        // ignore
+      }
+    };
+    process.on('exit', cleanup);
+    try {
+      verifyKeystoreFingerprint(
+        tmpKeystorePath,
+        process.env.ANDROID_KEYSTORE_PASSWORD,
+        process.env.ANDROID_KEY_ALIAS || 'asakaziyo',
+        expectedCertSha256
+      );
+    } catch (err) {
+      cleanup();
+      throw err;
+    }
+    return {
+      source: 'environment_base64',
+      envOverrides: {
+        ANDROID_KEYSTORE_PATH: tmpKeystorePath,
+      },
+    };
   }
 
   if (fs.existsSync(LOCAL_KEYSTORE_PATH) && fs.existsSync(LOCAL_SIGNING_CREDS_PATH)) {
     const creds = JSON.parse(fs.readFileSync(LOCAL_SIGNING_CREDS_PATH, 'utf8'));
     if (creds.storePassword && creds.keyPassword && creds.keyAlias) {
-      console.log('🔐 Preserving existing persistent ASAKA ZIYO release keystore (data/.android-signing/asakaziyo-release.jks)');
+      verifyKeystoreFingerprint(LOCAL_KEYSTORE_PATH, creds.storePassword, creds.keyAlias, expectedCertSha256);
       return {
         source: 'persistent_local_keystore',
         envOverrides: {
@@ -137,61 +246,18 @@ function resolveOrProvisionSigningConfig() {
     }
   }
 
-  const keytoolBin = commandExists('keytool');
-  if (!keytoolBin) {
-    throw new Error('JDK keytool not found — cannot create Android release signing keystore.');
-  }
-
-  fs.mkdirSync(SIGNING_DIR, { recursive: true, mode: 0o700 });
-  const storePassword = crypto.randomBytes(24).toString('hex');
-  const keyPassword = storePassword;
-  const keyAlias = 'asakaziyo';
-
-  if (fs.existsSync(LOCAL_KEYSTORE_PATH)) {
-    fs.unlinkSync(LOCAL_KEYSTORE_PATH);
-  }
-
-  console.log('🔐 Generating persistent 4096-bit RSA release signing keystore (stored locally in gitignored data/.android-signing/)...');
-  execSync(
-    `"${keytoolBin}" -genkeypair -v -storetype PKCS12 ` +
-      `-keystore "${LOCAL_KEYSTORE_PATH}" ` +
-      `-alias "${keyAlias}" ` +
-      `-keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 9125 ` +
-      `-storepass "${storePassword}" -keypass "${keyPassword}" ` +
-      `-dname "CN=ASAKA ZIYO, OU=Mobile Platform, O=MuhammadSolih Hoji Jome Masjidi, L=Asaka, ST=Andijan, C=UZ"`,
-    { stdio: ['ignore', 'pipe', 'pipe'] }
+  // SECURITY: NEVER generate a replacement keystore automatically — doing so breaks in-place upgrades over v6.0.0!
+  throw new Error(
+    [
+      'Production RSA-4096 signing keystore NOT found in this environment.',
+      `Expected existing v6.0.0 certificate SHA-256: ${expectedCertSha256}`,
+      'Automatic keystore generation is DISABLED to protect in-place upgrades over v6.0.0.',
+      'Configure keystore.properties OR AI Studio Secrets (ANDROID_KEYSTORE_BASE64 or ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) and re-run.',
+    ].join('\n')
   );
-
-  fs.chmodSync(LOCAL_KEYSTORE_PATH, 0o600);
-  fs.writeFileSync(
-    LOCAL_SIGNING_CREDS_PATH,
-    JSON.stringify(
-      {
-        keyAlias,
-        storePassword,
-        keyPassword,
-        algorithm: 'RSA-4096 / SHA256withRSA',
-        createdAt: new Date().toISOString(),
-      },
-      null,
-      2
-    ),
-    { encoding: 'utf8', mode: 0o600 }
-  );
-  fs.chmodSync(LOCAL_SIGNING_CREDS_PATH, 0o600);
-
-  return {
-    source: 'persistent_local_keystore',
-    envOverrides: {
-      ANDROID_KEYSTORE_PATH: LOCAL_KEYSTORE_PATH,
-      ANDROID_KEYSTORE_PASSWORD: storePassword,
-      ANDROID_KEY_ALIAS: keyAlias,
-      ANDROID_KEY_PASSWORD: keyPassword,
-    },
-  };
 }
 
-function verifyApkIntegrity(apkPath, sdkRoot, expectedPackageId, pinnedCertSha256, allowCertChange) {
+function verifyApkIntegrity(apkPath, sdkRoot, expectedPackageId, pinnedCertSha256) {
   const buf = fs.readFileSync(apkPath);
   if (buf.length < 100_000 || buf[0] !== 0x50 || buf[1] !== 0x4b || buf[2] !== 0x03 || buf[3] !== 0x04) {
     throw new Error(`Invalid APK ZIP header or suspiciously small binary: ${apkPath} (${buf.length} bytes)`);
@@ -211,6 +277,12 @@ function verifyApkIntegrity(apkPath, sdkRoot, expectedPackageId, pinnedCertSha25
   }
   if (listing.includes('assets/public/index.html')) {
     throw new Error('Compiled pure native v7.0.0 APK must NOT bundle legacy WebView assets/public/index.html');
+  }
+
+  const zipalignPath = findBuildTool('zipalign', sdkRoot);
+  if (zipalignPath) {
+    execSync(`"${zipalignPath}" -c 4 "${apkPath}"`, { stdio: 'ignore' });
+    console.log('✅ zipalign 4-byte alignment verified');
   }
 
   const aapt2Path = findBuildTool('aapt2', sdkRoot);
@@ -250,9 +322,9 @@ function verifyApkIntegrity(apkPath, sdkRoot, expectedPackageId, pinnedCertSha25
   if (!certSha256) {
     throw new Error('Could not extract Signer #1 certificate SHA-256 digest from apksigner output');
   }
-  if (pinnedCertSha256 && pinnedCertSha256.toLowerCase() !== certSha256 && !allowCertChange) {
+  if (pinnedCertSha256.toLowerCase() !== certSha256) {
     throw new Error(
-      `Signing certificate mismatch! Expected existing pinned cert ${pinnedCertSha256}, got ${certSha256}. Refusing silent certificate switch.`
+      `Signing certificate mismatch! Expected existing pinned v6 cert ${pinnedCertSha256}, got ${certSha256}. Refusing to publish an APK that breaks in-place upgrades.`
     );
   }
   console.log(verifyOut.trim());
@@ -301,9 +373,7 @@ function main() {
   const args = new Set(process.argv.slice(2));
   const apkOnly = args.has('--apk-only');
   const skipTests = args.has('--skip-tests');
-  const allowCertChange = args.has('--allow-cert-change');
   const existingMeta = readExistingMetadata();
-  const pinnedCertSha256 = existingMeta.signingCertSha256 || existingMeta.certSha256 || '';
 
   console.log(
     `🚀 ASAKA ZIYO v${APP_VERSION} (Build ${BUILD_CODE}) — Pure Native Android Build & Verification Pipeline`
@@ -321,7 +391,8 @@ function main() {
     process.exit(1);
   }
 
-  const signing = resolveOrProvisionSigningConfig();
+  const pinnedCertSha256 = resolvePinnedCertSha256(sdkRoot);
+  const signing = resolveExistingSigningConfig(pinnedCertSha256);
 
   const gradleEnv = {
     ...process.env,
@@ -333,24 +404,12 @@ function main() {
   const tasks = [];
   if (args.has('--clean')) tasks.push('clean');
   if (!skipTests) tasks.push('testDebugUnitTest');
-  tasks.push('assembleDebug');
   tasks.push('assembleRelease');
   if (!apkOnly) tasks.push('bundleRelease');
 
   const cmd = `${gradleCmd} ${tasks.join(' ')} --no-daemon`;
   console.log(`\n🔨 Executing: ${cmd} (ANDROID_HOME=${sdkRoot}, signing=${signing.source})`);
   execSync(cmd, { cwd: ANDROID_DIR, env: gradleEnv, stdio: 'inherit' });
-
-  fs.mkdirSync(RELEASE_DIR, { recursive: true });
-
-  for (const stale of [
-    `Asaka-Ziyo-v${APP_VERSION}-unsigned.apk`,
-    `Asaka-Ziyo-v${APP_VERSION}-unsigned.aab`,
-    `Asaka-Ziyo-v${APP_VERSION}-debug.apk`,
-  ]) {
-    const stalePath = path.join(RELEASE_DIR, stale);
-    if (fs.existsSync(stalePath)) fs.unlinkSync(stalePath);
-  }
 
   const apkOutputsDir = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'apk', 'release');
   if (!fs.existsSync(apkOutputsDir)) {
@@ -362,30 +421,47 @@ function main() {
     throw new Error(`No signed release APK found in ${apkOutputsDir}. Found: ${fs.readdirSync(apkOutputsDir).join(', ')}`);
   }
 
+  // Verify compiled APK BEFORE publishing anything into data/release/
   const srcApk = path.join(apkOutputsDir, apkFile);
-  const destApk = path.join(RELEASE_DIR, APK_FILENAME);
-  fs.copyFileSync(srcApk, destApk);
+  const signedApkInfo = verifyApkIntegrity(srcApk, sdkRoot, PACKAGE_ID, pinnedCertSha256);
 
-  const signedApkInfo = verifyApkIntegrity(destApk, sdkRoot, PACKAGE_ID, pinnedCertSha256, allowCertChange);
-  console.log(
-    `✅ Verified Signed Release APK: ${path.relative(ROOT_DIR, destApk)} (${(signedApkInfo.sizeBytes / 1048576).toFixed(2)} MB, SHA-256: ${signedApkInfo.sha256})`
-  );
-
+  let srcAab = null;
   let signedAabInfo = null;
   if (!apkOnly) {
     const aabOutputsDir = path.join(ANDROID_DIR, 'app', 'build', 'outputs', 'bundle', 'release');
     if (fs.existsSync(aabOutputsDir)) {
       const aabFiles = fs.readdirSync(aabOutputsDir).filter((f) => f.endsWith('.aab') && !f.includes('unsigned'));
       if (aabFiles[0]) {
-        const srcAab = path.join(aabOutputsDir, aabFiles[0]);
-        const destAab = path.join(RELEASE_DIR, AAB_FILENAME);
-        fs.copyFileSync(srcAab, destAab);
-        signedAabInfo = verifyAabIntegrity(destAab);
-        console.log(
-          `✅ Verified Signed Release AAB: ${path.relative(ROOT_DIR, destAab)} (${(signedAabInfo.sizeBytes / 1048576).toFixed(2)} MB, SHA-256: ${signedAabInfo.sha256})`
-        );
+        srcAab = path.join(aabOutputsDir, aabFiles[0]);
+        signedAabInfo = verifyAabIntegrity(srcAab);
       }
     }
+  }
+
+  // All cryptographic & package checks passed — now atomically publish to data/release/
+  fs.mkdirSync(RELEASE_DIR, { recursive: true });
+  for (const stale of [
+    `ASAKA_ZIYO_v${APP_VERSION}-unsigned.apk`,
+    `Asaka-Ziyo-v${APP_VERSION}-unsigned.apk`,
+    `Asaka-Ziyo-v${APP_VERSION}-unsigned.aab`,
+    `Asaka-Ziyo-v${APP_VERSION}-debug.apk`,
+  ]) {
+    const stalePath = path.join(RELEASE_DIR, stale);
+    if (fs.existsSync(stalePath)) fs.unlinkSync(stalePath);
+  }
+
+  const destApk = path.join(RELEASE_DIR, APK_FILENAME);
+  fs.copyFileSync(srcApk, destApk);
+  console.log(
+    `✅ Verified & Published Signed Release APK: ${path.relative(ROOT_DIR, destApk)} (${(signedApkInfo.sizeBytes / 1048576).toFixed(2)} MB, SHA-256: ${signedApkInfo.sha256})`
+  );
+
+  if (srcAab && signedAabInfo) {
+    const destAab = path.join(RELEASE_DIR, AAB_FILENAME);
+    fs.copyFileSync(srcAab, destAab);
+    console.log(
+      `✅ Verified & Published Signed Release AAB: ${path.relative(ROOT_DIR, destAab)} (${(signedAabInfo.sizeBytes / 1048576).toFixed(2)} MB, SHA-256: ${signedAabInfo.sha256})`
+    );
   }
 
   const checksumLines = [`${signedApkInfo.sha256}  ${APK_FILENAME}`];

@@ -252,8 +252,11 @@ const AUTHORIZED_ADMIN_EMAIL = 'asakaziyo0@gmail.com';
 const CONFIGURED_ADMIN_USERNAME = (process.env.ADMIN_INITIAL_USERNAME || 'menageradmin').trim().toLowerCase();
 const AUTHORIZED_ADMIN_USERNAMES = new Set([CONFIGURED_ADMIN_USERNAME, 'menageradmin']);
 const AUTHORIZED_ADMIN_USERNAME = CONFIGURED_ADMIN_USERNAME || 'menageradmin';
-const AUTHORIZED_ADMIN_INITIAL_PASSWORD =
-  process.env.ADMIN_INITIAL_PASSWORD || process.env.ADMIN_PASSWORD || 'menageradmin1';
+const CONFIGURED_ENV_ADMIN_PASSWORD = (
+  process.env.ADMIN_INITIAL_PASSWORD ||
+  process.env.ADMIN_PASSWORD ||
+  ''
+).trim();
 const AUTHORIZED_ADMIN_UID = 'admin-asakaziyo0';
 const ADMIN_COOKIE_NAME = 'asaka_admin_session';
 
@@ -262,20 +265,40 @@ if (!fs.existsSync(DATA_DIR)) {
 }
 
 const SESSION_SECRET_FILE = path.join(DATA_DIR, '.admin_session_secret');
+const VAULT_KEY_FILE_FOR_SESSION = path.join(DATA_DIR, '.firestore_server_vault_key');
 
-// Cryptographically secure persistent HMAC secret if not provided in env
+// Cloud Run restart-safe HMAC session secret:
+// 1. Explicit process.env.ADMIN_SESSION_SECRET (recommended in Cloud Run secrets)
+// 2. Existing persisted local secret file (data/.admin_session_secret)
+// 3. Deterministic HMAC derived from persistent server-only secrets so Cloud Run restarts never invalidate sessions
+// 4. Ephemeral CSPRNG fallback for fresh local dev (persisted 0600 to data/.admin_session_secret)
 const ADMIN_SESSION_SECRET = (() => {
-  if (process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET.trim().length >= 16) {
-    return process.env.ADMIN_SESSION_SECRET.trim();
+  const envSecret = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (envSecret && envSecret.length >= 16) {
+    return envSecret;
   }
   try {
     if (fs.existsSync(SESSION_SECRET_FILE)) {
       const saved = fs.readFileSync(SESSION_SECRET_FILE, 'utf-8').trim();
       if (saved.length >= 32) return saved;
     }
-    const generated = crypto.randomBytes(32).toString('hex');
-    fs.writeFileSync(SESSION_SECRET_FILE, generated, { encoding: 'utf-8', mode: 0o600 });
-    return generated;
+    const stableSeed =
+      process.env.SERVER_FIRESTORE_MASTER_SECRET?.trim() ||
+      process.env.FIREBASE_SERVICE_ACCOUNT_KEY?.trim() ||
+      (fs.existsSync(VAULT_KEY_FILE_FOR_SESSION)
+        ? fs.readFileSync(VAULT_KEY_FILE_FOR_SESSION, 'utf-8').trim()
+        : '');
+    const resolved = stableSeed.length >= 32
+      ? crypto
+          .createHmac('sha256', stableSeed)
+          .update(`asaka_ziyo_admin_session_v3|${firebaseConfig?.projectId || 'basic-petal-001dl'}|${firebaseConfig?.firestoreDatabaseId || ''}`)
+          .digest('hex')
+      : crypto.randomBytes(32).toString('hex');
+    if (process.env.NODE_ENV === 'production' && !envSecret) {
+      console.warn('[Security] ADMIN_SESSION_SECRET env var not set; using derived restart-consistent server secret.');
+    }
+    fs.writeFileSync(SESSION_SECRET_FILE, resolved, { encoding: 'utf-8', mode: 0o600 });
+    return resolved;
   } catch {
     return crypto.randomBytes(32).toString('hex');
   }
@@ -324,10 +347,15 @@ function verifyPasswordAgainstStoredHash(plain: string, storedHash: string): boo
   return false;
 }
 
+function isValidStoredPasswordHash(hash: unknown): hash is string {
+  if (typeof hash !== 'string') return false;
+  return hash.startsWith('pbkdf2_v2:') || (hash.length === 128 && /^[0-9a-f]+$/i.test(hash));
+}
+
 /**
  * Idempotent initial administrator bootstrap:
- * Creates the single authorized administrator account with a salted PBKDF2-SHA512
- * password hash if no administrator account exists yet. Does not overwrite a custom-changed password.
+ * Preserves any existing persisted PBKDF2-SHA512 password hash without ever overwriting it
+ * or falling back to a hardcoded default password literal.
  */
 function bootstrapInitialAdminAccount(): void {
   try {
@@ -338,16 +366,27 @@ function bootstrapInitialAdminAccount(): void {
     if (!db || typeof db !== 'object') return;
 
     const existing = db.adminCredentials;
+    const preservedHash = isValidStoredPasswordHash(existing?.passwordHash) ? existing.passwordHash : '';
+    const resolvedHash =
+      preservedHash || (CONFIGURED_ENV_ADMIN_PASSWORD ? hashPassword(CONFIGURED_ENV_ADMIN_PASSWORD) : '');
+
+    if (!resolvedHash) {
+      if (process.env.NODE_ENV === 'production') {
+        console.error('[Security] No persisted admin credential hash or ADMIN_INITIAL_PASSWORD env secret configured.');
+      }
+      return;
+    }
+
     if (
       !existing ||
       existing.username !== AUTHORIZED_ADMIN_USERNAME ||
-      !existing.passwordHash
+      !isValidStoredPasswordHash(existing.passwordHash)
     ) {
       db.adminCredentials = {
         uid: AUTHORIZED_ADMIN_UID,
         username: AUTHORIZED_ADMIN_USERNAME,
         email: AUTHORIZED_ADMIN_EMAIL,
-        passwordHash: existing?.customChanged && existing?.passwordHash ? existing.passwordHash : hashPassword(AUTHORIZED_ADMIN_INITIAL_PASSWORD),
+        passwordHash: resolvedHash,
         role: 'SUPER_ADMIN',
         isActive: true,
         customChanged: Boolean(existing?.customChanged),
@@ -367,7 +406,7 @@ function getConfiguredAdminCredentialState(): { passwordHash: string; customChan
   try {
     if (fs.existsSync(DB_FILE)) {
       const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'));
-      if (db.adminCredentials?.passwordHash) {
+      if (isValidStoredPasswordHash(db.adminCredentials?.passwordHash)) {
         return {
           passwordHash: String(db.adminCredentials.passwordHash),
           customChanged: Boolean(db.adminCredentials.customChanged),
@@ -375,26 +414,35 @@ function getConfiguredAdminCredentialState(): { passwordHash: string; customChan
       }
     }
   } catch {
-    // fallback below
+    // fallback to server-configured environment secret only
+  }
+  if (CONFIGURED_ENV_ADMIN_PASSWORD) {
+    return {
+      passwordHash: hashPassword(CONFIGURED_ENV_ADMIN_PASSWORD, LEGACY_STATIC_SALT),
+      customChanged: false,
+    };
   }
   return {
-    passwordHash: hashPassword(AUTHORIZED_ADMIN_INITIAL_PASSWORD, LEGACY_STATIC_SALT),
+    passwordHash: '',
     customChanged: false,
   };
 }
 
 function verifyPassword(plain: string): boolean {
+  if (!plain || typeof plain !== 'string') return false;
   const { passwordHash, customChanged } = getConfiguredAdminCredentialState();
-  if (verifyPasswordAgainstStoredHash(plain, passwordHash)) {
+  if (passwordHash && verifyPasswordAgainstStoredHash(plain, passwordHash)) {
     return true;
   }
-  // Security fix: once the administrator changes the password (customChanged === true),
-  // NEVER fall back to the default initial password backdoor.
+  // Once administrator has changed the password (customChanged === true), never accept initial env password.
   if (customChanged) {
     return false;
   }
-  const envInitialLegacy = hashPassword(AUTHORIZED_ADMIN_INITIAL_PASSWORD, LEGACY_STATIC_SALT);
-  return verifyPasswordAgainstStoredHash(plain, envInitialLegacy);
+  if (CONFIGURED_ENV_ADMIN_PASSWORD) {
+    const envInitialLegacy = hashPassword(CONFIGURED_ENV_ADMIN_PASSWORD, LEGACY_STATIC_SALT);
+    return verifyPasswordAgainstStoredHash(plain, envInitialLegacy);
+  }
+  return false;
 }
 
 const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -1808,11 +1856,14 @@ app.post('/api/admin/change-password', sensitiveActionLimiter, requireAdminAuth,
   };
   writeDatabase(db);
 
-  // Persist custom credential metadata in Firestore primary DB so restarts preserve password changes
-  await serverWriteFirestoreDoc('_metadata', 'admin_credentials_v2', {
+  // Persist custom credential hash in access-controlled Firestore `admins` collection
+  // (NEVER in world-readable `_metadata`) so Cloud Run restarts preserve password changes securely.
+  await serverWriteFirestoreDoc('admins', AUTHORIZED_ADMIN_UID, {
     uid: AUTHORIZED_ADMIN_UID,
     username: AUTHORIZED_ADMIN_USERNAME,
     email: AUTHORIZED_ADMIN_EMAIL,
+    role: 'SUPER_ADMIN',
+    isActive: true,
     passwordHash: updatedHash,
     customChanged: true,
     updatedAt: nowIso,

@@ -670,7 +670,7 @@ export class AppReleaseService {
         targetSdk: 36,
         releaseDate: nowIso.slice(0, 10),
         releaseNotesUz:
-          'ASAKA ZIYO v7.0.0 (Build 700) — GitHub Actions CI/CD orqali RSA-4096 imzolangan APK yaratilishi kutilmoqda.',
+          'ASAKA ZIYO v7.0.0 (Build 700) — native release APK tayyor; mavjud RSA-4096 production keystore bilan imzolanishi kutilmoqda.',
         buildCommitSha: commitSha,
         publishedBy: 'system',
         createdAt: seedIso,
@@ -1909,7 +1909,7 @@ export class AppReleaseService {
       releaseStatus: 'building',
       releaseDate: new Date().toISOString().slice(0, 10),
       releaseNotesUz:
-        `ASAKA ZIYO v${CANONICAL_TARGET_VERSION} (Build ${CANONICAL_TARGET_BUILD_CODE}) imzolangan rasmiy Android APK GitHub Actions orqali tayyorlanmoqda.`,
+        `ASAKA ZIYO v${CANONICAL_TARGET_VERSION} (Build ${CANONICAL_TARGET_BUILD_CODE}) rasmiy RSA-4096 imzolangan Android APK tayyorlanmoqda.`,
       downloadCount: this.store.totalDownloads,
       source: 'awaiting_ci_artifact',
       status: 'awaiting_ci_artifact',

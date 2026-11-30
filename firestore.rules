@@ -143,9 +143,9 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 0. Metadata Collection (One-time migration & seed state)
+    // 0. Metadata Collection (One-time migration & seed state; credential metadata strictly private)
     match /_metadata/{metaId} {
-      allow read: if true;
+      allow read: if metaId != 'admin_credentials_v2' && !metaId.matches('^admin_credentials.*');
       allow write: if isValidId(metaId) && (isSuperAdmin() || isVerifiedServerWrite('_metadata', metaId));
     }
 

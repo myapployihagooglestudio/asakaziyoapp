@@ -11,12 +11,28 @@ INPUT_APK="${1:-$SCRIPT_DIR/app/build/outputs/apk/release/ASAKA_ZIYO_v7.0.0-rele
 OUTPUT_APK="${2:-$SCRIPT_DIR/app/build/outputs/apk/release/ASAKA_ZIYO_v7.0.0.apk}"
 
 KEYSTORE_PATH="${ANDROID_KEYSTORE_PATH:-}"
+KEYSTORE_BASE64="${ANDROID_KEYSTORE_BASE64:-}"
 KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD:-}"
 KEY_ALIAS="${ANDROID_KEY_ALIAS:-asakaziyo}"
 KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+TEMP_KEYSTORE=""
+TEMP_ALIGNED=""
+
+cleanup() {
+  [ -n "$TEMP_KEYSTORE" ] && rm -f "$TEMP_KEYSTORE"
+  [ -n "$TEMP_ALIGNED" ] && rm -f "$TEMP_ALIGNED"
+}
+trap cleanup EXIT
+
+if [ -z "$KEYSTORE_PATH" ] && [ -n "$KEYSTORE_BASE64" ]; then
+  TEMP_KEYSTORE="$(mktemp /tmp/asaka-prod-ks-XXXXXX.jks)"
+  chmod 600 "$TEMP_KEYSTORE"
+  printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$TEMP_KEYSTORE"
+  KEYSTORE_PATH="$TEMP_KEYSTORE"
+fi
 
 if [ -z "$KEYSTORE_PATH" ] || [ ! -f "$KEYSTORE_PATH" ]; then
-  echo "ERROR: Set ANDROID_KEYSTORE_PATH to the existing production RSA-4096 .jks/.keystore file." >&2
+  echo "ERROR: Set ANDROID_KEYSTORE_PATH or ANDROID_KEYSTORE_BASE64 for the existing production RSA-4096 keystore." >&2
   exit 1
 fi
 if [ -z "$KEYSTORE_PASSWORD" ]; then
@@ -41,14 +57,11 @@ if [ -z "$APKSIGNER" ]; then
 fi
 
 WORK_APK="$INPUT_APK"
-TEMP_ALIGNED=""
 if [ -n "$ZIPALIGN" ] && ! "$ZIPALIGN" -c 4 "$INPUT_APK" >/dev/null 2>&1; then
   TEMP_ALIGNED="$(mktemp /tmp/asaka-v7-aligned-XXXXXX.apk)"
   "$ZIPALIGN" -f -p 4 "$INPUT_APK" "$TEMP_ALIGNED"
   WORK_APK="$TEMP_ALIGNED"
 fi
-
-trap '[ -n "$TEMP_ALIGNED" ] && rm -f "$TEMP_ALIGNED"' EXIT
 
 "$APKSIGNER" sign \
   --ks "$KEYSTORE_PATH" \
