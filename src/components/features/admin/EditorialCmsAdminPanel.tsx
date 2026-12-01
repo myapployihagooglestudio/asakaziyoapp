@@ -47,7 +47,7 @@ import {
   EditorialWorkflowStatus,
   MediaLibraryAsset,
 } from '../../../types/editorial';
-import { editorialApi, formatEditorialDateTime } from '../../../utils/editorialClient';
+import { editorialApi, formatEditorialDateTime, notifyEditorialUpdated } from '../../../utils/editorialClient';
 import { getActiveAdminToken } from '../../../utils/firebaseClient';
 
 type CmsTab =
@@ -147,6 +147,8 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
 
   // Media Library Upload
   const [mediaMeta, setMediaMeta] = useState({ altText: '', caption: '', credit: '' });
+  const [autoPublishOnUpload, setAutoPublishOnUpload] = useState(true);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [mediaSearch, setMediaSearch] = useState('');
   const [copiedAssetId, setCopiedAssetId] = useState<string | null>(null);
 
@@ -244,6 +246,7 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
       };
       const res = await editorialApi.adminSaveArticle(token, payload);
       setEditingArticle(res.article);
+      notifyEditorialUpdated({ kind: 'article' });
       flash('ok', `Maqola saqlandi (${STATUS_LABELS[res.article.status]}): /media/articles/${res.article.slug}`);
       onRecordAudit?.(`CMS Maqola saqlandi: ${res.article.title} (${res.article.status})`);
       await loadOverview();
@@ -289,6 +292,7 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
         publishToTelegram: newsTelegramPush,
       });
       setEditingNews(null);
+      notifyEditorialUpdated({ kind: 'news' });
       flash('ok', `Yangilik saqlandi: /media/news/${res.news.slug}`);
       onRecordAudit?.(`CMS Yangilik: ${res.news.title}`);
       await loadOverview();
@@ -305,6 +309,7 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
     setSaving(true);
     try {
       await editorialApi.adminArchive(token, kind, id);
+      notifyEditorialUpdated({ kind });
       flash('ok', 'Material arxivlandi.');
       await loadOverview();
     } catch (err) {
@@ -316,32 +321,50 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
 
   const handleFileUpload = (file: File) => {
     const token = getActiveAdminToken();
-    if (!token) return;
-    if (file.size > 12 * 1024 * 1024) {
-      return flash('err', 'Fayl hajmi 12MB dan oshmasligi kerak.');
+    if (!token) return flash('err', 'Admin sessiyasi topilmadi. Qayta kiring.');
+    if (file.size > 25 * 1024 * 1024) {
+      return flash('err', 'Fayl hajmi 25MB dan oshmasligi kerak.');
     }
+    setUploadProgress(5);
     const reader = new FileReader();
     reader.onload = async () => {
       const dataUrl = String(reader.result || '');
       const base64Data = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
       setSaving(true);
+      setUploadProgress(20);
       try {
-        const res = await editorialApi.adminUploadMedia(token, {
-          fileName: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          base64Data,
-          altText: mediaMeta.altText || file.name,
-          caption: mediaMeta.caption,
-          credit: mediaMeta.credit || 'ASAKA ZIYO',
-        });
+        const res = await editorialApi.adminUploadMedia(
+          token,
+          {
+            fileName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data,
+            altText: mediaMeta.altText || file.name,
+            caption: mediaMeta.caption,
+            credit: mediaMeta.credit || 'ASAKA ZIYO',
+            autoPublish: autoPublishOnUpload,
+            publishTitle: mediaMeta.altText || file.name.replace(/\.[^.]+$/, ''),
+          },
+          (pct) => setUploadProgress(pct)
+        );
         setMediaMeta({ altText: '', caption: '', credit: '' });
-        flash('ok', `Yuklandi: ${res.asset.url}`);
+        notifyEditorialUpdated({ kind: 'media' });
+        const pubInfo = res.publishedItem
+          ? ` va Medialar boʻlimiga chop etildi (/media/${res.publishedItem.kind === 'gallery' ? 'gallery' : res.publishedItem.kind === 'audio' ? 'audio' : 'reels'}/${res.publishedItem.slug})`
+          : '';
+        flash('ok', `Fayl yuklandi${pubInfo}: ${res.asset.url}`);
+        onRecordAudit?.(`Media yuklandi: ${res.asset.fileName}${pubInfo}`);
         await loadOverview();
       } catch (err) {
         flash('err', err instanceof Error ? err.message : 'Faylni yuklashda xatolik.');
       } finally {
         setSaving(false);
+        setTimeout(() => setUploadProgress(null), 900);
       }
+    };
+    reader.onerror = () => {
+      setUploadProgress(null);
+      flash('err', 'Faylni oʻqishda xatolik yuz berdi.');
     };
     reader.readAsDataURL(file);
   };
@@ -2014,11 +2037,11 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
       {subTab === 'media_library' && (
         <div className="space-y-5">
           <div className="p-5 rounded-2xl border border-dashed border-[#064E3B]/30 dark:border-white/20 space-y-3">
-            <h3 className="text-sm font-semibold">Yangi media fayl yuklash (Rasm, Audio, Video · max 12MB)</h3>
+            <h3 className="text-sm font-semibold">Yangi media fayl yuklash (Rasm, Audio, Video · max 25MB)</h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <input
                 type="text"
-                placeholder="Alt matn"
+                placeholder="Sarlavha / Alt matn"
                 value={mediaMeta.altText}
                 onChange={(e) => setMediaMeta({ ...mediaMeta, altText: e.target.value })}
                 className="px-3 py-2 rounded-xl text-xs bg-transparent border border-[#064E3B]/20 dark:border-white/15"
@@ -2038,12 +2061,36 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
                 className="px-3 py-2 rounded-xl text-xs bg-transparent border border-[#064E3B]/20 dark:border-white/15"
               />
             </div>
+            <label className="flex items-center gap-2 text-xs text-[#334F46] dark:text-[#B5C6BF] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoPublishOnUpload}
+                onChange={(e) => setAutoPublishOnUpload(e.target.checked)}
+                className="rounded border-[#064E3B]/30 accent-[#064E3B]"
+              />
+              <span>Yuklangandan soʻng foydalanuvchilar Media boʻlimida darhol chop etish (Galereya / Audio / Reels)</span>
+            </label>
+            {uploadProgress !== null && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-medium text-[#064E3B] dark:text-[#C8A85E]">
+                  <span>Yuklanmoqda va Firestore bazasiga saqlanmoqda...</span>
+                  <span className="tabular-nums">{uploadProgress}%</span>
+                </div>
+                <div className="h-2 rounded-full bg-[#064E3B]/15 dark:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-[#064E3B] dark:bg-[#C8A85E] transition-all duration-150"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
             <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410] text-xs font-semibold cursor-pointer">
               <Upload className="w-4 h-4" />
-              <span>Fayl tanlash va yuklash</span>
+              <span>{uploadProgress !== null ? 'Yuklanmoqda...' : 'Fayl tanlash va yuklash'}</span>
               <input
                 type="file"
                 accept="image/*,audio/*,video/*"
+                disabled={saving}
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];

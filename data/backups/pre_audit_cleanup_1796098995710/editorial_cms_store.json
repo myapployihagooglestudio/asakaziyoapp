@@ -1,0 +1,1400 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01T04:19:46.517Z",
+  "categories": [
+    {
+      "id": "cat-islom-va-marifat",
+      "slug": "islom-va-marifat",
+      "name": "Islom va maʼrifat",
+      "description": "Islom va maʼrifat yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 1,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Ислом ва маърифат"
+        },
+        "ru": {
+          "name": "Ислам и просвещение"
+        },
+        "en": {
+          "name": "Islam & Enlightenment"
+        }
+      }
+    },
+    {
+      "id": "cat-quron-va-tafsir",
+      "slug": "quron-va-tafsir",
+      "name": "Qurʼon va tafsir",
+      "description": "Qurʼon va tafsir yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 2,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Қуръон ва тафсир"
+        },
+        "ru": {
+          "name": "Коран и тафсир"
+        },
+        "en": {
+          "name": "Quran & Tafsir"
+        }
+      }
+    },
+    {
+      "id": "cat-hadis-va-sunnat",
+      "slug": "hadis-va-sunnat",
+      "name": "Hadis va sunnat",
+      "description": "Hadis va sunnat yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 3,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Ҳадис ва суннат"
+        },
+        "ru": {
+          "name": "Хадисы и Сунна"
+        },
+        "en": {
+          "name": "Hadith & Sunnah"
+        }
+      }
+    },
+    {
+      "id": "cat-ilm-va-talim",
+      "slug": "ilm-va-talim",
+      "name": "Ilm va taʼlim",
+      "description": "Ilm va taʼlim yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 4,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Илм ва таълим"
+        },
+        "ru": {
+          "name": "Знание и образование"
+        },
+        "en": {
+          "name": "Knowledge & Education"
+        }
+      }
+    },
+    {
+      "id": "cat-manaviyat-va-tarbiya",
+      "slug": "manaviyat-va-tarbiya",
+      "name": "Maʼnaviyat va tarbiya",
+      "description": "Maʼnaviyat va tarbiya yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 5,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Маънавият ва тарбия"
+        },
+        "ru": {
+          "name": "Духовность и воспитание"
+        },
+        "en": {
+          "name": "Spirituality & Upbringing"
+        }
+      }
+    },
+    {
+      "id": "cat-oila-va-jamiyat",
+      "slug": "oila-va-jamiyat",
+      "name": "Oila va jamiyat",
+      "description": "Oila va jamiyat yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 6,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Оила ва жамият"
+        },
+        "ru": {
+          "name": "Семья и общество"
+        },
+        "en": {
+          "name": "Family & Society"
+        }
+      }
+    },
+    {
+      "id": "cat-tarix-va-meros",
+      "slug": "tarix-va-meros",
+      "name": "Tarix va meros",
+      "description": "Tarix va meros yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 7,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Тарих ва мерос"
+        },
+        "ru": {
+          "name": "История и наследие"
+        },
+        "en": {
+          "name": "History & Heritage"
+        }
+      }
+    },
+    {
+      "id": "cat-masjid-va-diniy-hayot",
+      "slug": "masjid-va-diniy-hayot",
+      "name": "Masjid va diniy hayot",
+      "description": "Masjid va diniy hayot yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 8,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Масжид ва диний ҳаёт"
+        },
+        "ru": {
+          "name": "Мечеть и религиозная жизнь"
+        },
+        "en": {
+          "name": "Mosque & Community Life"
+        }
+      }
+    },
+    {
+      "id": "cat-soglom-turmush-va-odob",
+      "slug": "soglom-turmush-va-odob",
+      "name": "Sogʻlom turmush va odob",
+      "description": "Sogʻlom turmush va odob yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 9,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Соғлом турмуш ва одоб"
+        },
+        "ru": {
+          "name": "Здоровый образ жизни и этикет"
+        },
+        "en": {
+          "name": "Wellbeing & Adab"
+        }
+      }
+    },
+    {
+      "id": "cat-texnologiya-va-zamonaviy-hayot",
+      "slug": "texnologiya-va-zamonaviy-hayot",
+      "name": "Texnologiya va zamonaviy hayot",
+      "description": "Texnologiya va zamonaviy hayot yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 10,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Технология ва замонавий ҳаёт"
+        },
+        "ru": {
+          "name": "Технологии и современная жизнь"
+        },
+        "en": {
+          "name": "Technology & Modern Life"
+        }
+      }
+    },
+    {
+      "id": "cat-asaka-va-hududiy-xabarlar",
+      "slug": "asaka-va-hududiy-xabarlar",
+      "name": "Asaka va hududiy xabarlar",
+      "description": "Asaka va hududiy xabarlar yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 11,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Асака ва ҳудудий хабарлар"
+        },
+        "ru": {
+          "name": "Новости Асаки и региона"
+        },
+        "en": {
+          "name": "Asaka & Regional News"
+        }
+      }
+    },
+    {
+      "id": "cat-tahliliy-maqolalar",
+      "slug": "tahliliy-maqolalar",
+      "name": "Tahliliy maqolalar",
+      "description": "Tahliliy maqolalar yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 12,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Таҳлилий мақолалар"
+        },
+        "ru": {
+          "name": "Аналитические статьи"
+        },
+        "en": {
+          "name": "Analytical Essays"
+        }
+      }
+    },
+    {
+      "id": "cat-intervyular",
+      "slug": "intervyular",
+      "name": "Intervyular",
+      "description": "Intervyular yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 13,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Интервьюлар"
+        },
+        "ru": {
+          "name": "Интервью"
+        },
+        "en": {
+          "name": "Interviews"
+        }
+      }
+    },
+    {
+      "id": "cat-maxsus-loyihalar",
+      "slug": "maxsus-loyihalar",
+      "name": "Maxsus loyihalar",
+      "description": "Maxsus loyihalar yoʻnalishidagi tahririyat tomonidan tasdiqlangan ilmiy-maʼrifiy materiallar.",
+      "order": 14,
+      "isActive": true,
+      "translations": {
+        "uz-Cyrl": {
+          "name": "Махсус лойиҳалар"
+        },
+        "ru": {
+          "name": "Спецпроекты"
+        },
+        "en": {
+          "name": "Special Projects"
+        }
+      }
+    }
+  ],
+  "authors": [
+    {
+      "id": "author-abdulloh",
+      "slug": "abdulloh-orinboyev",
+      "name": "Abdulloh domla Oʻrinboyev",
+      "role": "Islomshunos, Bosh muharrir maslahatchisi",
+      "bio": "Qurʼon ilmlari, tafsir va maʼnaviy tarbiya yoʻnalishida 20 yillik tajribaga ega tadqiqotchi va ustoz.",
+      "avatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "verified": true
+    },
+    {
+      "id": "author-muzaffarxon",
+      "slug": "muzaffarxon-qosimov",
+      "name": "Ustoz Muzaffarxon Qosimov",
+      "role": "Mudarris, tahliliy maqolalar muallifi",
+      "bio": "Hadisshunoslik, vaqt intizomi va zamonaviy oila odoblari boʻyicha ilmiy maqolalar hamda suhbatlar muallifi.",
+      "avatarUrl": "/images/asaka-ziyo-logo-crest.png",
+      "verified": true
+    },
+    {
+      "id": "author-faxriddin",
+      "slug": "faxriddin-mamasaidov",
+      "name": "Faxriddin domla Mamasaidov",
+      "role": "Tarixchi-sharqshunos",
+      "bio": "Fargʻona vodiysi va Movarounnahr allomalari merosi, qoʻlyozma manbalar hamda madrasalar tarixi boʻyicha tadqiqotchi.",
+      "avatarUrl": "/images/editorial_manuscript_study.jpg",
+      "verified": true
+    },
+    {
+      "id": "author-tahririyat",
+      "slug": "asaka-ziyo-tahririyati",
+      "name": "ASAKA ZIYO Tahririyati",
+      "role": "Rasmiy axborot va maxsus loyihalar guruhi",
+      "bio": "Asaka shahri va Andijon viloyati diniy-maʼrifiy hayotini xolis, manbali va ishonchli yorituvchi tahririyat.",
+      "avatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "verified": true
+    }
+  ],
+  "articles": [
+    {
+      "id": "ed-art-1",
+      "slug": "quron-qiroati-va-tadabbur-odoblari",
+      "originalLocale": "uz-Latn",
+      "title": "Qurʼon qiroati va tadabbur odoblari: Qalbni nurlantiruvchi amallar",
+      "subtitle": "Kalomullohni shunchaki til bilan emas, butun vujud, tafakkur va xushuʼ bilan oʻqishning ruhiy hamda ilmiy asoslari",
+      "excerpt": "Qurʼoni Karim — bashariyat uchun hidoyat, shifo va najot manbaidir. Uni tadabbur bilan oʻqish inson qalbida xotirjamlik va sobitqadamlik uygʻotadi.",
+      "categorySlug": "quron-va-tafsir",
+      "sectionTag": "article",
+      "authorId": "author-abdulloh",
+      "coverImage": "/images/quran_illumination_art_1793634658336.jpg",
+      "coverCaption": "Klassik naqshli Qurʼoni Karim nusxasi — tilovat va tadabbur ramzi",
+      "coverCredit": "ASAKA ZIYO Media Arxivi",
+      "readTimeMinutes": 7,
+      "status": "published",
+      "isFeatured": true,
+      "isEditorsPick": true,
+      "isRecommended": true,
+      "publishedAt": "2026-11-28T07:30:00.000Z",
+      "updatedAt": "2026-11-29T09:15:00.000Z",
+      "viewsCount": 4824,
+      "likesCount": 394,
+      "bookmarksCount": 218,
+      "tags": [
+        "Qurʼon",
+        "Tadabbur",
+        "Tajvid",
+        "Qalb tarbiyasi"
+      ],
+      "blocks": [
+        {
+          "id": "b1",
+          "type": "paragraph",
+          "text": "Alloh taoloning Kalomi boʻlmish Qurʼoni Karim bandalarga nozil qilingan eng ulugʻ ilohiy dasturdir. Har bir moʻmin uchun ushbu muborak kitobni tilovat qilish va uning maʼnolariga chuqur nazar solish qalb xotirjamligining asosiy manbaidir."
+        },
+        {
+          "id": "b2",
+          "type": "heading2",
+          "text": "Zohiriy va botiniy odoblar uygʻunligi"
+        },
+        {
+          "id": "b3",
+          "type": "paragraph",
+          "text": "Moʻtabar ulamolarimiz bayon qilganlaridek, Qurʼon tilovatining zohiriy va botiniy odoblari mavjud. Zohiriy odoblarga tahoratli boʻlish, pokiza joyda qiblaga yuzlanib oʻtirish va harflarni tajvid qoidalari bilan toʻgʻri talaffuz qilish kiradi. Botiniy odoblar esa qalbni chalgʻituvchi fikrlardan forigʻ qilish va oyat xitobini oʻziga qaratilgan deb his qilishdir."
+        },
+        {
+          "id": "b4",
+          "type": "quote",
+          "text": "«Qurʼonni tartil bilan, dona-dona va tushunib oʻqing. Zero, qalb oyatlar maʼnosidan quvvat va halovat topadi.»",
+          "attribution": "Imom Gʻazzoliy, «Ihyou ulumid-din» sharhlaridan"
+        },
+        {
+          "id": "b5",
+          "type": "heading3",
+          "text": "Kundalik barqaror tadabbur rejasi"
+        },
+        {
+          "id": "b6",
+          "type": "list",
+          "ordered": false,
+          "items": [
+            "Har kuni bomdod namozidan keyin kamida 10–15 daqiqa sokin tilovat va tarjima mutolaasi.",
+            "Oʻqilgan oyatlardan bitta amaliy xulosa chiqarib, kun davomida hayotga tatbiq etish.",
+            "Haftada bir marta moʻtabar tafsir kitoblaridan suraning nozil boʻlish sabablarini oʻrganish."
+          ]
+        },
+        {
+          "id": "b7",
+          "type": "table",
+          "headers": [
+            "Bosqich",
+            "Tavsiya etilgan vaqt",
+            "Asosiy maqsad"
+          ],
+          "rows": [
+            [
+              "Tonggi tilovat",
+              "15 daqiqa (Bomdoddan soʻng)",
+              "Tajvid va ravon qiroat"
+            ],
+            [
+              "Maʼno tarjimasi",
+              "10 daqiqa (Peshin/Asr)",
+              "Oyatlar mazmunini anglash"
+            ],
+            [
+              "Kechki murojaʼa",
+              "10 daqiqa (Xuftondan oldin)",
+              "Yodlangan suralarni mustahkamlash"
+            ]
+          ]
+        },
+        {
+          "id": "b8",
+          "type": "image",
+          "imageUrl": "/images/editorial_manuscript_study.jpg",
+          "caption": "Kutubxonada klassik tafsir va qoʻlyozma manbalarni oʻrganish jarayoni",
+          "credit": "ASAKA ZIYO Fotomuxbiri",
+          "altText": "Illuminated Quran manuscript on walnut bookstand in Uzbek scholarly library"
+        },
+        {
+          "id": "b9",
+          "type": "paragraph",
+          "text": "Asaka ahli azaldan qiroat va ilmga oshno boʻlib kelgan. Xonadonlarda Qurʼon tilovati va uning maʼnolarini farzandlar bilan muhokama qilish oilaviy totuvlik va maʼnaviy immunitetni mustahkamlaydi."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Imom Gʻazzoliy — Ihyou ulumid-din (Tilovat odoblari bobi)",
+          "reference": "1-jild, 274-bet"
+        },
+        {
+          "label": "Shayx Muhammad Sodiq Muhammad Yusuf — Tafsiri Hilol",
+          "reference": "Muzzammil surasi, 4-oyat sharhi"
+        }
+      ],
+      "seo": {
+        "title": "Qurʼon qiroati va tadabbur odoblari | ASAKA ZIYO Maqolalar",
+        "description": "Qurʼoni Karimni tajvid va tadabbur bilan oʻqishning zohiriy hamda botiniy odoblari, kundalik mutolaa rejasi va ulamolar tavsiyalari.",
+        "ogImage": "/images/quran_illumination_art_1793634658336.jpg",
+        "keywords": [
+          "Qurʼon",
+          "tadabbur",
+          "tajvid",
+          "Asaka Ziyo",
+          "maqola"
+        ]
+      },
+      "translations": {
+        "uz-Cyrl": {
+          "title": "Қуръон қироати ва тадаббур одоблари: Қалбни нурлантирувчи амаллар",
+          "subtitle": "Каломуллоҳни шунчаки тил билан эмас, бутун вужуд ва тафаккур билан ўқишнинг руҳий сирлари",
+          "excerpt": "Қуръони Карим — башарият учун ҳидоят, шифо ва нажот манбаидир. Уни тадаббур билан ўқиш қалб хотиржамлигини беради."
+        },
+        "ru": {
+          "title": "Этика чтения Корана и глубокого размышления: Озарение сердец",
+          "subtitle": "Духовные и научные основы осознанного чтения Священного Корана",
+          "excerpt": "Священный Коран — источник верного руководства, исцеления и душевного покоя для каждого верующего."
+        },
+        "en": {
+          "title": "Etiquette of Quran Recitation and Contemplation: Illuminating the Heart",
+          "subtitle": "Spiritual and scholarly foundations for reciting the Divine Word with presence and reflection",
+          "excerpt": "The Holy Quran is the supreme source of guidance and tranquility; contemplative reading transforms daily character."
+        }
+      },
+      "revisions": [
+        {
+          "id": "rev-1",
+          "timestamp": "2026-11-28T07:30:00.000Z",
+          "actor": "menageradmin",
+          "status": "published",
+          "summary": "Birinchi tahririy nashr tasdiqlandi",
+          "titleSnapshot": "Qurʼon qiroati va tadabbur odoblari: Qalbni nurlantiruvchi amallar",
+          "blocksCount": 9
+        }
+      ]
+    },
+    {
+      "id": "ed-art-2",
+      "slug": "fargona-vodiysi-va-andijon-allomalari-ilmiy-merosi",
+      "originalLocale": "uz-Latn",
+      "title": "Fargʻona vodiysi va Andijon allomalari: Ilmiy meros, madrasalar va anʼana",
+      "subtitle": "Movarounnahr zaminida yetishib chiqqan buyuk faqihlar, muhaddislar va mufassirlarning jahon tamaddunidagi oʻrni",
+      "excerpt": "Andijon va Asaka zamini azaldan ilm-fan, fiqh va hadis maktablari gullab-yashnagan maʼrifat markazlaridan biri boʻlib kelgan.",
+      "categorySlug": "tarix-va-meros",
+      "sectionTag": "article",
+      "authorId": "author-faxriddin",
+      "coverImage": "/images/editorial_mosque_courtyard.jpg",
+      "coverCaption": "Vodiy meʼmorchiligi va tarixiy masjid hovlisida tonggi quyosh nurlari",
+      "coverCredit": "ASAKA ZIYO Tarixiy Loyihasi",
+      "readTimeMinutes": 9,
+      "status": "published",
+      "isFeatured": true,
+      "isEditorsPick": true,
+      "isRecommended": true,
+      "publishedAt": "2026-11-26T09:00:00.000Z",
+      "updatedAt": "2026-11-26T11:20:00.000Z",
+      "viewsCount": 3650,
+      "likesCount": 287,
+      "bookmarksCount": 164,
+      "tags": [
+        "Tarix",
+        "Fargʻona vodiysi",
+        "Andijon",
+        "Margʻinoniy",
+        "Meros"
+      ],
+      "blocks": [
+        {
+          "id": "h1",
+          "type": "paragraph",
+          "text": "Movarounnahr mintaqasi, xususan Fargʻona vodiysi asrlar davomida butun islom olamiga mayoq boʻlgan olimlar beshigi boʻlib kelgan. Imom Burhoniddin Margʻinoniyning «Hidoya» asari bugun ham jahon miqyosida hanafiy fiqhining eng nufuzli manbasi sifatida oʻrganiladi."
+        },
+        {
+          "id": "h2",
+          "type": "heading2",
+          "text": "Asaka va Andijon madrasalarining oʻquv anʼanalari"
+        },
+        {
+          "id": "h3",
+          "type": "paragraph",
+          "text": "Tarixiy vaqf hujjatlarida Asaka va atrofdagi qishloqlarda faoliyat yuritgan madrasalar, boy qoʻlyozma kutubxonalar va xattotlik maktablari haqida qimmatli maʼlumotlar saqlangan. Ushbu maskanlarda nafaqat fiqh va hadis, balki mantiq, arab tili balogʻati, tibbiyot va falakiyot ham chuqur oʻqitilgan."
+        },
+        {
+          "id": "h4",
+          "type": "quote",
+          "text": "«Ilm oʻrganing, chunki ilm qorongʻulikda mayoq, yolgʻizlikda sodiq doʻst va jamiyatda sharaf mezoni boʻladi.»",
+          "attribution": "Movarounnahr ustozlari hikmatlaridan"
+        },
+        {
+          "id": "h5",
+          "type": "paragraph",
+          "text": "Bugungi raqamli davrda ajdodlarimiz qoldirgan boy ilmiy merosni xolis manbalar asosida zamonaviy avlodga yetkazish har bir ziyoli va maʼrifatparvar insonning muhim vazifasidir."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Burhoniddin Margʻinoniy — Al-Hidoya ilmiy tadqiqotlari"
+        },
+        {
+          "label": "Fargʻona vodiysi qoʻlyozma fondlari katalogi"
+        }
+      ],
+      "translations": {
+        "uz-Cyrl": {
+          "title": "Фарғона водийси ва Андижон алломалари: Илмий мерос ва анъана",
+          "subtitle": "Мовароуннаҳр заминида етишиб чиққан буюк фақиҳлар ва муҳаддислар мероси",
+          "excerpt": "Андижон ва Асака замини азалдан илм-фан, фиқҳ ва ҳадис мактаблари гуллаб-яшнаган маърифат марказидир."
+        },
+        "ru": {
+          "title": "Ученые Ферганской долины и Андижана: Научное наследие и традиции",
+          "subtitle": "Вклад великих правоведов и мухаддисов Мавераннахра в мировую цивилизацию",
+          "excerpt": "Земля Андижана и Асаки издавна славилась школами фикха, хадисоведения и богатыми рукописными библиотеками."
+        },
+        "en": {
+          "title": "Scholars of the Fergana Valley and Andijan: Intellectual Heritage & Tradition",
+          "subtitle": "How jurists, traditionists, and educators of Transoxiana shaped classical Islamic scholarship",
+          "excerpt": "Andijan and Asaka have historically flourished as centers of jurisprudence, manuscript preservation, and education."
+        }
+      }
+    },
+    {
+      "id": "ed-art-3",
+      "slug": "raqamli-asrda-vaqt-barakasi-va-diqqat-intizomi",
+      "originalLocale": "uz-Latn",
+      "title": "Raqamli asrda vaqt barakasi: Chalgʻituvchi oqimlar ichida xotirjam kun tartibi",
+      "subtitle": "Smartfon va ijtimoiy tarmoqlar davrida ibodat, ilm va oilaviy masʼuliyat oʻrtasidagi oltin muvozanat",
+      "excerpt": "Inson umri sanoqli nafaslardan iborat. Zamonaviy texnologiyalardan ongli foydalanish orqali kunning har bir soatini barakali qilish usullari.",
+      "categorySlug": "texnologiya-va-zamonaviy-hayot",
+      "sectionTag": "article",
+      "authorId": "author-muzaffarxon",
+      "coverImage": "/images/islamic_scholarship_library_1793634659800.jpg",
+      "coverCaption": "Sokin mutolaa va ongli rejalashtirish — raqamli chalgʻishlarga qarshi eng samarali vosita",
+      "coverCredit": "ASAKA ZIYO Tahririyati",
+      "readTimeMinutes": 6,
+      "status": "published",
+      "isFeatured": false,
+      "isEditorsPick": true,
+      "isRecommended": true,
+      "publishedAt": "2026-11-24T10:00:00.000Z",
+      "updatedAt": "2026-11-25T08:00:00.000Z",
+      "viewsCount": 2940,
+      "likesCount": 245,
+      "bookmarksCount": 152,
+      "tags": [
+        "Vaqt",
+        "Texnologiya",
+        "Intizom",
+        "Maʼnaviyat"
+      ],
+      "blocks": [
+        {
+          "id": "t1",
+          "type": "paragraph",
+          "text": "Alloh taolo Qurʼoni Karimda asrga, tongga va kechaga qasam ichib, insoniyat eʼtiborini vaqt neʼmatining beqiyos qadriga qaratadi. Bugungi axborot oqimi tezlashgan davrda eng katta sinovlardan biri — diqqatni jamlash va vaqtni behuda sarflamaslikdir."
+        },
+        {
+          "id": "t2",
+          "type": "heading2",
+          "text": "Besh vaqt namoz — kun tartibining ilohiy arxitekturasi"
+        },
+        {
+          "id": "t3",
+          "type": "paragraph",
+          "text": "Besh vaqt namoz inson kunini tabiiy va barakali boʻlaklarga ajratadi. Bomdoddan quyosh chiqqunga qadar boʻlgan vaqt ilm va muhim ishlar uchun, peshin va asr oraligʻi kasb-kor va ijod uchun, shomdan keyingi soatlar esa oila davrasi va dam olish uchun eng qulay palladir."
+        },
+        {
+          "id": "t4",
+          "type": "list",
+          "ordered": true,
+          "items": [
+            "Tonggi birinchi 30 daqiqada telefonga emas, zikr va kunlik maqsadlarga yuzlaning.",
+            "Keraksiz bildirishnomalarni oʻchirib, faqat zarur xabar va namoz eslatmalarini qoldiring.",
+            "Haftada bir kun «raqamli sokinlik» soatini joriy qilib, kitob mutolaasi va oilaviy suhbatga ajrating."
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "label": "Hasan Basriy hikmatlari va Imom Ibn Qayyim asarlari"
+        }
+      ]
+    },
+    {
+      "id": "ed-art-4",
+      "slug": "oila-mustahkamligi-va-farzand-tarbiyasida-mehr-mezoni",
+      "originalLocale": "uz-Latn",
+      "title": "Oila mustahkamligi va farzand tarbiyasida mehr hamda adolat mezoni",
+      "subtitle": "Nabaviy sunnat asosida xonadonda ishonch, shirinsoʻzlik va masʼuliyat muhitini barpo etish",
+      "excerpt": "Sogʻlom jamiyatning poydevori — mehr-muhabbat va oʻzaro hurmat ustiga qurilgan oiladir. Farzand tarbiyasida shaxsiy namuna qanday rol oʻynaydi?",
+      "categorySlug": "oila-va-jamiyat",
+      "sectionTag": "talk",
+      "authorId": "author-muzaffarxon",
+      "coverImage": "/images/asaka_dawn_spiritual_1793634658872.jpg",
+      "coverCaption": "Xonadondagi xotirjamlik va oʻzaro hurmat — barqaror jamiyat poydevori",
+      "coverCredit": "ASAKA ZIYO Media",
+      "readTimeMinutes": 8,
+      "status": "published",
+      "isFeatured": false,
+      "isEditorsPick": false,
+      "isRecommended": true,
+      "publishedAt": "2026-11-22T08:00:00.000Z",
+      "updatedAt": "2026-11-22T08:00:00.000Z",
+      "viewsCount": 2510,
+      "likesCount": 210,
+      "bookmarksCount": 119,
+      "tags": [
+        "Oila",
+        "Tarbiya",
+        "Sunnat",
+        "Jamiyat"
+      ],
+      "blocks": [
+        {
+          "id": "o1",
+          "type": "paragraph",
+          "text": "Paygʻambarimiz sollallohu alayhi vasallam oila aʼzolariga nisbatan eng goʻzal muomala qiluvchi zot edilar. U zotning hayot yoʻllari har bir ota-ona va turmush oʻrtoq uchun amaliy maktabdir."
+        },
+        {
+          "id": "o2",
+          "type": "heading2",
+          "text": "Tarbiya nasihatdan koʻra shaxsiy namunadan boshlanadi"
+        },
+        {
+          "id": "o3",
+          "type": "paragraph",
+          "text": "Bolalar ota-onaning aytgan gapidan koʻra uning kundalik xatti-harakatini, muomalasini va qiyin vaziyatlarda oʻzini qanday tutishini kuzatib ulgʻayadi. Xonadonda kitob oʻqish, rostgoʻylik va kattalarga ehtirom tabiiy odatga aylangan boʻlsa, farzand ham shu ruhda kamol topadi."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Sahihul Buxoriy, Adab kitobi"
+        }
+      ]
+    },
+    {
+      "id": "ed-art-5",
+      "slug": "intervyu-asaka-qiroat-maktabi-va-yosh-qorilar-tayyorlash",
+      "originalLocale": "uz-Latn",
+      "title": "Maxsus intervyu: Asakada qiroat maktabi anʼanalari va yosh qorilarni yetishtirish tajribasi",
+      "subtitle": "Ustoz Abdulloh domla bilan tajvid taʼlimi, hifz metodikasi va zamonaviy raqamli vositalar haqida ochiq suhbat",
+      "excerpt": "Yosh avlodda Qurʼonga muhabbat uygʻotish, ustoz-shogird anʼanasini asrash va hifzda izchillikka erishish boʻyicha amaliy tavsiyalar.",
+      "categorySlug": "intervyular",
+      "sectionTag": "interview",
+      "authorId": "author-tahririyat",
+      "coverImage": "/images/editorial_audio_studio.jpg",
+      "coverCaption": "ASAKA ZIYO studiyasida oʻtkazilgan maxsus tahririy suhbat",
+      "coverCredit": "ASAKA ZIYO Studio",
+      "readTimeMinutes": 10,
+      "status": "published",
+      "isFeatured": true,
+      "isEditorsPick": false,
+      "isRecommended": true,
+      "publishedAt": "2026-11-27T14:00:00.000Z",
+      "updatedAt": "2026-11-27T14:00:00.000Z",
+      "viewsCount": 3180,
+      "likesCount": 278,
+      "bookmarksCount": 141,
+      "tags": [
+        "Intervyu",
+        "Hifz",
+        "Qiroat",
+        "Asaka"
+      ],
+      "blocks": [
+        {
+          "id": "i1",
+          "type": "paragraph",
+          "text": "Bugun Asaka shahrida Qurʼon savodxonligi va tajvid ilmlariga qiziqayotgan yoshlar soni yildan-yilga ortib bormoqda. Tahririyatimiz ustoz Abdulloh domla Oʻrinboyev bilan qiroat maktabining bugungi vazifalari haqida suhbatlashdi."
+        },
+        {
+          "id": "i2",
+          "type": "heading2",
+          "text": "— Ustoz, Qurʼon yodlashni boshlayotgan yoshlar uchun eng birinchi shart nima?"
+        },
+        {
+          "id": "i3",
+          "type": "paragraph",
+          "text": "— Eng birinchi shart — xolis niyat va harflarning maxrajini ustoz huzurida toʻgʻri yoʻlga qoʻyishdir. Koʻp yodlashdan koʻra, har kuni oz-ozdan, lekin uzluksiz va xatosiz takrorlash (murojaʼa) uzoq muddatli natija beradi."
+        },
+        {
+          "id": "i4",
+          "type": "quote",
+          "text": "«Hifzda gʻolib boʻladigan kishi eng tez yodlagan emas, balki har kuni sadoqat bilan murojaʼa qilgan kishidir.»",
+          "attribution": "Abdulloh domla Oʻrinboyev"
+        }
+      ],
+      "sources": [
+        {
+          "label": "ASAKA ZIYO maxsus suhbati, 2026-yil noyabr"
+        }
+      ]
+    },
+    {
+      "id": "ed-art-6",
+      "slug": "hadis-va-sunnatni-tushunishda-manba-aniqligi",
+      "originalLocale": "uz-Latn",
+      "title": "Hadis va sunnatni oʻrganishda manba aniqligi va sanad ilmining ahamiyati",
+      "subtitle": "Ijtimoiy tarmoqlarda tarqalayotgan asossiz rivoyatlarni sahih hadislardan qanday ajratish mumkin?",
+      "excerpt": "Muhaddis allomalarimiz, jumladan Imom Buxoriy tomonidan ishlab chiqilgan ilmiy tekshiruv mezonlari bugungi axborot asrida yanada dolzarbdir.",
+      "categorySlug": "hadis-va-sunnat",
+      "sectionTag": "lecture",
+      "authorId": "author-abdulloh",
+      "coverImage": "/images/editorial_manuscript_study.jpg",
+      "coverCaption": "Hadis toʻplamlari va manba tekshiruvi ilmiy mezonlari",
+      "coverCredit": "ASAKA ZIYO Ilmiy Boʻlimi",
+      "readTimeMinutes": 7,
+      "status": "published",
+      "isFeatured": false,
+      "isEditorsPick": true,
+      "isRecommended": false,
+      "publishedAt": "2026-11-20T06:30:00.000Z",
+      "updatedAt": "2026-11-20T06:30:00.000Z",
+      "viewsCount": 2290,
+      "likesCount": 196,
+      "bookmarksCount": 134,
+      "tags": [
+        "Hadis",
+        "Imom Buxoriy",
+        "Manbashunoslik",
+        "Ilm"
+      ],
+      "blocks": [
+        {
+          "id": "hd1",
+          "type": "paragraph",
+          "text": "Islom ilmiy tamaddunining eng buyuk yutuqlaridan biri — isnod (roviylar zanjiri) va matn tanqidi ilmidir. Imom Buxoriy va Imom Muslim kabi buyuk vatandoshlarimiz har bir hadisni toʻplashda qatʼiy ilmiy mezonlarga tayanganlar."
+        },
+        {
+          "id": "hd2",
+          "type": "heading2",
+          "text": "Axborot tekshiruvi — zamonaviy musulmon masʼuliyati"
+        },
+        {
+          "id": "hd3",
+          "type": "paragraph",
+          "text": "Bugungi kunda biror hikmat yoki rivoyatni ulashishdan avval uning ishonchli manbasi, kitob nomi va hadis raqamini tekshirish ham ilmiy omonat, ham maʼnaviy masʼuliyat hisoblanadi."
+        }
+      ],
+      "sources": [
+        {
+          "label": "Sahihul Buxoriy muqaddimasi"
+        },
+        {
+          "label": "Shayx Muhammad Sodiq Muhammad Yusuf — Mustalahul Hadis"
+        }
+      ]
+    }
+  ],
+  "news": [
+    {
+      "id": "ed-news-1",
+      "slug": "asaka-markaziy-jome-masjidida-yangi-qiroat-zali-va-kutubxona-ochildi",
+      "originalLocale": "uz-Latn",
+      "title": "Asaka markaziy jome masjidida yangi zamonaviy qiroat zali va maʼrifat kutubxonasi ochildi",
+      "summary": "Asaka shahridagi markaziy jome masjidida yoshlar va mutolaa ixlosmandlari uchun 3000 dan ortiq ilmiy-maʼrifiy kitoblar fondiga ega kutubxona foydalanishga topshirildi.",
+      "bodyParagraphs": [
+        "Asaka markaziy jome masjidi qoshida toʻliq taʼmirdan chiqarilgan zamonaviy kutubxona va qiroat zali rasman ish boshladi. Yangi maskanda tafsir, hadis, fiqh, tarix hamda oʻzbek adabiyotiga oid 3000 dan ziyod nashrlar jamlangan.",
+        "Kutubxonada alohida sokin mutolaa stollari, yoshlar uchun tajvid va arab yozuvi boʻyicha oʻquv burchagi hamda raqamli katalog tizimi yoʻlga qoʻyildi.",
+        "Masjid maʼmuriyatining maʼlum qilishicha, kutubxona har kuni soat 09:00 dan 18:00 gacha barcha shahar aholisi uchun bepul xizmat koʻrsatadi."
+      ],
+      "categorySlug": "asaka-va-hududiy-xabarlar",
+      "newsType": "regional",
+      "sourceName": "Asaka Ziyo Rasmiy Axborot Xizmati",
+      "sourceUrl": "/media/news",
+      "isVerifiedFact": true,
+      "authorId": "author-tahririyat",
+      "coverImage": "/images/editorial_mosque_courtyard.jpg",
+      "coverCaption": "Asaka markaziy jome masjidi hovlisi va yangi maʼrifat markazi binosi",
+      "coverCredit": "ASAKA ZIYO Axborot Xizmati",
+      "tags": [
+        "Asaka",
+        "Kutubxona",
+        "Masjid",
+        "Maʼrifat"
+      ],
+      "status": "published",
+      "isImportant": true,
+      "isBreaking": true,
+      "publishedAt": "2026-11-30T05:10:00.000Z",
+      "updatedAt": "2026-11-30T06:00:00.000Z",
+      "viewsCount": 1890,
+      "likesCount": 162,
+      "translations": {
+        "uz-Cyrl": {
+          "title": "Асака марказий жоме масжидида янги замонавий қироат зали ва кутубхона очилди",
+          "summary": "Асака шаҳридаги марказий жоме масжидида 3000 дан ортиқ китоб фондига эга янги маърифат кутубхонаси иш бошлади."
+        },
+        "ru": {
+          "title": "В центральной соборной мечети Асаки открылся новый зал чтения и библиотека",
+          "summary": "Фонд новой библиотеки насчитывает свыше 3000 томов исламской и просветительской литературы."
+        },
+        "en": {
+          "title": "New Quran Recitation Hall and Community Library Opens at Asaka Central Mosque",
+          "summary": "The newly inaugurated library houses over 3,000 scholarly volumes and offers daily open reading access."
+        }
+      }
+    },
+    {
+      "id": "ed-news-2",
+      "slug": "andijon-viloyati-qorilar-musobaqasi-tuman-bosqichlari-boshlandi",
+      "originalLocale": "uz-Latn",
+      "title": "Andijon viloyatida Qurʼon musobaqasining tuman va shahar saralash bosqichlari boshlandi",
+      "summary": "Hifz va tilovat yoʻnalishlari boʻyicha oʻtkazilayotgan anʼanaviy musobaqada Asaka tumani vakillari ham faol ishtirok etmoqda.",
+      "bodyParagraphs": [
+        "Oʻzbekiston musulmonlari idorasi Andijon viloyati vakilligi rejasiga muvofiq tuman va shaharlarda anʼanaviy Qurʼon musobaqasining saralash bosqichlari start oldi.",
+        "Musobaqa ikki asosiy yoʻnalish — toʻliq hifz hamda chiroyli tilovat (tajvid) mezonlari asosida tajribali hakamlar hayʼati tomonidan baholanmoqda.",
+        "Gʻoliblar viloyat bosqichiga yoʻllanma oladi va maxsus esdalik sovgʻalari bilan taqdirlanadi."
+      ],
+      "categorySlug": "masjid-va-diniy-hayot",
+      "newsType": "religious",
+      "sourceName": "OʻMI Andijon viloyati vakilligi",
+      "isVerifiedFact": true,
+      "authorId": "author-tahririyat",
+      "coverImage": "/images/asaka_islamic_architecture_1793634657962.jpg",
+      "coverCaption": "Andijon viloyati tuman bosqichi ishtirokchilari tayyorgarligi",
+      "coverCredit": "OʻMI Andijon Matbuot Xizmati",
+      "tags": [
+        "Andijon",
+        "Qorilar musobaqasi",
+        "Qurʼon"
+      ],
+      "status": "published",
+      "isImportant": true,
+      "isBreaking": false,
+      "publishedAt": "2026-11-29T09:30:00.000Z",
+      "updatedAt": "2026-11-29T10:15:00.000Z",
+      "viewsCount": 1540,
+      "likesCount": 134
+    },
+    {
+      "id": "ed-news-3",
+      "slug": "asaka-shahri-qishki-namoz-vaqtlari-taqvimi-yangilandi",
+      "originalLocale": "uz-Latn",
+      "title": "Asaka shahri va tuman masjidlari uchun dekabr oyi namoz vaqtlari jadvali tasdiqlandi",
+      "summary": "«MuhammadSolih Hoji» jome masjidi maʼmuriyati tomonidan yangi oy uchun aniq astronomik va shariat mezonlariga mos jadval eʼlon qilindi.",
+      "bodyParagraphs": [
+        "Asaka shahri va tuman hududi uchun 2026-yil dekabr oyi namoz vaqtlari taqvimi rasmiy tasdiqdan oʻtdi va ASAKA ZIYO platformasiga joylashtirildi.",
+        "Foydalanuvchilar Web App, oʻrnatilgan PWA ilovasi, Telegram Mini App va Telegram Bot orqali kunlik azon eslatmalarini real vaqt rejimida olishlari mumkin."
+      ],
+      "categorySlug": "asaka-va-hududiy-xabarlar",
+      "newsType": "official",
+      "sourceName": "«MuhammadSolih Hoji» jome masjidi maʼmuriyati",
+      "isVerifiedFact": true,
+      "authorId": "author-tahririyat",
+      "coverImage": "/images/asaka_dawn_spiritual_1793634658872.jpg",
+      "coverCaption": "Asaka tonggi manzarasi va namoz vaqtlari taqvimi",
+      "coverCredit": "ASAKA ZIYO",
+      "tags": [
+        "Namoz vaqtlari",
+        "Asaka",
+        "Taqvim"
+      ],
+      "status": "published",
+      "isImportant": false,
+      "isBreaking": false,
+      "publishedAt": "2026-11-28T13:45:00.000Z",
+      "updatedAt": "2026-11-28T14:00:00.000Z",
+      "viewsCount": 1320,
+      "likesCount": 98
+    }
+  ],
+  "audio": [
+    {
+      "id": "ed-aud-1",
+      "slug": "fotiha-va-tonggi-tilovat-mishary",
+      "title": "Fotiha surasi va tonggi xushuʼ tilovati",
+      "description": "Shayx Mishariy Roshid al-Afosiy ijrosidagi ravon tilovat — tonggi zikr va tadabbur uchun.",
+      "category": "quran_tilovat",
+      "speakerName": "Shayx Mishariy al-Afosiy",
+      "speakerRole": "Xalqaro Qurʼon qorisi",
+      "coverImage": "/images/editorial_audio_studio.jpg",
+      "audioUrl": "https://server8.mp3quran.net/afs/001.mp3",
+      "durationSec": 52,
+      "tags": [
+        "Tilovat",
+        "Fotiha",
+        "Qurʼon"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-29T05:00:00.000Z",
+      "updatedAt": "2026-11-29T05:00:00.000Z",
+      "playsCount": 1840,
+      "likesCount": 210,
+      "linkedQuranReciterId": "mishary",
+      "linkedSurahNumber": 1
+    },
+    {
+      "id": "ed-aud-2",
+      "slug": "ixlos-falaq-nos-kechki-qiroat",
+      "title": "Ixlos surasi — tiniq tajvidli qiroat",
+      "description": "Kundalik tonggi va kechki zikrlarda oʻqiladigan Ixlos surasining namunaviy tajvidli ijrosi.",
+      "category": "qiroat",
+      "speakerName": "Shayx Mishariy al-Afosiy",
+      "speakerRole": "Qori",
+      "coverImage": "/images/quran_illumination_art_1793634658336.jpg",
+      "audioUrl": "https://server8.mp3quran.net/afs/112.mp3",
+      "durationSec": 28,
+      "tags": [
+        "Qiroat",
+        "Ixlos",
+        "Tajvid"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-28T06:00:00.000Z",
+      "updatedAt": "2026-11-28T06:00:00.000Z",
+      "playsCount": 1420,
+      "likesCount": 165,
+      "linkedQuranReciterId": "mishary",
+      "linkedSurahNumber": 112
+    },
+    {
+      "id": "ed-aud-3",
+      "slug": "asaka-juma-maruzasi-qoshnichilik-odoblari",
+      "title": "Juma maʼruzasi: Qoʻshnichilik odoblari va mahallada mehr-oqibat",
+      "description": "Asaka markaziy jome masjidida oʻqilgan haftalik juma maʼruzasining toʻliq audio yozuvi va xulosalari.",
+      "category": "maruza",
+      "speakerName": "Abdulloh domla Oʻrinboyev",
+      "speakerRole": "Imom-xatib",
+      "coverImage": "/images/editorial_mosque_courtyard.jpg",
+      "audioUrl": "/api/audio/adhan/mishary-alafasy-standard",
+      "durationSec": 215,
+      "tags": [
+        "Maʼruza",
+        "Juma",
+        "Odob"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-27T11:30:00.000Z",
+      "updatedAt": "2026-11-27T11:30:00.000Z",
+      "playsCount": 1190,
+      "likesCount": 142
+    },
+    {
+      "id": "ed-aud-4",
+      "slug": "asaka-ziyo-podkast-raqamli-asrda-manaviy-muvozanat",
+      "title": "ASAKA ZIYO Podkast #12: Raqamli asrda maʼnaviy muvozanat va oila",
+      "description": "Zamonaviy texnologiyalar, farzand tarbiyasi va kitobxonlik madaniyati haqida studiya suhbati.",
+      "category": "podkast",
+      "speakerName": "Ustoz Muzaffarxon Qosimov",
+      "speakerRole": "Podkast boshlovchisi",
+      "coverImage": "/images/editorial_audio_studio.jpg",
+      "audioUrl": "/api/audio/adhan/mishary-alafasy-melodic",
+      "durationSec": 240,
+      "tags": [
+        "Podkast",
+        "Suhbat",
+        "Oila"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-25T16:00:00.000Z",
+      "updatedAt": "2026-11-25T16:00:00.000Z",
+      "playsCount": 980,
+      "likesCount": 118
+    },
+    {
+      "id": "ed-aud-5",
+      "slug": "qisqa-nasihat-tonggi-baraka-va-shukr",
+      "title": "Qisqa nasihat: Tonggi baraka, shukr va qalb xotirjamligi",
+      "description": "Ishga yoki oʻqishga ketayotganda tinglash uchun 3 daqiqalik maʼrifiy nasihat.",
+      "category": "nasihat",
+      "speakerName": "Faxriddin domla Mamasaidov",
+      "speakerRole": "Ustoz",
+      "coverImage": "/images/asaka_dawn_spiritual_1793634658872.jpg",
+      "audioUrl": "/api/audio/adhan/mishary-alafasy-fajr",
+      "durationSec": 185,
+      "tags": [
+        "Nasihat",
+        "Shukr",
+        "Tong"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-23T05:30:00.000Z",
+      "updatedAt": "2026-11-23T05:30:00.000Z",
+      "playsCount": 870,
+      "likesCount": 94
+    }
+  ],
+  "reels": [
+    {
+      "id": "ed-reel-1",
+      "slug": "asaka-tonggi-azon-va-minora-manzarasi",
+      "title": "Fargʻona vodiysida tonggi sokinlik va bomdod nafasi",
+      "caption": "Bomdod vaqtining barakasi haqida 45 soniyalik maʼrifiy lavha. Ovozni yoqib tinglang.",
+      "category": "Maʼnaviyat",
+      "authorName": "ASAKA ZIYO Studio",
+      "coverImage": "/images/editorial_reels_vertical.jpg",
+      "videoUrl": "",
+      "audioPreviewUrl": "/api/audio/adhan/mishary-alafasy-fajr",
+      "durationSec": 45,
+      "tags": [
+        "Bomdod",
+        "Asaka",
+        "Reels"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-29T04:45:00.000Z",
+      "updatedAt": "2026-11-29T04:45:00.000Z",
+      "playsCount": 3420,
+      "likesCount": 412,
+      "savesCount": 185,
+      "captionsText": "«Ey Allohim, ummatimning tonggi vaqtlariga baraka bergin.» — Tongni zikr va reja bilan boshlang."
+    },
+    {
+      "id": "ed-reel-2",
+      "slug": "quron-tadabburi-1-daqiqalik-hikmat",
+      "title": "1 daqiqalik tadabbur: Asr surasidagi insoniyat mezoni",
+      "caption": "Vaqt, iymon, solih amal, haqqa va sabrga chaqirish — najotning toʻrt ustuni.",
+      "category": "Qurʼon va tafsir",
+      "authorName": "Abdulloh domla Oʻrinboyev",
+      "coverImage": "/images/quran_illumination_art_1793634658336.jpg",
+      "videoUrl": "",
+      "audioPreviewUrl": "https://server8.mp3quran.net/afs/103.mp3",
+      "durationSec": 58,
+      "tags": [
+        "Asr surasi",
+        "Tadabbur",
+        "Qurʼon"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-28T12:00:00.000Z",
+      "updatedAt": "2026-11-28T12:00:00.000Z",
+      "playsCount": 2890,
+      "likesCount": 356,
+      "savesCount": 204,
+      "captionsText": "Asr surasi atigi 3 oyatdan iborat boʻlsa-da, inson hayotining butun maʼnosini qamrab oladi."
+    },
+    {
+      "id": "ed-reel-3",
+      "slug": "masjid-kutubxonasi-qisqa-ekskursiya",
+      "title": "Yangi qiroat zali va kutubxonadan 40 soniyalik fotolavha",
+      "caption": "Asaka markaziy jome masjidi kutubxonasidagi noyob kitoblar va sokin mutolaa muhiti.",
+      "category": "Masjid hayoti",
+      "authorName": "ASAKA ZIYO Media",
+      "coverImage": "/images/editorial_manuscript_study.jpg",
+      "videoUrl": "",
+      "audioPreviewUrl": "/api/audio/adhan/mishary-alafasy-hijaz",
+      "durationSec": 40,
+      "tags": [
+        "Kutubxona",
+        "Asaka",
+        "Ilm"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-27T15:20:00.000Z",
+      "updatedAt": "2026-11-27T15:20:00.000Z",
+      "playsCount": 2150,
+      "likesCount": 248,
+      "savesCount": 112,
+      "captionsText": "Ilm maskanlarining obod boʻlishi — kelajak avlod maʼrifatining kafolatidir."
+    }
+  ],
+  "galleries": [
+    {
+      "id": "ed-gal-1",
+      "slug": "vodiy-masjidlari-va-islomiy-memoriy-meros",
+      "title": "Vodiy masjidlari va islomiy meʼmoriy meros: Quyosh chiqishidagi lavhalar",
+      "subtitle": "Asaka va Fargʻona vodiysidagi yogʻoch oʻymakorligi, gumbaz naqshlari va masjid hovlilaridan hujjatli foto-hikoya",
+      "kind": "photo_story",
+      "categorySlug": "tarix-va-meros",
+      "authorId": "author-faxriddin",
+      "coverImage": "/images/editorial_mosque_courtyard.jpg",
+      "tags": [
+        "Meʼmorchilik",
+        "Foto-hikoya",
+        "Vodiy"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-27T08:00:00.000Z",
+      "updatedAt": "2026-11-27T08:00:00.000Z",
+      "viewsCount": 1960,
+      "likesCount": 184,
+      "photos": [
+        {
+          "id": "p1",
+          "imageUrl": "/images/editorial_mosque_courtyard.jpg",
+          "caption": "Tonggi quyosh nurida oʻymakor yogʻoch ustunli ayvon va koʻk-zumrad koshinli peshtoq.",
+          "credit": "ASAKA ZIYO Fotomuxbiri",
+          "altText": "Mosque courtyard with carved walnut columns and emerald glazed tilework"
+        },
+        {
+          "id": "p2",
+          "imageUrl": "/images/asaka_islamic_architecture_1793634657962.jpg",
+          "caption": "Anʼanaviy gumbaz va geometrik girih naqshlar uygʻunligi.",
+          "credit": "ASAKA ZIYO Arxivi",
+          "altText": "Islamic architectural dome and geometric patterns"
+        },
+        {
+          "id": "p3",
+          "imageUrl": "/images/editorial_reels_vertical.jpg",
+          "caption": "Minora va zumrad gumbaz uzra tonggi tuman va quyosh nuri.",
+          "credit": "ASAKA ZIYO Fotomuxbiri",
+          "altText": "Brick minaret and emerald dome at dawn"
+        },
+        {
+          "id": "p4",
+          "imageUrl": "/images/asaka_dawn_spiritual_1793634658872.jpg",
+          "caption": "Bomdod namozidan keyingi osuda tong manzarasi.",
+          "credit": "ASAKA ZIYO Media",
+          "altText": "Peaceful dawn over mosque skyline"
+        }
+      ]
+    },
+    {
+      "id": "ed-gal-2",
+      "slug": "qolyozmalar-va-qiroat-sanati-galereyasi",
+      "title": "Qoʻlyozmalar, xattotlik va ilmiy kutubxona xazinalari",
+      "subtitle": "Movarounnahr kitobat sanʼati, zarhal bezaklar va zamonaviy ilmiy kutubxona hayotidan fotogalereya",
+      "kind": "gallery",
+      "categorySlug": "ilm-va-talim",
+      "authorId": "author-tahririyat",
+      "coverImage": "/images/editorial_manuscript_study.jpg",
+      "tags": [
+        "Qoʻlyozma",
+        "Kutubxona",
+        "Galereya"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-24T11:00:00.000Z",
+      "updatedAt": "2026-11-24T11:00:00.000Z",
+      "viewsCount": 1410,
+      "likesCount": 129,
+      "photos": [
+        {
+          "id": "g2-1",
+          "imageUrl": "/images/editorial_manuscript_study.jpg",
+          "caption": "Yongʻoq yogʻochidan ishlangan lavh ustidagi zarhal bezakli qoʻlyozma nusxa.",
+          "credit": "ASAKA ZIYO Kutubxonasi",
+          "altText": "Illuminated manuscript on carved walnut bookstand"
+        },
+        {
+          "id": "g2-2",
+          "imageUrl": "/images/quran_illumination_art_1793634658336.jpg",
+          "caption": "Klassik islomiy tazhib va xattotlik namunalari.",
+          "credit": "ASAKA ZIYO Ilmiy Arxivi",
+          "altText": "Quran illumination art detail"
+        },
+        {
+          "id": "g2-3",
+          "imageUrl": "/images/islamic_scholarship_library_1793634659800.jpg",
+          "caption": "Tadqiqotchilar va talabalar uchun sokin mutolaa xonasi.",
+          "credit": "ASAKA ZIYO Media",
+          "altText": "Islamic scholarship library reading room"
+        }
+      ]
+    }
+  ],
+  "announcements": [
+    {
+      "id": "ed-ann-1",
+      "slug": "juma-maruzasi-qoshnichilik-odoblari-va-mehr-oqibat",
+      "title": "Juma maʼruzasi: «Qoʻshnichilik odoblari va mahallada tinchlik-totuvlik»",
+      "summary": "Bu haftagi juma suhbati soat 12:15 da Asaka markaziy jome masjidida boʻlib oʻtadi.",
+      "body": "Hurmatli Asaka shahri va tumani aholisi! Joriy hafta juma maʼruzasida islomda qoʻshnining haq-huquqlari, oʻzaro mehr-oqibat va yoshlarga goʻzal oʻrnak boʻlish mavzulari yoritiladi. Jamoat namoziga erta kelib, saf tartibiga rioya qilishingizni soʻraymiz.",
+      "category": "mosque",
+      "isUrgent": false,
+      "isPinned": true,
+      "location": "Asaka Markaziy Jome Masjidi",
+      "organizer": "Masjid maʼmuriyati",
+      "contactInfo": "+998 (74) 233-00-11",
+      "coverImage": "/images/editorial_mosque_courtyard.jpg",
+      "status": "published",
+      "publishedAt": "2026-11-29T08:00:00.000Z",
+      "updatedAt": "2026-11-29T08:00:00.000Z",
+      "viewsCount": 1120
+    },
+    {
+      "id": "ed-ann-2",
+      "slug": "quron-savodxonligi-va-tajvid-kurslariga-qabul-2026",
+      "title": "Qurʼon savodxonligi va tajvid amaliy darslariga yangi guruhlar qabuli",
+      "summary": "Dushanba va payshanba kunlari soat 16:00 da tajribali ustozlar bilan bepul maʼrifiy mashgʻulotlar.",
+      "body": "Arab alifbosi, harflar maxraji va tajvid qoidalarini tizimli oʻrganish istagidagi tinglovchilar uchun yangi guruhlar shakllantirilmoqda. Roʻyxatdan oʻtish masjid kutubxonasida amalga oshiriladi.",
+      "category": "education",
+      "isUrgent": false,
+      "isPinned": false,
+      "location": "Masjid qoshidagi oʻquv zali",
+      "organizer": "ASAKA ZIYO Taʼlim Boʻlimi",
+      "contactInfo": "+998 (74) 233-00-11",
+      "coverImage": "/images/editorial_manuscript_study.jpg",
+      "status": "published",
+      "publishedAt": "2026-11-26T09:00:00.000Z",
+      "updatedAt": "2026-11-26T09:00:00.000Z",
+      "viewsCount": 940
+    },
+    {
+      "id": "ed-ann-3",
+      "slug": "qishki-xayriya-va-saxovat-aksiyasi-eloni",
+      "title": "Muhim eʼlon: Qish mavsumi oldidan ehtiyojmand oilalarni qoʻllab-quvvatlash aksiyasi",
+      "summary": "Mahallalardagi yolgʻiz keksalar va koʻp bolali oilalarga oziq-ovqat hamda issiq kiyim-kechak yetkazib berish tashabbusi.",
+      "body": "«Vaqf» va mahalla faollari hamkorligida oʻtkazilayotgan saxovat haftaligida ishtirok etishni istagan hamyurtlarimiz masjid qoshidagi rasmiy muvofiqlashtirish markaziga murojaat qilishlari mumkin.",
+      "category": "urgent",
+      "isUrgent": true,
+      "isPinned": true,
+      "location": "Asaka tumani barcha mahallalari",
+      "organizer": "Jamoat saxovat kengashi",
+      "status": "published",
+      "publishedAt": "2026-11-30T04:00:00.000Z",
+      "updatedAt": "2026-11-30T04:00:00.000Z",
+      "viewsCount": 1380
+    }
+  ],
+  "events": [
+    {
+      "id": "ed-evt-1",
+      "slug": "asaka-yoshlari-ilmiy-marifiy-anjumani-2026",
+      "title": "«Ilm va maʼrifat — taraqqiyot poydevori» mavzusidagi ochiq davra suhbati",
+      "summary": "Yoshlar, ustozlar va ota-onalar ishtirokida kitobxonlik, vaqt boshqaruvi va maʼnaviy tarbiya boʻyicha anjuman.",
+      "description": "Tadbirda Andijon va Asakaning taniqli olimlari, tarixchilar va pedagoglar maʼruza qiladilar. Ishtirokchilar oʻz savollarini ochiq mikrofon orqali yoʻllashlari va kutubxona fondidan foydalanish boʻyicha yoʻriqnoma olishlari mumkin.",
+      "category": "conference",
+      "eventDate": "2026-12-05",
+      "eventTime": "14:00",
+      "endTime": "16:30",
+      "location": "Asaka Markaziy Maʼrifat Zali",
+      "address": "Asaka shahri, Markaziy koʻcha, 12-uy",
+      "speaker": "Abdulloh domla Oʻrinboyev va Ustoz Muzaffarxon Qosimov",
+      "coverImage": "/images/islamic_scholarship_library_1793634659800.jpg",
+      "registrationEnabled": true,
+      "capacity": 150,
+      "registeredCount": 84,
+      "registeredIds": [],
+      "status": "published",
+      "publishedAt": "2026-11-28T10:00:00.000Z",
+      "updatedAt": "2026-11-28T10:00:00.000Z",
+      "viewsCount": 790
+    },
+    {
+      "id": "ed-evt-2",
+      "slug": "haftalik-tajvid-va-qiroat-mahorat-darsi",
+      "title": "Haftalik tajvid va chiroyli qiroat mahorat darsi",
+      "summary": "Suralarni ravon va bexato tilovat qilish boʻyicha amaliy mashgʻulot.",
+      "description": "Har shanba kuni peshin namozidan soʻng oʻtkaziladigan ochiq amaliy darsda mad, idgʻom va maxraj qoidalari jonli misollar bilan tushuntiriladi.",
+      "category": "quran_class",
+      "eventDate": "2026-12-12",
+      "eventTime": "13:30",
+      "endTime": "15:00",
+      "location": "«MuhammadSolih Hoji» jome masjidi oʻquv zali",
+      "address": "Asaka shahri",
+      "speaker": "Qori ustozlar guruhi",
+      "coverImage": "/images/quran_illumination_art_1793634658336.jpg",
+      "registrationEnabled": true,
+      "capacity": 60,
+      "registeredCount": 44,
+      "registeredIds": [
+        "e2e_user_1796097134307",
+        "e2e_user_1796097213068",
+        "e2e_user_1796097297043"
+      ],
+      "status": "published",
+      "publishedAt": "2026-11-27T07:00:00.000Z",
+      "updatedAt": "2026-12-01T03:54:57.053Z",
+      "viewsCount": 620
+    },
+    {
+      "id": "ed-evt-3",
+      "slug": "oktyabr-qorilar-tanlovi-hisobot-tadbiri",
+      "title": "Oʻtgan tadbir arxivi: Kuzgi kitobxonlik va qiroat haftaligi yakunlari",
+      "summary": "Asaka tumanida oʻtkazilgan maʼrifiy haftalik gʻoliblarini taqdirlash marosimi.",
+      "description": "Haftalik davomida 200 dan ortiq yoshlar ishtirok etib, eng faol kitobxonlar va qiroat ixlosmandlari munosib taqdirlandilar.",
+      "category": "community",
+      "eventDate": "2026-10-25",
+      "eventTime": "10:00",
+      "endTime": "12:30",
+      "location": "Asaka Markaziy Jome Masjidi",
+      "speaker": "Tashkiliy qoʻmita",
+      "coverImage": "/images/editorial_mosque_courtyard.jpg",
+      "registrationEnabled": false,
+      "capacity": 200,
+      "registeredCount": 200,
+      "registeredIds": [],
+      "status": "published",
+      "publishedAt": "2026-10-20T08:00:00.000Z",
+      "updatedAt": "2026-10-26T08:00:00.000Z",
+      "viewsCount": 1180
+    }
+  ],
+  "mediaLibrary": [
+    {
+      "id": "asset-1",
+      "fileName": "editorial_mosque_courtyard.jpg",
+      "url": "/images/editorial_mosque_courtyard.jpg",
+      "storagePath": "public/images/editorial_mosque_courtyard.jpg",
+      "mimeType": "image/jpeg",
+      "fileType": "image",
+      "sizeBytes": 245000,
+      "altText": "Markaziy Osiyo masjid hovlisi va yogʻoch ustunli ayvon",
+      "caption": "Tonggi quyosh nuridagi masjid hovlisi",
+      "credit": "ASAKA ZIYO Media",
+      "uploadedBy": "menageradmin",
+      "uploadedAt": "2026-11-30T06:00:00.000Z"
+    },
+    {
+      "id": "asset-2",
+      "fileName": "editorial_manuscript_study.jpg",
+      "url": "/images/editorial_manuscript_study.jpg",
+      "storagePath": "public/images/editorial_manuscript_study.jpg",
+      "mimeType": "image/jpeg",
+      "fileType": "image",
+      "sizeBytes": 218000,
+      "altText": "Lavh ustidagi klassik qoʻlyozma",
+      "caption": "Ilmiy kutubxonada qoʻlyozma mutolaasi",
+      "credit": "ASAKA ZIYO Arxivi",
+      "uploadedBy": "menageradmin",
+      "uploadedAt": "2026-11-30T06:00:00.000Z"
+    },
+    {
+      "id": "asset-3",
+      "fileName": "editorial_audio_studio.jpg",
+      "url": "/images/editorial_audio_studio.jpg",
+      "storagePath": "public/images/editorial_audio_studio.jpg",
+      "mimeType": "image/jpeg",
+      "fileType": "image",
+      "sizeBytes": 196000,
+      "altText": "ASAKA ZIYO audio yozuv va podkast studiyasi",
+      "caption": "Audio maʼruzalar va podkast studiyasi",
+      "credit": "ASAKA ZIYO Studio",
+      "uploadedBy": "menageradmin",
+      "uploadedAt": "2026-11-30T06:00:00.000Z"
+    },
+    {
+      "id": "asset-4",
+      "fileName": "editorial_reels_vertical.jpg",
+      "url": "/images/editorial_reels_vertical.jpg",
+      "storagePath": "public/images/editorial_reels_vertical.jpg",
+      "mimeType": "image/jpeg",
+      "fileType": "image",
+      "sizeBytes": 210000,
+      "altText": "Minora va zumrad gumbaz uzra tonggi manzara (9:16)",
+      "caption": "9:16 Reels muqova surati",
+      "credit": "ASAKA ZIYO Media",
+      "uploadedBy": "menageradmin",
+      "uploadedAt": "2026-11-30T06:00:00.000Z"
+    }
+  ],
+  "analytics": {
+    "pageViews": 14824,
+    "searchQueries": [
+      {
+        "query": "Asaka",
+        "count": 4,
+        "lastSearchedAt": "2026-12-01T03:54:57.058Z"
+      },
+      {
+        "query": "Qurʼon tadabbur",
+        "count": 142,
+        "lastSearchedAt": "2026-11-30T06:00:00.000Z"
+      },
+      {
+        "query": "Asaka namoz vaqtlari",
+        "count": 118,
+        "lastSearchedAt": "2026-11-30T06:00:00.000Z"
+      },
+      {
+        "query": "Fargʻona allomalari",
+        "count": 84,
+        "lastSearchedAt": "2026-11-30T06:00:00.000Z"
+      },
+      {
+        "query": "Juma maʼruzasi",
+        "count": 69,
+        "lastSearchedAt": "2026-11-30T06:00:00.000Z"
+      }
+    ],
+    "trafficSources": {
+      "web": 7424,
+      "pwa": 3684,
+      "telegram_miniapp": 2490,
+      "telegram_bot": 1230
+    }
+  }
+}

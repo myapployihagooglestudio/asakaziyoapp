@@ -21,6 +21,12 @@ const KNOWN_STATIC_ROUTES: Record<string, { title: string; description: string; 
       'ASAKA ZIYO: Qurʼoni Karim 114 sura, aniq namoz vaqtlari, sahih hadislar, zikrlar, maqolalar, yangiliklar, audio, Reels va masjid tadbirlari.',
     heading: 'ASAKA ZIYO — Universal Islomiy Raqamli Ekotizim',
   },
+  '/all': {
+    title: 'Barchasi — ASAKA ZIYO Ekotizimi Boʻlimlari',
+    description:
+      'ASAKA ZIYO platformasidagi barcha boʻlimlar katalogi: Qurʼon, Hifz, Namoz vaqtlari, Hadis, Zikr, Medialar, AI Ustoz va shaxsiy xizmatlar.',
+    heading: 'ASAKA ZIYO — Barcha Boʻlimlar',
+  },
   '/quran': {
     title: 'Qurʼoni Karim — 114 Sura, Tarjima va Qiroat | ASAKA ZIYO',
     description: 'Qurʼoni Karimning barcha 114 surasi, arabcha Usmoniy matni, oʻzbekcha maʼnolar tarjimasi va mashhur qorilar tilovati.',

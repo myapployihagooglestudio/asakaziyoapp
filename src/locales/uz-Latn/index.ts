@@ -68,6 +68,7 @@ export const uzLatn = {
     ai_assistant: 'AI Yordamchi',
     search: 'Qidiruv',
     achievements: 'Shaxsiy Yutuqlar',
+    all_sections: 'Barchasi',
     allSections: 'Boʻlimlar',
     navigationMenu: 'Asosiy menyu',
   },

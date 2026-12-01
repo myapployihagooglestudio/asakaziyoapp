@@ -66,6 +66,7 @@ export const ru = {
     favorites: 'Избранное',
     settings: 'Настройки',
     admin: 'Администрация',
+    all_sections: 'Все',
     allSections: 'Разделы',
     navigationMenu: 'Главное меню',
   },

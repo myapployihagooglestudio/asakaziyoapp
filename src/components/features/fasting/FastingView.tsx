@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FastingDayEntry, UserFastingJournal } from '../../../types';
 import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
@@ -6,6 +6,7 @@ import { PageHero } from '../../ui/PageHero';
 import { StaggerGrid, StaggerCard, ScrollReveal } from '../../ui/MotionPrimitives';
 import {
   getStoredFastingJournal,
+  getStoredPrayerSchedule,
   toggleCompletedFast,
 } from '../../../utils/databaseService';
 import {
@@ -15,45 +16,59 @@ import {
   Moon,
 } from 'lucide-react';
 
-const SAMPLE_FASTING_DAYS: FastingDayEntry[] = [
-  {
-    date: '2026-11-09',
-    hijriDate: '29 Jumadul avval, 1448',
-    imsakTime: '05:08',
-    fajrTime: '05:18',
-    iftarTime: '17:09',
-    suhoorDuaAr: 'نَوَيْتُ أَنْ أَصُومَ صَوْمَ شَهْرِ رَمَضَانَ مِنَ الْفَجْرِ إِلَى الْمَغْرِبِ، خَالِصًا لِلَّهِ تَعَالَى',
-    suhoorDuaUz: 'Navaytu an asuma sovma shahri ramazona minal fajri ilal magʻribi, xolisan lillahi taʼala.',
-    iftarDuaAr: 'اللَّهُمَّ لَكَ صُمْتُ وَبِكَ آمَنْتُ وَعَلَيْكَ تَوَكَّلْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ',
-    iftarDuaUz: 'Allohumma laka sumtu va bika amantu va aʼlayka tavakkaltu va aʼla rizqika aftartu.',
-  },
-  {
-    date: '2026-11-12',
-    hijriDate: '2 Jumadus soni, 1448 (Payshanba)',
-    imsakTime: '05:11',
-    fajrTime: '05:21',
-    iftarTime: '17:06',
-    suhoorDuaAr: 'نَوَيْتُ أَنْ أَصُومَ صَوْمَ النَّفْلِ خَالِصًا لِلَّهِ تَعَالَى',
-    suhoorDuaUz: 'Navaytu an asuma sovman nafli xolisan lillahi taʼala.',
-    iftarDuaAr: 'اللَّهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ',
-    iftarDuaUz: 'Allohumma laka sumtu va aʼla rizqika aftartu.',
-  },
-  {
-    date: '2026-11-16',
-    hijriDate: '6 Jumadus soni, 1448 (Dushanba)',
-    imsakTime: '05:16',
-    fajrTime: '05:26',
-    iftarTime: '17:02',
-    suhoorDuaAr: 'نَوَيْتُ أَنْ أَصُومَ صَوْمَ النَّفْلِ خَالِصًا لِلَّهِ تَعَالَى',
-    suhoorDuaUz: 'Navaytu an asuma sovman nafli xolisan lillahi taʼala.',
-    iftarDuaAr: 'اللَّهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ',
-    iftarDuaUz: 'Allohumma laka sumtu va aʼla rizqika aftartu.',
-  },
-];
+function subtractMinutesFromTime(hhmm: string, mins: number): string {
+  const match = String(hhmm || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return hhmm;
+  const total = ((Number(match[1]) * 60 + Number(match[2]) - mins) % 1440 + 1440) % 1440;
+  const h = String(Math.floor(total / 60)).padStart(2, '0');
+  const m = String(total % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+function buildUpcomingFastingDays(): FastingDayEntry[] {
+  const schedule = getStoredPrayerSchedule();
+  const times = Array.isArray(schedule?.times) ? schedule.times : [];
+  const fajr =
+    times.find((t: any) => ['bomdod', 'fajr', 'subh'].includes(String(t.key || t.id || '').toLowerCase()))?.time ||
+    '05:15';
+  const maghrib =
+    times.find((t: any) => ['shom', 'maghrib'].includes(String(t.key || t.id || '').toLowerCase()))?.time ||
+    '17:10';
+  const imsak = subtractMinutesFromTime(fajr, 10);
+
+  const dayNamesUz = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
+  const entries: FastingDayEntry[] = [];
+  const base = new Date();
+  for (let offset = 0; offset < 14 && entries.length < 4; offset++) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+    const dow = d.getDay();
+    // Include today + upcoming Sunnah Monday (1) and Thursday (4) fasting days
+    if (offset === 0 || dow === 1 || dow === 4) {
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const label =
+        offset === 0
+          ? `Bugun (${dayNamesUz[dow]}) — ${schedule?.hijriDate || 'Asaka Rasmiy Taqvimi'}`
+          : `${dayNamesUz[dow]} (Sunnat nafl roʻzasi)`;
+      entries.push({
+        date: iso,
+        hijriDate: label,
+        imsakTime: imsak,
+        fajrTime: fajr,
+        iftarTime: maghrib,
+        suhoorDuaAr: 'نَوَيْتُ أَنْ أَصُومَ صَوْمَ النَّفْلِ خَالِصًا لِلَّهِ تَعَالَى',
+        suhoorDuaUz: 'Navaytu an asuma sovman nafli xolisan lillahi taʼala.',
+        iftarDuaAr: 'اللَّهُمَّ لَكَ صُمْتُ وَبِكَ آمَنْتُ وَعَلَيْكَ تَوَكَّلْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ',
+        iftarDuaUz: 'Allohumma laka sumtu va bika amantu va aʼlayka tavakkaltu va aʼla rizqika aftartu.',
+      });
+    }
+  }
+  return entries;
+}
 
 export const FastingView: React.FC = () => {
   const userId = 'asaka_user_current';
   const [journal, setJournal] = useState<UserFastingJournal>(() => getStoredFastingJournal(userId));
+  const fastingDays = useMemo(() => buildUpcomingFastingDays(), []);
 
   const handleToggleFast = (dateStr: string) => {
     const updated = toggleCompletedFast(userId, dateStr);
@@ -96,7 +111,7 @@ export const FastingView: React.FC = () => {
 
       {/* Fasting Days List */}
       <StaggerGrid className="space-y-5">
-        {SAMPLE_FASTING_DAYS.map((day) => {
+        {fastingDays.map((day) => {
           const isDone = journal.completedFasts.includes(day.date);
 
           return (

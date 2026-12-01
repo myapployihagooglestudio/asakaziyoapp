@@ -34,6 +34,7 @@ import {
   Images,
   Megaphone,
   CalendarDays,
+  LayoutGrid,
 } from 'lucide-react';
 
 import { triggerTactileHaptic } from '../../utils/motionSystem';
@@ -100,6 +101,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       title: 'Asosiy',
       items: [
         { id: 'home', labelKey: 'home', fallback: 'Bosh sahifa', icon: <Home className="w-[18px] h-[18px]" /> },
+        { id: 'all_sections', path: '/all', labelKey: 'all_sections', fallback: 'Barchasi', icon: <LayoutGrid className="w-[18px] h-[18px]" /> },
         { id: 'prayer', labelKey: 'prayer', fallback: 'Namoz vaqtlari', icon: <Clock className="w-[18px] h-[18px]" /> },
         { id: 'quran', labelKey: 'quran', fallback: 'Qurʼon Markazi', icon: <BookOpen className="w-[18px] h-[18px]" /> },
         { id: 'hadith', labelKey: 'hadith', fallback: 'Hadislar', icon: <ScrollText className="w-[18px] h-[18px]" /> },

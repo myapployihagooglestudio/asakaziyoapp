@@ -1,0 +1,2611 @@
+{
+  "asakaManualArchive": {
+    "versions": [
+      {
+        "versionId": "asaka-v26-1796019056715",
+        "versionNumber": 26,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-30T06:10:56.472Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v22 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v25-1796019055696",
+        "versionNumber": 25,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "nameAr": "التَّهَجُّد",
+            "id": "p-0",
+            "key": "tahajjud",
+            "time": "01:30",
+            "nameUz": "Tahajjud"
+          },
+          {
+            "time": "05:50",
+            "nameAr": "الصُّبْح",
+            "key": "subh",
+            "nameUz": "Subh (Saharlik)",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "id": "p-01"
+          },
+          {
+            "nameUz": "Bomdod",
+            "iqamahTime": "06:30",
+            "key": "bomdod",
+            "time": "04:59",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "nameUz": "Quyosh",
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "nameAr": "الشُّرُوق",
+            "id": "p-2",
+            "key": "quyosh"
+          },
+          {
+            "iqamahTime": "12:50",
+            "key": "peshin",
+            "nameUz": "Peshin",
+            "time": "12:45",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "id": "p-3",
+            "nameAr": "الظُّهْر"
+          },
+          {
+            "key": "asr",
+            "nameUz": "Asr",
+            "time": "15:10",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha",
+            "id": "p-4",
+            "iqamahTime": "15:15",
+            "nameAr": "العَصْر"
+          },
+          {
+            "nameUz": "Shom",
+            "time": "18:19",
+            "id": "p-5",
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameAr": "المَغْرِب",
+            "key": "shom",
+            "iqamahTime": "16:55"
+          },
+          {
+            "iqamahTime": "18:40",
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "nameUz": "Xufton",
+            "key": "xufton",
+            "time": "18:30",
+            "nameAr": "العِشَاء",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-30T06:10:55.390Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v22-1795594189975",
+        "versionNumber": 22,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T08:09:49.743Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v20 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v21-1795594189266",
+        "versionNumber": 21,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "04:59",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "18:19",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T08:09:48.982Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v20-1795594188654",
+        "versionNumber": 20,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T08:09:48.385Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v18 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v19-1795594104092",
+        "versionNumber": 19,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameAr": "التَّهَجُّد",
+            "id": "p-0",
+            "key": "tahajjud",
+            "nameUz": "Tahajjud"
+          },
+          {
+            "nameAr": "الصُّبْح",
+            "time": "05:50",
+            "id": "p-01",
+            "nameUz": "Subh (Saharlik)",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "key": "subh"
+          },
+          {
+            "nameUz": "Bomdod",
+            "time": "04:59",
+            "nameAr": "الفَجْر",
+            "iqamahTime": "06:30",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "id": "p-1",
+            "key": "bomdod"
+          },
+          {
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "nameAr": "الشُّرُوق",
+            "nameUz": "Quyosh",
+            "id": "p-2",
+            "key": "quyosh",
+            "time": "06:46"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "time": "12:45",
+            "iqamahTime": "12:50",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "id": "p-3",
+            "key": "peshin"
+          },
+          {
+            "iqamahTime": "15:15",
+            "nameUz": "Asr",
+            "id": "p-4",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha",
+            "key": "asr",
+            "time": "15:10",
+            "nameAr": "العَصْر"
+          },
+          {
+            "key": "shom",
+            "id": "p-5",
+            "time": "18:19",
+            "nameAr": "المَغْرِب",
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "iqamahTime": "16:55",
+            "nameUz": "Shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "key": "xufton",
+            "id": "p-6",
+            "iqamahTime": "18:40",
+            "nameAr": "العِشَاء",
+            "time": "18:30",
+            "nameUz": "Xufton"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T08:08:23.856Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v18-1795583767536",
+        "versionNumber": 18,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T05:16:07.319Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v16 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v17-1795583766846",
+        "versionNumber": 17,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "04:59",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "18:19",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T05:16:06.624Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v16-1795583766315",
+        "versionNumber": 16,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T05:16:06.073Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v14 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v15-1795583720258",
+        "versionNumber": 15,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "key": "tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "nameUz": "Tahajjud",
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "id": "p-0",
+            "time": "01:30"
+          },
+          {
+            "key": "subh",
+            "nameUz": "Subh (Saharlik)",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameAr": "الصُّبْح",
+            "time": "05:50",
+            "id": "p-01"
+          },
+          {
+            "key": "bomdod",
+            "iqamahTime": "06:30",
+            "nameAr": "الفَجْر",
+            "nameUz": "Bomdod",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "time": "04:59"
+          },
+          {
+            "key": "quyosh",
+            "time": "06:46",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)"
+          },
+          {
+            "time": "12:45",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "iqamahTime": "12:50",
+            "id": "p-3"
+          },
+          {
+            "id": "p-4",
+            "iqamahTime": "15:15",
+            "key": "asr",
+            "time": "15:10",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha",
+            "nameUz": "Asr",
+            "nameAr": "العَصْر"
+          },
+          {
+            "key": "shom",
+            "iqamahTime": "16:55",
+            "id": "p-5",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "time": "18:19"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "key": "xufton",
+            "nameAr": "العِشَاء",
+            "nameUz": "Xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6",
+            "time": "18:30"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T05:15:20.019Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v14-1795580360920",
+        "versionNumber": 14,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T04:19:20.708Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v12 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v13-1795580360270",
+        "versionNumber": 13,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "04:59",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "18:19",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T04:19:20.047Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v12-1795580359754",
+        "versionNumber": 12,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T04:19:19.518Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v9 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v11-1795580257087",
+        "versionNumber": 11,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "time": "01:30",
+            "id": "p-0",
+            "key": "tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "nameUz": "Tahajjud"
+          },
+          {
+            "nameUz": "Subh (Saharlik)",
+            "id": "p-01",
+            "nameAr": "الصُّبْح",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti"
+          },
+          {
+            "id": "p-1",
+            "time": "04:59",
+            "key": "bomdod",
+            "nameAr": "الفَجْر",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "iqamahTime": "06:30",
+            "nameUz": "Bomdod"
+          },
+          {
+            "nameAr": "الشُّرُوق",
+            "nameUz": "Quyosh",
+            "key": "quyosh",
+            "id": "p-2",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "time": "06:46"
+          },
+          {
+            "time": "12:45",
+            "id": "p-3",
+            "key": "peshin",
+            "nameAr": "الظُّهْر",
+            "iqamahTime": "12:50",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt"
+          },
+          {
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha",
+            "key": "asr",
+            "id": "p-4",
+            "nameAr": "العَصْر",
+            "iqamahTime": "15:15",
+            "nameUz": "Asr",
+            "time": "15:10"
+          },
+          {
+            "iqamahTime": "16:55",
+            "key": "shom",
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "id": "p-5",
+            "nameUz": "Shom",
+            "time": "18:19",
+            "nameAr": "المَغْرِب"
+          },
+          {
+            "key": "xufton",
+            "time": "18:30",
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "iqamahTime": "18:40",
+            "id": "p-6",
+            "nameAr": "العِشَاء",
+            "nameUz": "Xufton"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T04:17:36.809Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v10-1795580136052",
+        "versionNumber": 10,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "time": "01:30",
+            "id": "p-0",
+            "key": "tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "nameUz": "Tahajjud"
+          },
+          {
+            "nameUz": "Subh (Saharlik)",
+            "id": "p-01",
+            "nameAr": "الصُّبْح",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti"
+          },
+          {
+            "id": "p-1",
+            "time": "05:50",
+            "key": "bomdod",
+            "nameAr": "الفَجْر",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "iqamahTime": "06:30",
+            "nameUz": "Bomdod"
+          },
+          {
+            "nameAr": "الشُّرُوق",
+            "nameUz": "Quyosh",
+            "key": "quyosh",
+            "id": "p-2",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "time": "06:46"
+          },
+          {
+            "time": "12:45",
+            "id": "p-3",
+            "key": "peshin",
+            "nameAr": "الظُّهْر",
+            "iqamahTime": "12:50",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt"
+          },
+          {
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha",
+            "key": "asr",
+            "id": "p-4",
+            "nameAr": "العَصْر",
+            "iqamahTime": "15:15",
+            "nameUz": "Asr",
+            "time": "15:10"
+          },
+          {
+            "iqamahTime": "16:55",
+            "key": "shom",
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "id": "p-5",
+            "nameUz": "Shom",
+            "time": "16:55",
+            "nameAr": "المَغْرِب"
+          },
+          {
+            "key": "xufton",
+            "time": "18:30",
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "iqamahTime": "18:40",
+            "id": "p-6",
+            "nameAr": "العِشَاء",
+            "nameUz": "Xufton"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-25T04:15:35.772Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
+        "versionId": "asaka-v9-1795580018640",
+        "versionNumber": 9,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-24T11:57:12.694Z",
+        "note": "Boshlang‘ich tasdiqlangan Asaka jadvali"
+      }
+    ],
+    "futureDateSchedules": {}
+  },
+  "globalAutoConfig": {
+    "defaultUzMethod": "UZBEKISTAN_OMI",
+    "defaultGlobalMethod": "ISNA",
+    "defaultGlobalAsr": "STANDARD",
+    "defaultHighLatitudeRule": "ANGLE_BASED",
+    "defaultMidnightMode": "STANDARD",
+    "preferOfficialUzLiveSync": true,
+    "customGlobalCities": [],
+    "adminImportedUzTables": {},
+    "lastUzbekistanAudit": {
+      "generatedAt": "2026-11-30T06:11:00.826Z",
+      "auditedDate": "2026-11-30",
+      "sources": [
+        {
+          "id": "fatvo_uz",
+          "name": "Fatvo.uz (O‘MI Fatvo Markazi)",
+          "url": "https://fatvo.uz/",
+          "hasPublicJsonApi": false,
+          "scrapingAllowed": false,
+          "reachable": true,
+          "httpStatus": 200,
+          "latencyMs": 2574,
+          "notesUz": "Rasmiy HTML portal. Ochiq REST JSON API mavjud emas; ruxsatsiz scraping taqiqlangan. Admin rasmiy jadval importi orqali tasdiqlash tavsiya etiladi.",
+          "checkedAt": "2026-11-30T06:11:00.826Z"
+        },
+        {
+          "id": "muslim_uz",
+          "name": "Muslim.uz (O‘zbekiston Musulmonlari Idorasi)",
+          "url": "https://muslim.uz/",
+          "hasPublicJsonApi": false,
+          "scrapingAllowed": false,
+          "reachable": false,
+          "httpStatus": null,
+          "latencyMs": 5003,
+          "notesUz": "O‘MI rasmiy veb-portali. Ochiq JSON API taqdim etilmagan; ruxsatsiz scraping qo‘llanilmaydi. Rasmiy oylik taqvim Admin Import mexanizmi orqali kiritiladi.",
+          "checkedAt": "2026-11-30T06:11:00.826Z"
+        },
+        {
+          "id": "namoz_vaqti_uz",
+          "name": "Namoz-vaqti.uz (O‘MI hududiy taqvim JSON)",
+          "url": "https://namoz-vaqti.uz/?format=json",
+          "hasPublicJsonApi": true,
+          "scrapingAllowed": true,
+          "reachable": true,
+          "httpStatus": 200,
+          "latencyMs": 350,
+          "notesUz": "Ochiq ?format=json endpointi faol va 14 hudud markazlari bo‘yicha O‘MI taqvimi bilan daqiqalik taqqoslash uchun foydalanilmoqda.",
+          "checkedAt": "2026-11-30T06:11:00.826Z"
+        },
+        {
+          "id": "islomapi_uz",
+          "name": "Islomapi.uz (Uchinchi tomon API)",
+          "url": "https://islomapi.uz/",
+          "hasPublicJsonApi": true,
+          "scrapingAllowed": true,
+          "reachable": false,
+          "httpStatus": 502,
+          "latencyMs": 1268,
+          "notesUz": "Uchinchi tomon API hozirda barqaror emas (HTTP 502) — asosiy manba sifatida tayanilmaydi.",
+          "checkedAt": "2026-11-30T06:11:00.826Z"
+        }
+      ],
+      "regionResults": [
+        {
+          "regionId": "uz-karakalpakstan",
+          "regionName": "Qoraqalpog‘iston Respublikasi",
+          "cityId": "uz-karakalpakstan-nukus",
+          "cityName": "Nukus",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 39,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:44",
+              "referenceTime": "06:44",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "08:10",
+              "referenceTime": "08:10",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:53",
+              "referenceTime": "12:50",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:48",
+              "referenceTime": "15:48",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:33",
+              "referenceTime": "17:34",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:48",
+              "referenceTime": "18:56",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:44",
+            "sunrise": "08:10",
+            "dhuhr": "12:50",
+            "asr": "15:48",
+            "maghrib": "17:34",
+            "isha": "18:56"
+          }
+        },
+        {
+          "regionId": "uz-andijan",
+          "regionName": "Andijon viloyati",
+          "cityId": "uz-andijan-city",
+          "cityName": "Andijon",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": -12,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "05:50",
+              "referenceTime": "05:50",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:14",
+              "referenceTime": "07:14",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:02",
+              "referenceTime": "11:59",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:03",
+              "referenceTime": "15:03",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "16:47",
+              "referenceTime": "16:48",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "17:59",
+              "referenceTime": "18:08",
+              "diffMinutes": -9
+            }
+          ],
+          "maxAbsDiffMinutes": 9,
+          "meanAbsDiffMinutes": 2.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "05:50",
+            "sunrise": "07:14",
+            "dhuhr": "11:59",
+            "asr": "15:03",
+            "maghrib": "16:48",
+            "isha": "18:08"
+          }
+        },
+        {
+          "regionId": "uz-bukhara",
+          "regionName": "Buxoro viloyati",
+          "cityId": "uz-bukhara-city",
+          "cityName": "Buxoro",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 19,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:21",
+              "referenceTime": "06:21",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:43",
+              "referenceTime": "07:43",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:34",
+              "referenceTime": "12:31",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:38",
+              "referenceTime": "15:38",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:22",
+              "referenceTime": "17:23",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:33",
+              "referenceTime": "18:41",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:21",
+            "sunrise": "07:43",
+            "dhuhr": "12:31",
+            "asr": "15:38",
+            "maghrib": "17:23",
+            "isha": "18:41"
+          }
+        },
+        {
+          "regionId": "uz-fergana",
+          "regionName": "Farg‘ona viloyati",
+          "cityId": "uz-fergana-city",
+          "cityName": "Farg‘ona",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": -10,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "05:52",
+              "referenceTime": "05:52",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:15",
+              "referenceTime": "07:15",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:04",
+              "referenceTime": "12:01",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:07",
+              "referenceTime": "15:07",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "16:50",
+              "referenceTime": "16:51",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:02",
+              "referenceTime": "18:10",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "05:52",
+            "sunrise": "07:15",
+            "dhuhr": "12:01",
+            "asr": "15:07",
+            "maghrib": "16:51",
+            "isha": "18:10"
+          }
+        },
+        {
+          "regionId": "uz-jizzakh",
+          "regionName": "Jizzax viloyati",
+          "cityId": "uz-jizzakh-city",
+          "cityName": "Jizzax",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 6,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:07",
+              "referenceTime": "06:07",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:30",
+              "referenceTime": "07:30",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:20",
+              "referenceTime": "12:17",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:24",
+              "referenceTime": "15:23",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:07",
+              "referenceTime": "17:08",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:19",
+              "referenceTime": "18:27",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:07",
+            "sunrise": "07:30",
+            "dhuhr": "12:17",
+            "asr": "15:23",
+            "maghrib": "17:08",
+            "isha": "18:27"
+          }
+        },
+        {
+          "regionId": "uz-kashkadarya",
+          "regionName": "Qashqadaryo viloyati",
+          "cityId": "uz-kashkadarya-qarshi",
+          "cityName": "Qarshi",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 14,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:14",
+              "referenceTime": "06:14",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:35",
+              "referenceTime": "07:35",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:28",
+              "referenceTime": "12:25",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:36",
+              "referenceTime": "15:36",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:19",
+              "referenceTime": "17:20",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:29",
+              "referenceTime": "18:37",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:14",
+            "sunrise": "07:35",
+            "dhuhr": "12:25",
+            "asr": "15:36",
+            "maghrib": "17:20",
+            "isha": "18:37"
+          }
+        },
+        {
+          "regionId": "uz-navoi",
+          "regionName": "Navoiy viloyati",
+          "cityId": "uz-navoi-city",
+          "cityName": "Navoiy",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 15,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:17",
+              "referenceTime": "06:17",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:40",
+              "referenceTime": "07:40",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:30",
+              "referenceTime": "12:27",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:34",
+              "referenceTime": "15:33",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:17",
+              "referenceTime": "17:18",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:28",
+              "referenceTime": "18:37",
+              "diffMinutes": -9
+            }
+          ],
+          "maxAbsDiffMinutes": 9,
+          "meanAbsDiffMinutes": 2.3,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:17",
+            "sunrise": "07:40",
+            "dhuhr": "12:27",
+            "asr": "15:33",
+            "maghrib": "17:18",
+            "isha": "18:37"
+          }
+        },
+        {
+          "regionId": "uz-namangan",
+          "regionName": "Namangan viloyati",
+          "cityId": "uz-namangan-city",
+          "cityName": "Namangan",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": -10,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "05:53",
+              "referenceTime": "05:54",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:17",
+              "referenceTime": "07:18",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:05",
+              "referenceTime": "12:02",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:05",
+              "referenceTime": "15:05",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "16:49",
+              "referenceTime": "16:50",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:02",
+              "referenceTime": "18:10",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.3,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "05:54",
+            "sunrise": "07:18",
+            "dhuhr": "12:02",
+            "asr": "15:05",
+            "maghrib": "16:50",
+            "isha": "18:10"
+          }
+        },
+        {
+          "regionId": "uz-samarkand",
+          "regionName": "Samarqand viloyati",
+          "cityId": "uz-samarkand-city",
+          "cityName": "Samarqand",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 9,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:10",
+              "referenceTime": "06:10",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:32",
+              "referenceTime": "07:32",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:24",
+              "referenceTime": "12:21",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:29",
+              "referenceTime": "15:28",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:12",
+              "referenceTime": "17:13",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:23",
+              "referenceTime": "18:31",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:10",
+            "sunrise": "07:32",
+            "dhuhr": "12:21",
+            "asr": "15:28",
+            "maghrib": "17:13",
+            "isha": "18:31"
+          }
+        },
+        {
+          "regionId": "uz-surkhandarya",
+          "regionName": "Surxondaryo viloyati",
+          "cityId": "uz-surkhandarya-termez",
+          "cityName": "Termiz",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 8,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:06",
+              "referenceTime": "06:06",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:25",
+              "referenceTime": "07:25",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:22",
+              "referenceTime": "12:19",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:35",
+              "referenceTime": "15:34",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:17",
+              "referenceTime": "17:18",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:25",
+              "referenceTime": "18:33",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:06",
+            "sunrise": "07:25",
+            "dhuhr": "12:19",
+            "asr": "15:34",
+            "maghrib": "17:18",
+            "isha": "18:33"
+          }
+        },
+        {
+          "regionId": "uz-syrdarya",
+          "regionName": "Sirdaryo viloyati",
+          "cityId": "uz-syrdarya-guliston",
+          "cityName": "Guliston",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 2,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:04",
+              "referenceTime": "06:04",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:27",
+              "referenceTime": "07:28",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:16",
+              "referenceTime": "12:13",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:19",
+              "referenceTime": "15:18",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:02",
+              "referenceTime": "17:03",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:14",
+              "referenceTime": "18:22",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.3,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:04",
+            "sunrise": "07:28",
+            "dhuhr": "12:13",
+            "asr": "15:18",
+            "maghrib": "17:03",
+            "isha": "18:22"
+          }
+        },
+        {
+          "regionId": "uz-tashkent-region",
+          "regionName": "Toshkent viloyati",
+          "cityId": "uz-tashkent-region-nurafshon",
+          "cityName": "Nurafshon",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 0,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:03",
+              "referenceTime": "06:01",
+              "diffMinutes": 2
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:27",
+              "referenceTime": "07:25",
+              "diffMinutes": 2
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:14",
+              "referenceTime": "12:09",
+              "diffMinutes": 5
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:14",
+              "referenceTime": "15:11",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "16:58",
+              "referenceTime": "16:56",
+              "diffMinutes": 2
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:11",
+              "referenceTime": "18:16",
+              "diffMinutes": -5
+            }
+          ],
+          "maxAbsDiffMinutes": 5,
+          "meanAbsDiffMinutes": 3.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 5 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:01",
+            "sunrise": "07:25",
+            "dhuhr": "12:09",
+            "asr": "15:11",
+            "maghrib": "16:56",
+            "isha": "18:16"
+          }
+        },
+        {
+          "regionId": "uz-khorezm",
+          "regionName": "Xorazm viloyati",
+          "cityId": "uz-khorezm-urgench",
+          "cityName": "Urganch",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 34,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:38",
+              "referenceTime": "06:38",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "08:03",
+              "referenceTime": "08:03",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:49",
+              "referenceTime": "12:46",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:48",
+              "referenceTime": "15:47",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:32",
+              "referenceTime": "17:33",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:45",
+              "referenceTime": "18:53",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:38",
+            "sunrise": "08:03",
+            "dhuhr": "12:46",
+            "asr": "15:47",
+            "maghrib": "17:33",
+            "isha": "18:53"
+          }
+        },
+        {
+          "regionId": "uz-tashkent-city",
+          "regionName": "Toshkent shahri",
+          "cityId": "uz-tashkent-city-main",
+          "cityName": "Toshkent",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 0,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:04",
+              "referenceTime": "06:04",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:28",
+              "referenceTime": "07:28",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:15",
+              "referenceTime": "12:12",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:14",
+              "referenceTime": "15:14",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "16:58",
+              "referenceTime": "16:59",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:11",
+              "referenceTime": "18:19",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:04",
+            "sunrise": "07:28",
+            "dhuhr": "12:12",
+            "asr": "15:14",
+            "maghrib": "16:59",
+            "isha": "18:19"
+          }
+        }
+      ],
+      "verifiedRegionsCount": 14,
+      "totalRegionsCount": 14,
+      "seasonal30DaySummary": {
+        "sampleCity": "Toshkent shahri",
+        "daysChecked": 30,
+        "seasonsCovered": [
+          "Qish",
+          "Bahor",
+          "Yoz",
+          "Kuz"
+        ],
+        "maxObservedEngineDriftNotesUz": "30 kunlik ketma-ket kalendar va 4 fasl bo‘yicha astronomik tartib (Bomdod < Quyosh < Peshin < Asr < Shom < Xufton) 100% tekshirildi; jonli O‘MI taqvim mavjud bo‘lganda aniq farqlar jadvalda ko‘rsatiladi.",
+        "sampleDates": [
+          {
+            "date": "2026-01-15",
+            "season": "Qish (Yanvar)",
+            "fajr": "06:23",
+            "sunrise": "07:47",
+            "dhuhr": "12:35",
+            "asr": "15:37",
+            "maghrib": "17:21",
+            "isha": "18:34"
+          },
+          {
+            "date": "2026-03-21",
+            "season": "Bahor tengkunligi (Mart)",
+            "fajr": "05:06",
+            "sunrise": "06:25",
+            "dhuhr": "12:33",
+            "asr": "16:48",
+            "maghrib": "18:39",
+            "isha": "19:47"
+          },
+          {
+            "date": "2026-06-21",
+            "season": "Yozgi quyosh turishi (Iyun)",
+            "fajr": "03:04",
+            "sunrise": "04:50",
+            "dhuhr": "12:28",
+            "asr": "17:40",
+            "maghrib": "20:03",
+            "isha": "21:33"
+          },
+          {
+            "date": "2026-09-22",
+            "season": "Kuzgi tengkunlik (Sentabr)",
+            "fajr": "04:51",
+            "sunrise": "06:10",
+            "dhuhr": "12:19",
+            "asr": "16:33",
+            "maghrib": "18:24",
+            "isha": "19:31"
+          },
+          {
+            "date": "2026-11-25",
+            "season": "Kech kuz (Noyabr)",
+            "fajr": "05:59",
+            "sunrise": "07:23",
+            "dhuhr": "12:13",
+            "asr": "15:16",
+            "maghrib": "17:00",
+            "isha": "18:12"
+          }
+        ]
+      }
+    },
+    "updatedAt": "2026-11-30T06:10:56.232Z",
+    "updatedBy": "asakaziyo0@gmail.com"
+  },
+  "userLocationPrefs": {
+    "verify-cross-platform-user": {
+      "userId": "verify-cross-platform-user",
+      "cityId": "uz-samarkand-city",
+      "districtId": "samarkand-center",
+      "customLocation": null,
+      "syncAcrossDevices": true,
+      "platformSource": "android",
+      "updatedAt": "2026-11-30T06:11:11.341Z"
+    },
+    "web-836ebnka": {
+      "userId": "web-836ebnka",
+      "cityId": "uz-andijan-city",
+      "districtId": "andijan-center",
+      "customLocation": null,
+      "calculationMethod": "UZBEKISTAN_OMI",
+      "asrMethod": "HANAFI",
+      "syncAcrossDevices": true,
+      "platformSource": "web",
+      "updatedAt": "2026-11-25T04:40:54.572Z"
+    }
+  },
+  "auditLogs": [
+    {
+      "id": "aud-1796019069387-e4qkr",
+      "timestamp": "2026-11-30T06:11:09.387Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "UZBEKISTAN_AUTO",
+      "action": "VERIFICATION_AUDIT_RUN",
+      "details": "14 hudud tekshirildi: 14/14 tasdiqlangan (2026-11-30)"
+    },
+    {
+      "id": "aud-1796019056716-zdf2x",
+      "timestamp": "2026-11-30T06:10:56.716Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v22 (asaka-v22-1795594189975) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1796019056715-6c3m5",
+      "timestamp": "2026-11-30T06:10:56.715Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v26 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1796019056232-flvdz",
+      "timestamp": "2026-11-30T06:10:56.232Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1796019055863-xmv18",
+      "timestamp": "2026-11-30T06:10:55.863Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1796019055696-vtro3",
+      "timestamp": "2026-11-30T06:10:55.696Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v25 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795594201709-owesv",
+      "timestamp": "2026-11-25T08:10:01.709Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "UZBEKISTAN_AUTO",
+      "action": "VERIFICATION_AUDIT_RUN",
+      "details": "14 hudud tekshirildi: 14/14 tasdiqlangan (2026-11-25)"
+    },
+    {
+      "id": "aud-1795594189976-uycio",
+      "timestamp": "2026-11-25T08:09:49.976Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v20 (asaka-v20-1795594188654) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1795594189975-nldoi",
+      "timestamp": "2026-11-25T08:09:49.975Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v22 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795594189592-ih7zc",
+      "timestamp": "2026-11-25T08:09:49.592Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1795594189431-vomj2",
+      "timestamp": "2026-11-25T08:09:49.431Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1795594189266-jopzc",
+      "timestamp": "2026-11-25T08:09:49.266Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v21 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795594188655-kdt6x",
+      "timestamp": "2026-11-25T08:09:48.655Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v18 (asaka-v18-1795583767536) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1795594188654-xe7pv",
+      "timestamp": "2026-11-25T08:09:48.654Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v20 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795594104092-n9ohj",
+      "timestamp": "2026-11-25T08:08:24.092Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v19 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795583776903-sspic",
+      "timestamp": "2026-11-25T05:16:16.903Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "UZBEKISTAN_AUTO",
+      "action": "VERIFICATION_AUDIT_RUN",
+      "details": "14 hudud tekshirildi: 14/14 tasdiqlangan (2026-11-25)"
+    },
+    {
+      "id": "aud-1795583767537-0ssxh",
+      "timestamp": "2026-11-25T05:16:07.537Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v16 (asaka-v16-1795583766315) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1795583767536-01n8y",
+      "timestamp": "2026-11-25T05:16:07.536Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v18 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795583767173-xy53l",
+      "timestamp": "2026-11-25T05:16:07.173Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1795583767013-88wu4",
+      "timestamp": "2026-11-25T05:16:07.013Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1795583766846-go66d",
+      "timestamp": "2026-11-25T05:16:06.846Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v17 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795583766316-uegr7",
+      "timestamp": "2026-11-25T05:16:06.316Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v14 (asaka-v14-1795580360920) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1795583766315-rjey0",
+      "timestamp": "2026-11-25T05:16:06.315Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v16 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795583720258-omyxj",
+      "timestamp": "2026-11-25T05:15:20.258Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v15 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795580369115-bzqrg",
+      "timestamp": "2026-11-25T04:19:29.115Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "UZBEKISTAN_AUTO",
+      "action": "VERIFICATION_AUDIT_RUN",
+      "details": "14 hudud tekshirildi: 14/14 tasdiqlangan (2026-11-25)"
+    },
+    {
+      "id": "aud-1795580360921-nqx38",
+      "timestamp": "2026-11-25T04:19:20.921Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v12 (asaka-v12-1795580359754) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1795580360920-6kxl2",
+      "timestamp": "2026-11-25T04:19:20.920Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v14 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795580360565-ccmrs",
+      "timestamp": "2026-11-25T04:19:20.565Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1795580360421-ujukd",
+      "timestamp": "2026-11-25T04:19:20.421Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1795580360270-ov573",
+      "timestamp": "2026-11-25T04:19:20.270Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v13 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795580359754-3xv1l",
+      "timestamp": "2026-11-25T04:19:19.754Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v9 (asaka-v9-1795580018640) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1795580359754-j43j9",
+      "timestamp": "2026-11-25T04:19:19.754Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v12 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795580259966-svikb",
+      "timestamp": "2026-11-25T04:17:39.966Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "UZBEKISTAN_AUTO",
+      "action": "VERIFICATION_AUDIT_RUN",
+      "details": "14 hudud tekshirildi: 14/14 tasdiqlangan (2026-11-25)"
+    },
+    {
+      "id": "aud-1795580257244-nrq72",
+      "timestamp": "2026-11-25T04:17:37.244Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1795580257087-9tvfl",
+      "timestamp": "2026-11-25T04:17:37.087Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v11 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1795580145467-r08e8",
+      "timestamp": "2026-11-25T04:15:45.467Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "UZBEKISTAN_AUTO",
+      "action": "VERIFICATION_AUDIT_RUN",
+      "details": "14 hudud tekshirildi: 14/14 tasdiqlangan (2026-11-25)"
+    },
+    {
+      "id": "aud-1795580136052-6afow",
+      "timestamp": "2026-11-25T04:15:36.052Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v10 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    }
+  ],
+  "errorLogs": []
+}

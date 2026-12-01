@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'motion/react';
 import { NavigationTab } from '../../types';
-import { Home, BookOpen, Newspaper, Clock, User } from 'lucide-react';
+import { Home, BookOpen, Newspaper, Clock, User, LayoutGrid } from 'lucide-react';
 import { triggerTactileHaptic } from '../../utils/motionSystem';
 
 interface MobileNavProps {
@@ -23,16 +23,22 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   const prefersReduced = useReducedMotion();
 
   const items: { id: NavigationTab; labelKey: string; fallback: string; icon: React.ReactNode; badge?: number }[] = [
-    { id: 'home', labelKey: 'home', fallback: 'Bosh sahifa', icon: <Home className="w-[19px] h-[19px]" /> },
-    { id: 'quran', labelKey: 'quran', fallback: 'Qurʼon', icon: <BookOpen className="w-[19px] h-[19px]" /> },
-    { id: 'media_center', labelKey: 'media_center', fallback: 'Medialar', icon: <Newspaper className="w-[19px] h-[19px]" /> },
-    { id: 'prayer', labelKey: 'prayer', fallback: 'Namoz', icon: <Clock className="w-[19px] h-[19px]" /> },
+    { id: 'home', labelKey: 'home', fallback: 'Bosh sahifa', icon: <Home className="w-[18px] h-[18px]" /> },
+    { id: 'quran', labelKey: 'quran', fallback: 'Qurʼon', icon: <BookOpen className="w-[18px] h-[18px]" /> },
+    { id: 'media_center', labelKey: 'media_center', fallback: 'Medialar', icon: <Newspaper className="w-[18px] h-[18px]" /> },
+    { id: 'prayer', labelKey: 'prayer', fallback: 'Namoz', icon: <Clock className="w-[18px] h-[18px]" /> },
     {
       id: 'profile',
       labelKey: 'profile',
       fallback: 'Profil',
-      icon: <User className="w-[19px] h-[19px]" />,
+      icon: <User className="w-[18px] h-[18px]" />,
       badge: unreadNotificationsCount + unreadMessagesCount,
+    },
+    {
+      id: 'all_sections',
+      labelKey: 'all_sections',
+      fallback: 'Barchasi',
+      icon: <LayoutGrid className="w-[18px] h-[18px]" />,
     },
   ];
 
@@ -49,16 +55,31 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     if (id === 'profile') {
       return ['profile', 'favorites', 'settings', 'notifications', 'messages', 'achievements', 'admin'].includes(activeTab);
     }
+    if (id === 'all_sections') {
+      return [
+        'all_sections',
+        'hadith',
+        'dhikr',
+        'ai_assistant',
+        'search',
+        'library',
+        'scholars',
+        'ask_imam',
+        'quiz',
+        'premium',
+        'daily_archive',
+      ].includes(activeTab);
+    }
     return activeTab === id;
   };
 
   return (
-    <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3 pb-safe pt-2">
+    <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-2 sm:px-3 pb-safe pt-2">
       <nav
-        className="pointer-events-auto max-w-md mx-auto rounded-full az-liquid-glass-dock px-2 py-1.5"
+        className="pointer-events-auto max-w-lg mx-auto rounded-full az-liquid-glass-dock px-1.5 py-1.5 overflow-hidden"
         aria-label="Mobil asosiy navigatsiya"
       >
-        <div className="grid grid-cols-5 items-center gap-0.5">
+        <div className="grid grid-cols-6 items-center gap-0.5">
           {items.map((item) => {
             const isActive = isTabHighlighted(item.id);
             return (
@@ -71,7 +92,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   onSelectTab(item.id);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center min-h-[48px] px-1 rounded-full transition-colors cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center min-h-[48px] px-0.5 rounded-full transition-colors cursor-pointer min-w-0 ${
                   isActive
                     ? 'text-[#F7F4EC] dark:text-[#050C09] font-bold'
                     : 'text-[#526B62] dark:text-[#9AB0A7] hover:text-[#091813] dark:hover:text-white'
@@ -96,7 +117,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                     </span>
                   ) : null}
                 </span>
-                <span className="relative z-10 text-[10px] tracking-tight whitespace-nowrap truncate max-w-full leading-none">
+                <span className="relative z-10 text-[9.5px] sm:text-[10px] tracking-tight whitespace-nowrap truncate max-w-full leading-none px-0.5">
                   {t(item.labelKey, item.fallback)}
                 </span>
               </motion.button>

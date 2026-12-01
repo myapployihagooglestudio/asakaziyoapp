@@ -10,8 +10,6 @@ import { NavigationTab } from '../types';
 import { SURAHS_LIST, VERIFIED_AYAHS } from '../data/quranData';
 import { AUTHENTIC_HADITHS } from '../data/hadithData';
 import { AUTHENTIC_DHIKRS } from '../data/dhikrData';
-import { EDITORIAL_ARTICLES } from '../data/articlesData';
-import { COMMUNITY_NEWS, COMMUNITY_ANNOUNCEMENTS } from '../data/newsAndAnnouncementsData';
 import { getAllQuizQuestions } from '../data/quizQuestionsData';
 import { ADHAN_TRACKS } from '../data/adhanTracksData';
 import {
@@ -322,7 +320,7 @@ export function performGlobalSearch(query: string, category: SearchCategory = 'a
   if (category === 'all' || category === 'articles') {
     const storedArticles = getStoredArticles();
     const seenIds = new Set<string>();
-    const allArticles = [...storedArticles, ...EDITORIAL_ARTICLES].filter((a: any) => {
+    const allArticles = storedArticles.filter((a: any) => {
       if (!a || a.isArchived || seenIds.has(a.id)) return false;
       seenIds.add(a.id);
       return true;
@@ -356,7 +354,7 @@ export function performGlobalSearch(query: string, category: SearchCategory = 'a
   if (category === 'all' || category === 'news') {
     const storedNews = getStoredNews();
     const seenIds = new Set<string>();
-    const allNews = [...storedNews, ...COMMUNITY_NEWS].filter((n: any) => {
+    const allNews = storedNews.filter((n: any) => {
       if (!n || n.isArchived || seenIds.has(n.id)) return false;
       seenIds.add(n.id);
       return true;
@@ -388,7 +386,7 @@ export function performGlobalSearch(query: string, category: SearchCategory = 'a
   if (category === 'all' || category === 'announcements') {
     const storedAnnouncements = getStoredAnnouncements();
     const seenIds = new Set<string>();
-    const allAnnouncements = [...storedAnnouncements, ...COMMUNITY_ANNOUNCEMENTS].filter((an: any) => {
+    const allAnnouncements = storedAnnouncements.filter((an: any) => {
       if (!an || an.isArchived || seenIds.has(an.id)) return false;
       seenIds.add(an.id);
       return true;
@@ -522,7 +520,7 @@ export function performGlobalSearch(query: string, category: SearchCategory = 'a
           subtitle: `${m.type?.toUpperCase() || 'VIDEO'} · ${m.author || 'Asaka Ziyo'}`,
           snippet: m.caption || '',
           sourceOrAuthor: m.author || 'Asaka Jome Masjidi',
-          routeTab: 'messages',
+          routeTab: 'media_center',
           routeId: m.id,
           score: 70,
         });

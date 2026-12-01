@@ -23,6 +23,11 @@ const cms = new EditorialCmsService({
 
 test('1. Multi-page appRouter parses all canonical, nested, legacy, and Telegram start_param URLs + 404', () => {
   assert.equal(parseAppRoute('/').tab, 'home');
+  assert.equal(parseAppRoute('/all').tab, 'all_sections');
+  assert.equal(parseAppRoute('/barchasi').tab, 'all_sections');
+  assert.equal(resolveTelegramStartParamPath('barchasi'), '/all');
+  assert.equal(tabToCanonicalPath('all_sections'), '/all');
+  assert.equal(resolveRouteSeo('/all', 'https://asakaziyo.uz', cms).statusCode, 200);
   assert.equal(parseAppRoute('/quran').tab, 'quran');
   assert.equal(parseAppRoute('/quran/surah/36').surahId, 36);
   assert.equal(parseAppRoute('/quran/audio').quranMode, 'audio');
@@ -45,6 +50,66 @@ test('1. Multi-page appRouter parses all canonical, nested, legacy, and Telegram
   assert.equal(resolveTelegramStartParamPath('surah_67'), '/quran/surah/67');
   assert.equal(tabToCanonicalPath('media_center'), '/media');
   assert.equal(tabToCanonicalPath('articles'), '/media/articles');
+});
+
+test('1B. Fresh CMS store contains zero synthetic demo/seed content and bridges real Admin DB content cleanly', () => {
+  const initialOverview = cms.getPublicOverview();
+  assert.equal(initialOverview.latestArticles.length, 0, 'Fresh store must not auto-seed demo articles');
+  assert.equal(initialOverview.latestNews.length, 0, 'Fresh store must not auto-seed demo news');
+  assert.equal(initialOverview.latestAudio.length, 0, 'Fresh store must not auto-seed demo audio');
+  assert.equal(initialOverview.latestReels.length, 0, 'Fresh store must not auto-seed demo reels');
+  assert.equal(initialOverview.latestGalleries.length, 0, 'Fresh store must not auto-seed demo galleries');
+  assert.ok(initialOverview.categories.length >= 10, 'Editorial taxonomy categories should be present');
+
+  const syncStats = cms.syncFromMainDatabase({
+    articles: [
+      {
+        id: 'real-admin-art-1',
+        titleUz: 'Рамазон маърифати',
+        excerptUz: 'Рамазон ойининг фазилатлари ҳақида мақола.',
+        bodyParagraphsUz: ['Биринчи хатбоши.', 'Иккинчи хатбоши.'],
+        author: 'Бош Имом',
+        category: 'Maʼnaviyat',
+        publishedAt: '2026-03-10',
+        isPublished: true,
+      },
+      {
+        id: 'debug-art-99999',
+        titleUz: 'Debug Test Article',
+        isPublished: true,
+      },
+    ],
+    news: [
+      {
+        id: 'real-news-1',
+        titleUz: 'Асакада маърифий тадбир',
+        summaryUz: 'Расмий янгилик.',
+        publishedAt: '2026-03-11',
+        isPublished: true,
+      },
+    ],
+    mediaPosts: [
+      {
+        id: 'post-1',
+        type: 'photo',
+        title: 'Legacy Seed Photo',
+        mediaUrl: 'https://images.unsplash.com/photo-fake',
+        isPublished: true,
+      },
+      {
+        id: 'admin-photo-1',
+        type: 'photo',
+        title: 'Asaka Jome Masjidi Lavhasi',
+        mediaUrl: '/uploads/real-masjid.jpg',
+        isPublished: true,
+      },
+    ],
+  });
+  assert.ok(syncStats.syncedCount >= 3);
+  const afterSync = cms.getPublicOverview();
+  assert.equal(afterSync.latestArticles.length, 1, 'Only real admin article should sync (debug excluded)');
+  assert.equal(afterSync.latestNews.length, 1, 'Real admin news should sync');
+  assert.equal(afterSync.latestGalleries.length, 1, 'Only real admin photo should sync (post-1 seed excluded)');
 });
 
 test('2. Draft isolation -> Preview -> 6-state Workflow -> Publish (+Telegram) -> Archive -> Hidden (404)', async () => {
@@ -131,7 +196,7 @@ test('3. Verified News requires sourceName before publishing', async () => {
   assert.ok(cms.getNewsBySlug(verified.slug, false));
 });
 
-test('4. Media Library rejects unsafe MIME types & path traversal, accepts valid PNG upload', () => {
+test('4. Media Library rejects unsafe MIME types & path traversal, accepts valid PNG upload + autoPublish', () => {
   assert.throws(() => {
     cms.uploadMediaAsset({
       fileName: '../../../etc/passwd.html',
@@ -145,16 +210,23 @@ test('4. Media Library rejects unsafe MIME types & path traversal, accepts valid
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
     'base64'
   ).toString('base64');
-  const asset = cms.uploadMediaAsset({
+  const uploaded = cms.uploadMediaAsset({
     fileName: '../safe-cover.png',
     mimeType: 'image/png',
     base64Data: tinyPng,
-    altText: 'Test cover',
+    altText: 'Asaka Jome Masjidi Tashqi Koʻrinishi',
     uploadedBy: 'menageradmin',
+    autoPublish: true,
   });
+  const asset = uploaded.asset;
   assert.ok(asset.url.startsWith('/uploads/editorial/'));
   assert.ok(!asset.fileName.includes('..'));
   assert.ok(fs.existsSync(path.join(uploadsRoot, path.basename(asset.url))));
+  assert.ok(uploaded.publishedItem, 'autoPublish should create a public gallery item immediately');
+  assert.ok(
+    cms.getPublicOverview().latestGalleries.some((g) => g.id === uploaded.publishedItem?.id),
+    'Auto-published gallery item must appear immediately in public overview'
+  );
 });
 
 test('5. Engagement analytics & New Uzbek Alphabet (uz-Latn-new) accuracy', () => {

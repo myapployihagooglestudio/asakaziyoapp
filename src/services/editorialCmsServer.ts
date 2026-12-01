@@ -46,6 +46,10 @@ export interface EditorialCmsDeps {
     docId: string,
     data: Record<string, any>
   ) => Promise<{ success: boolean; error?: string }>;
+  serverDeleteFirestoreDoc?: (
+    collectionName: string,
+    docId: string
+  ) => Promise<{ success: boolean; error?: string }>;
   onPublishToTelegram?: (payload: {
     kind: 'article' | 'news' | 'announcement' | 'event';
     id: string;
@@ -66,9 +70,64 @@ const VALID_STATUSES = new Set<EditorialWorkflowStatus>([
   'archived',
 ]);
 
-export function slugifyEditorialText(input: string, fallbackPrefix = 'item'): string {
-  const cleaned = String(input || '')
+/**
+ * Exact IDs of legacy synthetic seed records that previously shipped in buildDefaultStore().
+ * Used strictly for deterministic one-time/startup cleanup without ever touching real admin content.
+ */
+const PROVEN_SEED_ARTICLE_IDS = new Set([
+  'ed-art-1',
+  'ed-art-2',
+  'ed-art-3',
+  'ed-art-4',
+  'ed-art-5',
+  'ed-art-6',
+]);
+const PROVEN_SEED_NEWS_IDS = new Set(['ed-news-1', 'ed-news-2', 'ed-news-3']);
+const PROVEN_SEED_AUDIO_IDS = new Set(['ed-aud-1', 'ed-aud-2', 'ed-aud-3', 'ed-aud-4', 'ed-aud-5']);
+const PROVEN_SEED_REEL_IDS = new Set(['ed-reel-1', 'ed-reel-2', 'ed-reel-3']);
+const PROVEN_SEED_GALLERY_IDS = new Set(['ed-gal-1', 'ed-gal-2']);
+const PROVEN_SEED_ANNOUNCEMENT_IDS = new Set(['ed-ann-1', 'ed-ann-2', 'ed-ann-3']);
+const PROVEN_SEED_EVENT_IDS = new Set(['ed-evt-1', 'ed-evt-2', 'ed-evt-3']);
+const PROVEN_SEED_ASSET_IDS = new Set(['asset-1', 'asset-2', 'asset-3', 'asset-4']);
+const PROVEN_SEED_AUTHOR_IDS = new Set(['author-abdulloh', 'author-muzaffarxon', 'author-faxriddin']);
+const PROVEN_SEED_LEGACY_MEDIA_IDS = new Set(['media-1', 'media-2', 'media-3', 'post-1', 'post-2', 'post-3']);
+
+const PROVEN_SEED_SEARCH_QUERIES = new Set([
+  'Qurʼon tadabbur',
+  'Asaka namoz vaqtlari',
+  'Fargʻona allomalari',
+  'Juma maʼruzasi',
+]);
+
+function isProvenTestId(id?: string): boolean {
+  const s = String(id || '').trim().toLowerCase();
+  if (!s) return false;
+  return (
+    s.startsWith('debug-') ||
+    s.startsWith('e2e-test-') ||
+    s.startsWith('diag-') ||
+    s.startsWith('audit-test-') ||
+    s.includes('_e2e_test_')
+  );
+}
+
+const CYRILLIC_TO_LATIN: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z',
+  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh',
+  ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'q', ғ: 'g', ҳ: 'h',
+};
+
+function transliterateToLatin(input: string): string {
+  return String(input || '')
     .toLowerCase()
+    .split('')
+    .map((ch) => (ch in CYRILLIC_TO_LATIN ? CYRILLIC_TO_LATIN[ch] : ch))
+    .join('');
+}
+
+export function slugifyEditorialText(input: string, fallbackPrefix = 'item'): string {
+  const cleaned = transliterateToLatin(input)
     .replace(/o['ʻʼ‘’`]/g, 'o')
     .replace(/g['ʻʼ‘’`]/g, 'g')
     .replace(/[ʻʼ‘’`'"]/g, '')
@@ -80,6 +139,22 @@ export function slugifyEditorialText(input: string, fallbackPrefix = 'item'): st
     .replace(/^-+|-+$/g, '')
     .slice(0, 88);
   return cleaned || `${fallbackPrefix}-${Date.now().toString(36)}`;
+}
+
+function mapLegacyCategoryToSlug(rawCategory?: string): string {
+  const norm = transliterateToLatin(String(rawCategory || '')).toLowerCase();
+  if (!norm) return 'islom-va-marifat';
+  if (norm.includes('quron') || norm.includes('tafsir') || norm.includes('tilovat')) return 'quron-va-tafsir';
+  if (norm.includes('hadis') || norm.includes('sunnat')) return 'hadis-va-sunnat';
+  if (norm.includes('ilm') || norm.includes('talim')) return 'ilm-va-talim';
+  if (norm.includes('oila') || norm.includes('jamiyat') || norm.includes('farzand')) return 'oila-va-jamiyat';
+  if (norm.includes('tarix') || norm.includes('meros')) return 'tarix-va-meros';
+  if (norm.includes('masjid') || norm.includes('juma')) return 'masjid-va-diniy-hayot';
+  if (norm.includes('asaka') || norm.includes('hudud')) return 'asaka-va-hududiy-xabarlar';
+  if (norm.includes('tarbiya') || norm.includes('manaviyat') || norm.includes('axloq') || norm.includes('odob')) {
+    return 'manaviyat-va-tarbiya';
+  }
+  return 'islom-va-marifat';
 }
 
 function buildDefaultCategories(): EditorialCategory[] {
@@ -118,999 +193,40 @@ function buildDefaultCategories(): EditorialCategory[] {
 function buildDefaultAuthors(): EditorialAuthor[] {
   return [
     {
-      id: 'author-abdulloh',
-      slug: 'abdulloh-orinboyev',
-      name: 'Abdulloh domla Oʻrinboyev',
-      role: 'Islomshunos, Bosh muharrir maslahatchisi',
-      bio: 'Qurʼon ilmlari, tafsir va maʼnaviy tarbiya yoʻnalishida 20 yillik tajribaga ega tadqiqotchi va ustoz.',
-      avatarUrl: '/images/asaka-ziyo-logo-seal.jpg',
-      verified: true,
-    },
-    {
-      id: 'author-muzaffarxon',
-      slug: 'muzaffarxon-qosimov',
-      name: 'Ustoz Muzaffarxon Qosimov',
-      role: 'Mudarris, tahliliy maqolalar muallifi',
-      bio: 'Hadisshunoslik, vaqt intizomi va zamonaviy oila odoblari boʻyicha ilmiy maqolalar hamda suhbatlar muallifi.',
-      avatarUrl: '/images/asaka-ziyo-logo-crest.png',
-      verified: true,
-    },
-    {
-      id: 'author-faxriddin',
-      slug: 'faxriddin-mamasaidov',
-      name: 'Faxriddin domla Mamasaidov',
-      role: 'Tarixchi-sharqshunos',
-      bio: 'Fargʻona vodiysi va Movarounnahr allomalari merosi, qoʻlyozma manbalar hamda madrasalar tarixi boʻyicha tadqiqotchi.',
-      avatarUrl: '/images/editorial_manuscript_study.jpg',
-      verified: true,
-    },
-    {
       id: 'author-tahririyat',
       slug: 'asaka-ziyo-tahririyati',
       name: 'ASAKA ZIYO Tahririyati',
-      role: 'Rasmiy axborot va maxsus loyihalar guruhi',
-      bio: 'Asaka shahri va Andijon viloyati diniy-maʼrifiy hayotini xolis, manbali va ishonchli yorituvchi tahririyat.',
+      role: 'Rasmiy tahririyat jamoasi',
+      bio: 'ASAKA ZIYO raqamli maʼrifiy portalining rasmiy tahririyati.',
       avatarUrl: '/images/asaka-ziyo-logo-seal.jpg',
       verified: true,
     },
   ];
 }
 
+/**
+ * Clean production store — ZERO demo, seed, mock, or placeholder content records.
+ * Only official taxonomy categories and the ASAKA ZIYO Tahririyati author profile are initialized.
+ */
 function buildDefaultStore(): EditorialCmsStore {
-  const now = '2026-11-30T06:00:00.000Z';
-  const categories = buildDefaultCategories();
-  const authors = buildDefaultAuthors();
-
-  const articles: EditorialArticle[] = [
-    {
-      id: 'ed-art-1',
-      slug: 'quron-qiroati-va-tadabbur-odoblari',
-      originalLocale: 'uz-Latn',
-      title: 'Qurʼon qiroati va tadabbur odoblari: Qalbni nurlantiruvchi amallar',
-      subtitle: 'Kalomullohni shunchaki til bilan emas, butun vujud, tafakkur va xushuʼ bilan oʻqishning ruhiy hamda ilmiy asoslari',
-      excerpt: 'Qurʼoni Karim — bashariyat uchun hidoyat, shifo va najot manbaidir. Uni tadabbur bilan oʻqish inson qalbida xotirjamlik va sobitqadamlik uygʻotadi.',
-      categorySlug: 'quron-va-tafsir',
-      sectionTag: 'article',
-      authorId: 'author-abdulloh',
-      coverImage: '/images/quran_illumination_art_1793634658336.jpg',
-      coverCaption: 'Klassik naqshli Qurʼoni Karim nusxasi — tilovat va tadabbur ramzi',
-      coverCredit: 'ASAKA ZIYO Media Arxivi',
-      readTimeMinutes: 7,
-      status: 'published',
-      isFeatured: true,
-      isEditorsPick: true,
-      isRecommended: true,
-      publishedAt: '2026-11-28T07:30:00.000Z',
-      updatedAt: '2026-11-29T09:15:00.000Z',
-      viewsCount: 4820,
-      likesCount: 394,
-      bookmarksCount: 218,
-      tags: ['Qurʼon', 'Tadabbur', 'Tajvid', 'Qalb tarbiyasi'],
-      blocks: [
-        {
-          id: 'b1',
-          type: 'paragraph',
-          text: 'Alloh taoloning Kalomi boʻlmish Qurʼoni Karim bandalarga nozil qilingan eng ulugʻ ilohiy dasturdir. Har bir moʻmin uchun ushbu muborak kitobni tilovat qilish va uning maʼnolariga chuqur nazar solish qalb xotirjamligining asosiy manbaidir.',
-        },
-        {
-          id: 'b2',
-          type: 'heading2',
-          text: 'Zohiriy va botiniy odoblar uygʻunligi',
-        },
-        {
-          id: 'b3',
-          type: 'paragraph',
-          text: 'Moʻtabar ulamolarimiz bayon qilganlaridek, Qurʼon tilovatining zohiriy va botiniy odoblari mavjud. Zohiriy odoblarga tahoratli boʻlish, pokiza joyda qiblaga yuzlanib oʻtirish va harflarni tajvid qoidalari bilan toʻgʻri talaffuz qilish kiradi. Botiniy odoblar esa qalbni chalgʻituvchi fikrlardan forigʻ qilish va oyat xitobini oʻziga qaratilgan deb his qilishdir.',
-        },
-        {
-          id: 'b4',
-          type: 'quote',
-          text: '«Qurʼonni tartil bilan, dona-dona va tushunib oʻqing. Zero, qalb oyatlar maʼnosidan quvvat va halovat topadi.»',
-          attribution: 'Imom Gʻazzoliy, «Ihyou ulumid-din» sharhlaridan',
-        },
-        {
-          id: 'b5',
-          type: 'heading3',
-          text: 'Kundalik barqaror tadabbur rejasi',
-        },
-        {
-          id: 'b6',
-          type: 'list',
-          ordered: false,
-          items: [
-            'Har kuni bomdod namozidan keyin kamida 10–15 daqiqa sokin tilovat va tarjima mutolaasi.',
-            'Oʻqilgan oyatlardan bitta amaliy xulosa chiqarib, kun davomida hayotga tatbiq etish.',
-            'Haftada bir marta moʻtabar tafsir kitoblaridan suraning nozil boʻlish sabablarini oʻrganish.',
-          ],
-        },
-        {
-          id: 'b7',
-          type: 'table',
-          headers: ['Bosqich', 'Tavsiya etilgan vaqt', 'Asosiy maqsad'],
-          rows: [
-            ['Tonggi tilovat', '15 daqiqa (Bomdoddan soʻng)', 'Tajvid va ravon qiroat'],
-            ['Maʼno tarjimasi', '10 daqiqa (Peshin/Asr)', 'Oyatlar mazmunini anglash'],
-            ['Kechki murojaʼa', '10 daqiqa (Xuftondan oldin)', 'Yodlangan suralarni mustahkamlash'],
-          ],
-        },
-        {
-          id: 'b8',
-          type: 'image',
-          imageUrl: '/images/editorial_manuscript_study.jpg',
-          caption: 'Kutubxonada klassik tafsir va qoʻlyozma manbalarni oʻrganish jarayoni',
-          credit: 'ASAKA ZIYO Fotomuxbiri',
-          altText: 'Illuminated Quran manuscript on walnut bookstand in Uzbek scholarly library',
-        },
-        {
-          id: 'b9',
-          type: 'paragraph',
-          text: 'Asaka ahli azaldan qiroat va ilmga oshno boʻlib kelgan. Xonadonlarda Qurʼon tilovati va uning maʼnolarini farzandlar bilan muhokama qilish oilaviy totuvlik va maʼnaviy immunitetni mustahkamlaydi.',
-        },
-      ],
-      sources: [
-        { label: 'Imom Gʻazzoliy — Ihyou ulumid-din (Tilovat odoblari bobi)', reference: '1-jild, 274-bet' },
-        { label: 'Shayx Muhammad Sodiq Muhammad Yusuf — Tafsiri Hilol', reference: 'Muzzammil surasi, 4-oyat sharhi' },
-      ],
-      seo: {
-        title: 'Qurʼon qiroati va tadabbur odoblari | ASAKA ZIYO Maqolalar',
-        description: 'Qurʼoni Karimni tajvid va tadabbur bilan oʻqishning zohiriy hamda botiniy odoblari, kundalik mutolaa rejasi va ulamolar tavsiyalari.',
-        ogImage: '/images/quran_illumination_art_1793634658336.jpg',
-        keywords: ['Qurʼon', 'tadabbur', 'tajvid', 'Asaka Ziyo', 'maqola'],
-      },
-      translations: {
-        'uz-Cyrl': {
-          title: 'Қуръон қироати ва тадаббур одоблари: Қалбни нурлантирувчи амаллар',
-          subtitle: 'Каломуллоҳни шунчаки тил билан эмас, бутун вужуд ва тафаккур билан ўқишнинг руҳий сирлари',
-          excerpt: 'Қуръони Карим — башарият учун ҳидоят, шифо ва нажот манбаидир. Уни тадаббур билан ўқиш қалб хотиржамлигини беради.',
-        },
-        ru: {
-          title: 'Этика чтения Корана и глубокого размышления: Озарение сердец',
-          subtitle: 'Духовные и научные основы осознанного чтения Священного Корана',
-          excerpt: 'Священный Коран — источник верного руководства, исцеления и душевного покоя для каждого верующего.',
-        },
-        en: {
-          title: 'Etiquette of Quran Recitation and Contemplation: Illuminating the Heart',
-          subtitle: 'Spiritual and scholarly foundations for reciting the Divine Word with presence and reflection',
-          excerpt: 'The Holy Quran is the supreme source of guidance and tranquility; contemplative reading transforms daily character.',
-        },
-      },
-      revisions: [
-        {
-          id: 'rev-1',
-          timestamp: '2026-11-28T07:30:00.000Z',
-          actor: 'menageradmin',
-          status: 'published',
-          summary: 'Birinchi tahririy nashr tasdiqlandi',
-          titleSnapshot: 'Qurʼon qiroati va tadabbur odoblari: Qalbni nurlantiruvchi amallar',
-          blocksCount: 9,
-        },
-      ],
-    },
-    {
-      id: 'ed-art-2',
-      slug: 'fargona-vodiysi-va-andijon-allomalari-ilmiy-merosi',
-      originalLocale: 'uz-Latn',
-      title: 'Fargʻona vodiysi va Andijon allomalari: Ilmiy meros, madrasalar va anʼana',
-      subtitle: 'Movarounnahr zaminida yetishib chiqqan buyuk faqihlar, muhaddislar va mufassirlarning jahon tamaddunidagi oʻrni',
-      excerpt: 'Andijon va Asaka zamini azaldan ilm-fan, fiqh va hadis maktablari gullab-yashnagan maʼrifat markazlaridan biri boʻlib kelgan.',
-      categorySlug: 'tarix-va-meros',
-      sectionTag: 'article',
-      authorId: 'author-faxriddin',
-      coverImage: '/images/editorial_mosque_courtyard.jpg',
-      coverCaption: 'Vodiy meʼmorchiligi va tarixiy masjid hovlisida tonggi quyosh nurlari',
-      coverCredit: 'ASAKA ZIYO Tarixiy Loyihasi',
-      readTimeMinutes: 9,
-      status: 'published',
-      isFeatured: true,
-      isEditorsPick: true,
-      isRecommended: true,
-      publishedAt: '2026-11-26T09:00:00.000Z',
-      updatedAt: '2026-11-26T11:20:00.000Z',
-      viewsCount: 3650,
-      likesCount: 287,
-      bookmarksCount: 164,
-      tags: ['Tarix', 'Fargʻona vodiysi', 'Andijon', 'Margʻinoniy', 'Meros'],
-      blocks: [
-        {
-          id: 'h1',
-          type: 'paragraph',
-          text: 'Movarounnahr mintaqasi, xususan Fargʻona vodiysi asrlar davomida butun islom olamiga mayoq boʻlgan olimlar beshigi boʻlib kelgan. Imom Burhoniddin Margʻinoniyning «Hidoya» asari bugun ham jahon miqyosida hanafiy fiqhining eng nufuzli manbasi sifatida oʻrganiladi.',
-        },
-        {
-          id: 'h2',
-          type: 'heading2',
-          text: 'Asaka va Andijon madrasalarining oʻquv anʼanalari',
-        },
-        {
-          id: 'h3',
-          type: 'paragraph',
-          text: 'Tarixiy vaqf hujjatlarida Asaka va atrofdagi qishloqlarda faoliyat yuritgan madrasalar, boy qoʻlyozma kutubxonalar va xattotlik maktablari haqida qimmatli maʼlumotlar saqlangan. Ushbu maskanlarda nafaqat fiqh va hadis, balki mantiq, arab tili balogʻati, tibbiyot va falakiyot ham chuqur oʻqitilgan.',
-        },
-        {
-          id: 'h4',
-          type: 'quote',
-          text: '«Ilm oʻrganing, chunki ilm qorongʻulikda mayoq, yolgʻizlikda sodiq doʻst va jamiyatda sharaf mezoni boʻladi.»',
-          attribution: 'Movarounnahr ustozlari hikmatlaridan',
-        },
-        {
-          id: 'h5',
-          type: 'paragraph',
-          text: 'Bugungi raqamli davrda ajdodlarimiz qoldirgan boy ilmiy merosni xolis manbalar asosida zamonaviy avlodga yetkazish har bir ziyoli va maʼrifatparvar insonning muhim vazifasidir.',
-        },
-      ],
-      sources: [
-        { label: 'Burhoniddin Margʻinoniy — Al-Hidoya ilmiy tadqiqotlari' },
-        { label: 'Fargʻona vodiysi qoʻlyozma fondlari katalogi' },
-      ],
-      translations: {
-        'uz-Cyrl': {
-          title: 'Фарғона водийси ва Андижон алломалари: Илмий мерос ва анъана',
-          subtitle: 'Мовароуннаҳр заминида етишиб чиққан буюк фақиҳлар ва муҳаддислар мероси',
-          excerpt: 'Андижон ва Асака замини азалдан илм-фан, фиқҳ ва ҳадис мактаблари гуллаб-яшнаган маърифат марказидир.',
-        },
-        ru: {
-          title: 'Ученые Ферганской долины и Андижана: Научное наследие и традиции',
-          subtitle: 'Вклад великих правоведов и мухаддисов Мавераннахра в мировую цивилизацию',
-          excerpt: 'Земля Андижана и Асаки издавна славилась школами фикха, хадисоведения и богатыми рукописными библиотеками.',
-        },
-        en: {
-          title: 'Scholars of the Fergana Valley and Andijan: Intellectual Heritage & Tradition',
-          subtitle: 'How jurists, traditionists, and educators of Transoxiana shaped classical Islamic scholarship',
-          excerpt: 'Andijan and Asaka have historically flourished as centers of jurisprudence, manuscript preservation, and education.',
-        },
-      },
-    },
-    {
-      id: 'ed-art-3',
-      slug: 'raqamli-asrda-vaqt-barakasi-va-diqqat-intizomi',
-      originalLocale: 'uz-Latn',
-      title: 'Raqamli asrda vaqt barakasi: Chalgʻituvchi oqimlar ichida xotirjam kun tartibi',
-      subtitle: 'Smartfon va ijtimoiy tarmoqlar davrida ibodat, ilm va oilaviy masʼuliyat oʻrtasidagi oltin muvozanat',
-      excerpt: 'Inson umri sanoqli nafaslardan iborat. Zamonaviy texnologiyalardan ongli foydalanish orqali kunning har bir soatini barakali qilish usullari.',
-      categorySlug: 'texnologiya-va-zamonaviy-hayot',
-      sectionTag: 'article',
-      authorId: 'author-muzaffarxon',
-      coverImage: '/images/islamic_scholarship_library_1793634659800.jpg',
-      coverCaption: 'Sokin mutolaa va ongli rejalashtirish — raqamli chalgʻishlarga qarshi eng samarali vosita',
-      coverCredit: 'ASAKA ZIYO Tahririyati',
-      readTimeMinutes: 6,
-      status: 'published',
-      isFeatured: false,
-      isEditorsPick: true,
-      isRecommended: true,
-      publishedAt: '2026-11-24T10:00:00.000Z',
-      updatedAt: '2026-11-25T08:00:00.000Z',
-      viewsCount: 2940,
-      likesCount: 245,
-      bookmarksCount: 152,
-      tags: ['Vaqt', 'Texnologiya', 'Intizom', 'Maʼnaviyat'],
-      blocks: [
-        {
-          id: 't1',
-          type: 'paragraph',
-          text: 'Alloh taolo Qurʼoni Karimda asrga, tongga va kechaga qasam ichib, insoniyat eʼtiborini vaqt neʼmatining beqiyos qadriga qaratadi. Bugungi axborot oqimi tezlashgan davrda eng katta sinovlardan biri — diqqatni jamlash va vaqtni behuda sarflamaslikdir.',
-        },
-        {
-          id: 't2',
-          type: 'heading2',
-          text: 'Besh vaqt namoz — kun tartibining ilohiy arxitekturasi',
-        },
-        {
-          id: 't3',
-          type: 'paragraph',
-          text: 'Besh vaqt namoz inson kunini tabiiy va barakali boʻlaklarga ajratadi. Bomdoddan quyosh chiqqunga qadar boʻlgan vaqt ilm va muhim ishlar uchun, peshin va asr oraligʻi kasb-kor va ijod uchun, shomdan keyingi soatlar esa oila davrasi va dam olish uchun eng qulay palladir.',
-        },
-        {
-          id: 't4',
-          type: 'list',
-          ordered: true,
-          items: [
-            'Tonggi birinchi 30 daqiqada telefonga emas, zikr va kunlik maqsadlarga yuzlaning.',
-            'Keraksiz bildirishnomalarni oʻchirib, faqat zarur xabar va namoz eslatmalarini qoldiring.',
-            'Haftada bir kun «raqamli sokinlik» soatini joriy qilib, kitob mutolaasi va oilaviy suhbatga ajrating.',
-          ],
-        },
-      ],
-      sources: [{ label: 'Hasan Basriy hikmatlari va Imom Ibn Qayyim asarlari' }],
-    },
-    {
-      id: 'ed-art-4',
-      slug: 'oila-mustahkamligi-va-farzand-tarbiyasida-mehr-mezoni',
-      originalLocale: 'uz-Latn',
-      title: 'Oila mustahkamligi va farzand tarbiyasida mehr hamda adolat mezoni',
-      subtitle: 'Nabaviy sunnat asosida xonadonda ishonch, shirinsoʻzlik va masʼuliyat muhitini barpo etish',
-      excerpt: 'Sogʻlom jamiyatning poydevori — mehr-muhabbat va oʻzaro hurmat ustiga qurilgan oiladir. Farzand tarbiyasida shaxsiy namuna qanday rol oʻynaydi?',
-      categorySlug: 'oila-va-jamiyat',
-      sectionTag: 'talk',
-      authorId: 'author-muzaffarxon',
-      coverImage: '/images/asaka_dawn_spiritual_1793634658872.jpg',
-      coverCaption: 'Xonadondagi xotirjamlik va oʻzaro hurmat — barqaror jamiyat poydevori',
-      coverCredit: 'ASAKA ZIYO Media',
-      readTimeMinutes: 8,
-      status: 'published',
-      isFeatured: false,
-      isEditorsPick: false,
-      isRecommended: true,
-      publishedAt: '2026-11-22T08:00:00.000Z',
-      updatedAt: '2026-11-22T08:00:00.000Z',
-      viewsCount: 2510,
-      likesCount: 210,
-      bookmarksCount: 119,
-      tags: ['Oila', 'Tarbiya', 'Sunnat', 'Jamiyat'],
-      blocks: [
-        {
-          id: 'o1',
-          type: 'paragraph',
-          text: 'Paygʻambarimiz sollallohu alayhi vasallam oila aʼzolariga nisbatan eng goʻzal muomala qiluvchi zot edilar. U zotning hayot yoʻllari har bir ota-ona va turmush oʻrtoq uchun amaliy maktabdir.',
-        },
-        {
-          id: 'o2',
-          type: 'heading2',
-          text: 'Tarbiya nasihatdan koʻra shaxsiy namunadan boshlanadi',
-        },
-        {
-          id: 'o3',
-          type: 'paragraph',
-          text: 'Bolalar ota-onaning aytgan gapidan koʻra uning kundalik xatti-harakatini, muomalasini va qiyin vaziyatlarda oʻzini qanday tutishini kuzatib ulgʻayadi. Xonadonda kitob oʻqish, rostgoʻylik va kattalarga ehtirom tabiiy odatga aylangan boʻlsa, farzand ham shu ruhda kamol topadi.',
-        },
-      ],
-      sources: [{ label: 'Sahihul Buxoriy, Adab kitobi' }],
-    },
-    {
-      id: 'ed-art-5',
-      slug: 'intervyu-asaka-qiroat-maktabi-va-yosh-qorilar-tayyorlash',
-      originalLocale: 'uz-Latn',
-      title: 'Maxsus intervyu: Asakada qiroat maktabi anʼanalari va yosh qorilarni yetishtirish tajribasi',
-      subtitle: 'Ustoz Abdulloh domla bilan tajvid taʼlimi, hifz metodikasi va zamonaviy raqamli vositalar haqida ochiq suhbat',
-      excerpt: 'Yosh avlodda Qurʼonga muhabbat uygʻotish, ustoz-shogird anʼanasini asrash va hifzda izchillikka erishish boʻyicha amaliy tavsiyalar.',
-      categorySlug: 'intervyular',
-      sectionTag: 'interview',
-      authorId: 'author-tahririyat',
-      coverImage: '/images/editorial_audio_studio.jpg',
-      coverCaption: 'ASAKA ZIYO studiyasida oʻtkazilgan maxsus tahririy suhbat',
-      coverCredit: 'ASAKA ZIYO Studio',
-      readTimeMinutes: 10,
-      status: 'published',
-      isFeatured: true,
-      isEditorsPick: false,
-      isRecommended: true,
-      publishedAt: '2026-11-27T14:00:00.000Z',
-      updatedAt: '2026-11-27T14:00:00.000Z',
-      viewsCount: 3180,
-      likesCount: 278,
-      bookmarksCount: 141,
-      tags: ['Intervyu', 'Hifz', 'Qiroat', 'Asaka'],
-      blocks: [
-        {
-          id: 'i1',
-          type: 'paragraph',
-          text: 'Bugun Asaka shahrida Qurʼon savodxonligi va tajvid ilmlariga qiziqayotgan yoshlar soni yildan-yilga ortib bormoqda. Tahririyatimiz ustoz Abdulloh domla Oʻrinboyev bilan qiroat maktabining bugungi vazifalari haqida suhbatlashdi.',
-        },
-        {
-          id: 'i2',
-          type: 'heading2',
-          text: '— Ustoz, Qurʼon yodlashni boshlayotgan yoshlar uchun eng birinchi shart nima?',
-        },
-        {
-          id: 'i3',
-          type: 'paragraph',
-          text: '— Eng birinchi shart — xolis niyat va harflarning maxrajini ustoz huzurida toʻgʻri yoʻlga qoʻyishdir. Koʻp yodlashdan koʻra, har kuni oz-ozdan, lekin uzluksiz va xatosiz takrorlash (murojaʼa) uzoq muddatli natija beradi.',
-        },
-        {
-          id: 'i4',
-          type: 'quote',
-          text: '«Hifzda gʻolib boʻladigan kishi eng tez yodlagan emas, balki har kuni sadoqat bilan murojaʼa qilgan kishidir.»',
-          attribution: 'Abdulloh domla Oʻrinboyev',
-        },
-      ],
-      sources: [{ label: 'ASAKA ZIYO maxsus suhbati, 2026-yil noyabr' }],
-    },
-    {
-      id: 'ed-art-6',
-      slug: 'hadis-va-sunnatni-tushunishda-manba-aniqligi',
-      originalLocale: 'uz-Latn',
-      title: 'Hadis va sunnatni oʻrganishda manba aniqligi va sanad ilmining ahamiyati',
-      subtitle: 'Ijtimoiy tarmoqlarda tarqalayotgan asossiz rivoyatlarni sahih hadislardan qanday ajratish mumkin?',
-      excerpt: 'Muhaddis allomalarimiz, jumladan Imom Buxoriy tomonidan ishlab chiqilgan ilmiy tekshiruv mezonlari bugungi axborot asrida yanada dolzarbdir.',
-      categorySlug: 'hadis-va-sunnat',
-      sectionTag: 'lecture',
-      authorId: 'author-abdulloh',
-      coverImage: '/images/editorial_manuscript_study.jpg',
-      coverCaption: 'Hadis toʻplamlari va manba tekshiruvi ilmiy mezonlari',
-      coverCredit: 'ASAKA ZIYO Ilmiy Boʻlimi',
-      readTimeMinutes: 7,
-      status: 'published',
-      isFeatured: false,
-      isEditorsPick: true,
-      isRecommended: false,
-      publishedAt: '2026-11-20T06:30:00.000Z',
-      updatedAt: '2026-11-20T06:30:00.000Z',
-      viewsCount: 2290,
-      likesCount: 196,
-      bookmarksCount: 134,
-      tags: ['Hadis', 'Imom Buxoriy', 'Manbashunoslik', 'Ilm'],
-      blocks: [
-        {
-          id: 'hd1',
-          type: 'paragraph',
-          text: 'Islom ilmiy tamaddunining eng buyuk yutuqlaridan biri — isnod (roviylar zanjiri) va matn tanqidi ilmidir. Imom Buxoriy va Imom Muslim kabi buyuk vatandoshlarimiz har bir hadisni toʻplashda qatʼiy ilmiy mezonlarga tayanganlar.',
-        },
-        {
-          id: 'hd2',
-          type: 'heading2',
-          text: 'Axborot tekshiruvi — zamonaviy musulmon masʼuliyati',
-        },
-        {
-          id: 'hd3',
-          type: 'paragraph',
-          text: 'Bugungi kunda biror hikmat yoki rivoyatni ulashishdan avval uning ishonchli manbasi, kitob nomi va hadis raqamini tekshirish ham ilmiy omonat, ham maʼnaviy masʼuliyat hisoblanadi.',
-        },
-      ],
-      sources: [{ label: 'Sahihul Buxoriy muqaddimasi' }, { label: 'Shayx Muhammad Sodiq Muhammad Yusuf — Mustalahul Hadis' }],
-    },
-  ];
-
-  const news: EditorialNewsItem[] = [
-    {
-      id: 'ed-news-1',
-      slug: 'asaka-markaziy-jome-masjidida-yangi-qiroat-zali-va-kutubxona-ochildi',
-      originalLocale: 'uz-Latn',
-      title: 'Asaka markaziy jome masjidida yangi zamonaviy qiroat zali va maʼrifat kutubxonasi ochildi',
-      summary: 'Asaka shahridagi markaziy jome masjidida yoshlar va mutolaa ixlosmandlari uchun 3000 dan ortiq ilmiy-maʼrifiy kitoblar fondiga ega kutubxona foydalanishga topshirildi.',
-      bodyParagraphs: [
-        'Asaka markaziy jome masjidi qoshida toʻliq taʼmirdan chiqarilgan zamonaviy kutubxona va qiroat zali rasman ish boshladi. Yangi maskanda tafsir, hadis, fiqh, tarix hamda oʻzbek adabiyotiga oid 3000 dan ziyod nashrlar jamlangan.',
-        'Kutubxonada alohida sokin mutolaa stollari, yoshlar uchun tajvid va arab yozuvi boʻyicha oʻquv burchagi hamda raqamli katalog tizimi yoʻlga qoʻyildi.',
-        'Masjid maʼmuriyatining maʼlum qilishicha, kutubxona har kuni soat 09:00 dan 18:00 gacha barcha shahar aholisi uchun bepul xizmat koʻrsatadi.',
-      ],
-      categorySlug: 'asaka-va-hududiy-xabarlar',
-      newsType: 'regional',
-      sourceName: 'Asaka Ziyo Rasmiy Axborot Xizmati',
-      sourceUrl: '/media/news',
-      isVerifiedFact: true,
-      authorId: 'author-tahririyat',
-      coverImage: '/images/editorial_mosque_courtyard.jpg',
-      coverCaption: 'Asaka markaziy jome masjidi hovlisi va yangi maʼrifat markazi binosi',
-      coverCredit: 'ASAKA ZIYO Axborot Xizmati',
-      tags: ['Asaka', 'Kutubxona', 'Masjid', 'Maʼrifat'],
-      status: 'published',
-      isImportant: true,
-      isBreaking: true,
-      publishedAt: '2026-11-30T05:10:00.000Z',
-      updatedAt: '2026-11-30T06:00:00.000Z',
-      viewsCount: 1890,
-      likesCount: 162,
-      translations: {
-        'uz-Cyrl': {
-          title: 'Асака марказий жоме масжидида янги замонавий қироат зали ва кутубхона очилди',
-          summary: 'Асака шаҳридаги марказий жоме масжидида 3000 дан ортиқ китоб фондига эга янги маърифат кутубхонаси иш бошлади.',
-        },
-        ru: {
-          title: 'В центральной соборной мечети Асаки открылся новый зал чтения и библиотека',
-          summary: 'Фонд новой библиотеки насчитывает свыше 3000 томов исламской и просветительской литературы.',
-        },
-        en: {
-          title: 'New Quran Recitation Hall and Community Library Opens at Asaka Central Mosque',
-          summary: 'The newly inaugurated library houses over 3,000 scholarly volumes and offers daily open reading access.',
-        },
-      },
-    },
-    {
-      id: 'ed-news-2',
-      slug: 'andijon-viloyati-qorilar-musobaqasi-tuman-bosqichlari-boshlandi',
-      originalLocale: 'uz-Latn',
-      title: 'Andijon viloyatida Qurʼon musobaqasining tuman va shahar saralash bosqichlari boshlandi',
-      summary: 'Hifz va tilovat yoʻnalishlari boʻyicha oʻtkazilayotgan anʼanaviy musobaqada Asaka tumani vakillari ham faol ishtirok etmoqda.',
-      bodyParagraphs: [
-        'Oʻzbekiston musulmonlari idorasi Andijon viloyati vakilligi rejasiga muvofiq tuman va shaharlarda anʼanaviy Qurʼon musobaqasining saralash bosqichlari start oldi.',
-        'Musobaqa ikki asosiy yoʻnalish — toʻliq hifz hamda chiroyli tilovat (tajvid) mezonlari asosida tajribali hakamlar hayʼati tomonidan baholanmoqda.',
-        'Gʻoliblar viloyat bosqichiga yoʻllanma oladi va maxsus esdalik sovgʻalari bilan taqdirlanadi.',
-      ],
-      categorySlug: 'masjid-va-diniy-hayot',
-      newsType: 'religious',
-      sourceName: 'OʻMI Andijon viloyati vakilligi',
-      isVerifiedFact: true,
-      authorId: 'author-tahririyat',
-      coverImage: '/images/asaka_islamic_architecture_1793634657962.jpg',
-      coverCaption: 'Andijon viloyati tuman bosqichi ishtirokchilari tayyorgarligi',
-      coverCredit: 'OʻMI Andijon Matbuot Xizmati',
-      tags: ['Andijon', 'Qorilar musobaqasi', 'Qurʼon'],
-      status: 'published',
-      isImportant: true,
-      isBreaking: false,
-      publishedAt: '2026-11-29T09:30:00.000Z',
-      updatedAt: '2026-11-29T10:15:00.000Z',
-      viewsCount: 1540,
-      likesCount: 134,
-    },
-    {
-      id: 'ed-news-3',
-      slug: 'asaka-shahri-qishki-namoz-vaqtlari-taqvimi-yangilandi',
-      originalLocale: 'uz-Latn',
-      title: 'Asaka shahri va tuman masjidlari uchun dekabr oyi namoz vaqtlari jadvali tasdiqlandi',
-      summary: '«MuhammadSolih Hoji» jome masjidi maʼmuriyati tomonidan yangi oy uchun aniq astronomik va shariat mezonlariga mos jadval eʼlon qilindi.',
-      bodyParagraphs: [
-        'Asaka shahri va tuman hududi uchun 2026-yil dekabr oyi namoz vaqtlari taqvimi rasmiy tasdiqdan oʻtdi va ASAKA ZIYO platformasiga joylashtirildi.',
-        'Foydalanuvchilar Web App, oʻrnatilgan PWA ilovasi, Telegram Mini App va Telegram Bot orqali kunlik azon eslatmalarini real vaqt rejimida olishlari mumkin.',
-      ],
-      categorySlug: 'asaka-va-hududiy-xabarlar',
-      newsType: 'official',
-      sourceName: '«MuhammadSolih Hoji» jome masjidi maʼmuriyati',
-      isVerifiedFact: true,
-      authorId: 'author-tahririyat',
-      coverImage: '/images/asaka_dawn_spiritual_1793634658872.jpg',
-      coverCaption: 'Asaka tonggi manzarasi va namoz vaqtlari taqvimi',
-      coverCredit: 'ASAKA ZIYO',
-      tags: ['Namoz vaqtlari', 'Asaka', 'Taqvim'],
-      status: 'published',
-      isImportant: false,
-      isBreaking: false,
-      publishedAt: '2026-11-28T13:45:00.000Z',
-      updatedAt: '2026-11-28T14:00:00.000Z',
-      viewsCount: 1320,
-      likesCount: 98,
-    },
-  ];
-
-  const audio: EditorialAudioItem[] = [
-    {
-      id: 'ed-aud-1',
-      slug: 'fotiha-va-tonggi-tilovat-mishary',
-      title: 'Fotiha surasi va tonggi xushuʼ tilovati',
-      description: 'Shayx Mishariy Roshid al-Afosiy ijrosidagi ravon tilovat — tonggi zikr va tadabbur uchun.',
-      category: 'quran_tilovat',
-      speakerName: 'Shayx Mishariy al-Afosiy',
-      speakerRole: 'Xalqaro Qurʼon qorisi',
-      coverImage: '/images/editorial_audio_studio.jpg',
-      audioUrl: 'https://server8.mp3quran.net/afs/001.mp3',
-      durationSec: 52,
-      tags: ['Tilovat', 'Fotiha', 'Qurʼon'],
-      status: 'published',
-      publishedAt: '2026-11-29T05:00:00.000Z',
-      updatedAt: '2026-11-29T05:00:00.000Z',
-      playsCount: 1840,
-      likesCount: 210,
-      linkedQuranReciterId: 'mishary',
-      linkedSurahNumber: 1,
-    },
-    {
-      id: 'ed-aud-2',
-      slug: 'ixlos-falaq-nos-kechki-qiroat',
-      title: 'Ixlos surasi — tiniq tajvidli qiroat',
-      description: 'Kundalik tonggi va kechki zikrlarda oʻqiladigan Ixlos surasining namunaviy tajvidli ijrosi.',
-      category: 'qiroat',
-      speakerName: 'Shayx Mishariy al-Afosiy',
-      speakerRole: 'Qori',
-      coverImage: '/images/quran_illumination_art_1793634658336.jpg',
-      audioUrl: 'https://server8.mp3quran.net/afs/112.mp3',
-      durationSec: 28,
-      tags: ['Qiroat', 'Ixlos', 'Tajvid'],
-      status: 'published',
-      publishedAt: '2026-11-28T06:00:00.000Z',
-      updatedAt: '2026-11-28T06:00:00.000Z',
-      playsCount: 1420,
-      likesCount: 165,
-      linkedQuranReciterId: 'mishary',
-      linkedSurahNumber: 112,
-    },
-    {
-      id: 'ed-aud-3',
-      slug: 'asaka-juma-maruzasi-qoshnichilik-odoblari',
-      title: 'Juma maʼruzasi: Qoʻshnichilik odoblari va mahallada mehr-oqibat',
-      description: 'Asaka markaziy jome masjidida oʻqilgan haftalik juma maʼruzasining toʻliq audio yozuvi va xulosalari.',
-      category: 'maruza',
-      speakerName: 'Abdulloh domla Oʻrinboyev',
-      speakerRole: 'Imom-xatib',
-      coverImage: '/images/editorial_mosque_courtyard.jpg',
-      audioUrl: '/api/audio/adhan/mishary-alafasy-standard',
-      durationSec: 215,
-      tags: ['Maʼruza', 'Juma', 'Odob'],
-      status: 'published',
-      publishedAt: '2026-11-27T11:30:00.000Z',
-      updatedAt: '2026-11-27T11:30:00.000Z',
-      playsCount: 1190,
-      likesCount: 142,
-    },
-    {
-      id: 'ed-aud-4',
-      slug: 'asaka-ziyo-podkast-raqamli-asrda-manaviy-muvozanat',
-      title: 'ASAKA ZIYO Podkast #12: Raqamli asrda maʼnaviy muvozanat va oila',
-      description: 'Zamonaviy texnologiyalar, farzand tarbiyasi va kitobxonlik madaniyati haqida studiya suhbati.',
-      category: 'podkast',
-      speakerName: 'Ustoz Muzaffarxon Qosimov',
-      speakerRole: 'Podkast boshlovchisi',
-      coverImage: '/images/editorial_audio_studio.jpg',
-      audioUrl: '/api/audio/adhan/mishary-alafasy-melodic',
-      durationSec: 240,
-      tags: ['Podkast', 'Suhbat', 'Oila'],
-      status: 'published',
-      publishedAt: '2026-11-25T16:00:00.000Z',
-      updatedAt: '2026-11-25T16:00:00.000Z',
-      playsCount: 980,
-      likesCount: 118,
-    },
-    {
-      id: 'ed-aud-5',
-      slug: 'qisqa-nasihat-tonggi-baraka-va-shukr',
-      title: 'Qisqa nasihat: Tonggi baraka, shukr va qalb xotirjamligi',
-      description: 'Ishga yoki oʻqishga ketayotganda tinglash uchun 3 daqiqalik maʼrifiy nasihat.',
-      category: 'nasihat',
-      speakerName: 'Faxriddin domla Mamasaidov',
-      speakerRole: 'Ustoz',
-      coverImage: '/images/asaka_dawn_spiritual_1793634658872.jpg',
-      audioUrl: '/api/audio/adhan/mishary-alafasy-fajr',
-      durationSec: 185,
-      tags: ['Nasihat', 'Shukr', 'Tong'],
-      status: 'published',
-      publishedAt: '2026-11-23T05:30:00.000Z',
-      updatedAt: '2026-11-23T05:30:00.000Z',
-      playsCount: 870,
-      likesCount: 94,
-    },
-  ];
-
-  const reels: EditorialReelItem[] = [
-    {
-      id: 'ed-reel-1',
-      slug: 'asaka-tonggi-azon-va-minora-manzarasi',
-      title: 'Fargʻona vodiysida tonggi sokinlik va bomdod nafasi',
-      caption: 'Bomdod vaqtining barakasi haqida 45 soniyalik maʼrifiy lavha. Ovozni yoqib tinglang.',
-      category: 'Maʼnaviyat',
-      authorName: 'ASAKA ZIYO Studio',
-      coverImage: '/images/editorial_reels_vertical.jpg',
-      videoUrl: '',
-      audioPreviewUrl: '/api/audio/adhan/mishary-alafasy-fajr',
-      durationSec: 45,
-      tags: ['Bomdod', 'Asaka', 'Reels'],
-      status: 'published',
-      publishedAt: '2026-11-29T04:45:00.000Z',
-      updatedAt: '2026-11-29T04:45:00.000Z',
-      playsCount: 3420,
-      likesCount: 412,
-      savesCount: 185,
-      captionsText: '«Ey Allohim, ummatimning tonggi vaqtlariga baraka bergin.» — Tongni zikr va reja bilan boshlang.',
-    },
-    {
-      id: 'ed-reel-2',
-      slug: 'quron-tadabburi-1-daqiqalik-hikmat',
-      title: '1 daqiqalik tadabbur: Asr surasidagi insoniyat mezoni',
-      caption: 'Vaqt, iymon, solih amal, haqqa va sabrga chaqirish — najotning toʻrt ustuni.',
-      category: 'Qurʼon va tafsir',
-      authorName: 'Abdulloh domla Oʻrinboyev',
-      coverImage: '/images/quran_illumination_art_1793634658336.jpg',
-      videoUrl: '',
-      audioPreviewUrl: 'https://server8.mp3quran.net/afs/103.mp3',
-      durationSec: 58,
-      tags: ['Asr surasi', 'Tadabbur', 'Qurʼon'],
-      status: 'published',
-      publishedAt: '2026-11-28T12:00:00.000Z',
-      updatedAt: '2026-11-28T12:00:00.000Z',
-      playsCount: 2890,
-      likesCount: 356,
-      savesCount: 204,
-      captionsText: 'Asr surasi atigi 3 oyatdan iborat boʻlsa-da, inson hayotining butun maʼnosini qamrab oladi.',
-    },
-    {
-      id: 'ed-reel-3',
-      slug: 'masjid-kutubxonasi-qisqa-ekskursiya',
-      title: 'Yangi qiroat zali va kutubxonadan 40 soniyalik fotolavha',
-      caption: 'Asaka markaziy jome masjidi kutubxonasidagi noyob kitoblar va sokin mutolaa muhiti.',
-      category: 'Masjid hayoti',
-      authorName: 'ASAKA ZIYO Media',
-      coverImage: '/images/editorial_manuscript_study.jpg',
-      videoUrl: '',
-      audioPreviewUrl: '/api/audio/adhan/mishary-alafasy-hijaz',
-      durationSec: 40,
-      tags: ['Kutubxona', 'Asaka', 'Ilm'],
-      status: 'published',
-      publishedAt: '2026-11-27T15:20:00.000Z',
-      updatedAt: '2026-11-27T15:20:00.000Z',
-      playsCount: 2150,
-      likesCount: 248,
-      savesCount: 112,
-      captionsText: 'Ilm maskanlarining obod boʻlishi — kelajak avlod maʼrifatining kafolatidir.',
-    },
-  ];
-
-  const galleries: EditorialGalleryItem[] = [
-    {
-      id: 'ed-gal-1',
-      slug: 'vodiy-masjidlari-va-islomiy-memoriy-meros',
-      title: 'Vodiy masjidlari va islomiy meʼmoriy meros: Quyosh chiqishidagi lavhalar',
-      subtitle: 'Asaka va Fargʻona vodiysidagi yogʻoch oʻymakorligi, gumbaz naqshlari va masjid hovlilaridan hujjatli foto-hikoya',
-      kind: 'photo_story',
-      categorySlug: 'tarix-va-meros',
-      authorId: 'author-faxriddin',
-      coverImage: '/images/editorial_mosque_courtyard.jpg',
-      tags: ['Meʼmorchilik', 'Foto-hikoya', 'Vodiy'],
-      status: 'published',
-      publishedAt: '2026-11-27T08:00:00.000Z',
-      updatedAt: '2026-11-27T08:00:00.000Z',
-      viewsCount: 1960,
-      likesCount: 184,
-      photos: [
-        {
-          id: 'p1',
-          imageUrl: '/images/editorial_mosque_courtyard.jpg',
-          caption: 'Tonggi quyosh nurida oʻymakor yogʻoch ustunli ayvon va koʻk-zumrad koshinli peshtoq.',
-          credit: 'ASAKA ZIYO Fotomuxbiri',
-          altText: 'Mosque courtyard with carved walnut columns and emerald glazed tilework',
-        },
-        {
-          id: 'p2',
-          imageUrl: '/images/asaka_islamic_architecture_1793634657962.jpg',
-          caption: 'Anʼanaviy gumbaz va geometrik girih naqshlar uygʻunligi.',
-          credit: 'ASAKA ZIYO Arxivi',
-          altText: 'Islamic architectural dome and geometric patterns',
-        },
-        {
-          id: 'p3',
-          imageUrl: '/images/editorial_reels_vertical.jpg',
-          caption: 'Minora va zumrad gumbaz uzra tonggi tuman va quyosh nuri.',
-          credit: 'ASAKA ZIYO Fotomuxbiri',
-          altText: 'Brick minaret and emerald dome at dawn',
-        },
-        {
-          id: 'p4',
-          imageUrl: '/images/asaka_dawn_spiritual_1793634658872.jpg',
-          caption: 'Bomdod namozidan keyingi osuda tong manzarasi.',
-          credit: 'ASAKA ZIYO Media',
-          altText: 'Peaceful dawn over mosque skyline',
-        },
-      ],
-    },
-    {
-      id: 'ed-gal-2',
-      slug: 'qolyozmalar-va-qiroat-sanati-galereyasi',
-      title: 'Qoʻlyozmalar, xattotlik va ilmiy kutubxona xazinalari',
-      subtitle: 'Movarounnahr kitobat sanʼati, zarhal bezaklar va zamonaviy ilmiy kutubxona hayotidan fotogalereya',
-      kind: 'gallery',
-      categorySlug: 'ilm-va-talim',
-      authorId: 'author-tahririyat',
-      coverImage: '/images/editorial_manuscript_study.jpg',
-      tags: ['Qoʻlyozma', 'Kutubxona', 'Galereya'],
-      status: 'published',
-      publishedAt: '2026-11-24T11:00:00.000Z',
-      updatedAt: '2026-11-24T11:00:00.000Z',
-      viewsCount: 1410,
-      likesCount: 129,
-      photos: [
-        {
-          id: 'g2-1',
-          imageUrl: '/images/editorial_manuscript_study.jpg',
-          caption: 'Yongʻoq yogʻochidan ishlangan lavh ustidagi zarhal bezakli qoʻlyozma nusxa.',
-          credit: 'ASAKA ZIYO Kutubxonasi',
-          altText: 'Illuminated manuscript on carved walnut bookstand',
-        },
-        {
-          id: 'g2-2',
-          imageUrl: '/images/quran_illumination_art_1793634658336.jpg',
-          caption: 'Klassik islomiy tazhib va xattotlik namunalari.',
-          credit: 'ASAKA ZIYO Ilmiy Arxivi',
-          altText: 'Quran illumination art detail',
-        },
-        {
-          id: 'g2-3',
-          imageUrl: '/images/islamic_scholarship_library_1793634659800.jpg',
-          caption: 'Tadqiqotchilar va talabalar uchun sokin mutolaa xonasi.',
-          credit: 'ASAKA ZIYO Media',
-          altText: 'Islamic scholarship library reading room',
-        },
-      ],
-    },
-  ];
-
-  const announcements: EditorialAnnouncementItem[] = [
-    {
-      id: 'ed-ann-1',
-      slug: 'juma-maruzasi-qoshnichilik-odoblari-va-mehr-oqibat',
-      title: 'Juma maʼruzasi: «Qoʻshnichilik odoblari va mahallada tinchlik-totuvlik»',
-      summary: 'Bu haftagi juma suhbati soat 12:15 da Asaka markaziy jome masjidida boʻlib oʻtadi.',
-      body: 'Hurmatli Asaka shahri va tumani aholisi! Joriy hafta juma maʼruzasida islomda qoʻshnining haq-huquqlari, oʻzaro mehr-oqibat va yoshlarga goʻzal oʻrnak boʻlish mavzulari yoritiladi. Jamoat namoziga erta kelib, saf tartibiga rioya qilishingizni soʻraymiz.',
-      category: 'mosque',
-      isUrgent: false,
-      isPinned: true,
-      location: 'Asaka Markaziy Jome Masjidi',
-      organizer: 'Masjid maʼmuriyati',
-      contactInfo: '+998 (74) 233-00-11',
-      coverImage: '/images/editorial_mosque_courtyard.jpg',
-      status: 'published',
-      publishedAt: '2026-11-29T08:00:00.000Z',
-      updatedAt: '2026-11-29T08:00:00.000Z',
-      viewsCount: 1120,
-    },
-    {
-      id: 'ed-ann-2',
-      slug: 'quron-savodxonligi-va-tajvid-kurslariga-qabul-2026',
-      title: 'Qurʼon savodxonligi va tajvid amaliy darslariga yangi guruhlar qabuli',
-      summary: 'Dushanba va payshanba kunlari soat 16:00 da tajribali ustozlar bilan bepul maʼrifiy mashgʻulotlar.',
-      body: 'Arab alifbosi, harflar maxraji va tajvid qoidalarini tizimli oʻrganish istagidagi tinglovchilar uchun yangi guruhlar shakllantirilmoqda. Roʻyxatdan oʻtish masjid kutubxonasida amalga oshiriladi.',
-      category: 'education',
-      isUrgent: false,
-      isPinned: false,
-      location: 'Masjid qoshidagi oʻquv zali',
-      organizer: 'ASAKA ZIYO Taʼlim Boʻlimi',
-      contactInfo: '+998 (74) 233-00-11',
-      coverImage: '/images/editorial_manuscript_study.jpg',
-      status: 'published',
-      publishedAt: '2026-11-26T09:00:00.000Z',
-      updatedAt: '2026-11-26T09:00:00.000Z',
-      viewsCount: 940,
-    },
-    {
-      id: 'ed-ann-3',
-      slug: 'qishki-xayriya-va-saxovat-aksiyasi-eloni',
-      title: 'Muhim eʼlon: Qish mavsumi oldidan ehtiyojmand oilalarni qoʻllab-quvvatlash aksiyasi',
-      summary: 'Mahallalardagi yolgʻiz keksalar va koʻp bolali oilalarga oziq-ovqat hamda issiq kiyim-kechak yetkazib berish tashabbusi.',
-      body: '«Vaqf» va mahalla faollari hamkorligida oʻtkazilayotgan saxovat haftaligida ishtirok etishni istagan hamyurtlarimiz masjid qoshidagi rasmiy muvofiqlashtirish markaziga murojaat qilishlari mumkin.',
-      category: 'urgent',
-      isUrgent: true,
-      isPinned: true,
-      location: 'Asaka tumani barcha mahallalari',
-      organizer: 'Jamoat saxovat kengashi',
-      status: 'published',
-      publishedAt: '2026-11-30T04:00:00.000Z',
-      updatedAt: '2026-11-30T04:00:00.000Z',
-      viewsCount: 1380,
-    },
-  ];
-
-  const events: EditorialEventItem[] = [
-    {
-      id: 'ed-evt-1',
-      slug: 'asaka-yoshlari-ilmiy-marifiy-anjumani-2026',
-      title: '«Ilm va maʼrifat — taraqqiyot poydevori» mavzusidagi ochiq davra suhbati',
-      summary: 'Yoshlar, ustozlar va ota-onalar ishtirokida kitobxonlik, vaqt boshqaruvi va maʼnaviy tarbiya boʻyicha anjuman.',
-      description: 'Tadbirda Andijon va Asakaning taniqli olimlari, tarixchilar va pedagoglar maʼruza qiladilar. Ishtirokchilar oʻz savollarini ochiq mikrofon orqali yoʻllashlari va kutubxona fondidan foydalanish boʻyicha yoʻriqnoma olishlari mumkin.',
-      category: 'conference',
-      eventDate: '2026-12-05',
-      eventTime: '14:00',
-      endTime: '16:30',
-      location: 'Asaka Markaziy Maʼrifat Zali',
-      address: 'Asaka shahri, Markaziy koʻcha, 12-uy',
-      speaker: 'Abdulloh domla Oʻrinboyev va Ustoz Muzaffarxon Qosimov',
-      coverImage: '/images/islamic_scholarship_library_1793634659800.jpg',
-      registrationEnabled: true,
-      capacity: 150,
-      registeredCount: 84,
-      registeredIds: [],
-      status: 'published',
-      publishedAt: '2026-11-28T10:00:00.000Z',
-      updatedAt: '2026-11-28T10:00:00.000Z',
-      viewsCount: 790,
-    },
-    {
-      id: 'ed-evt-2',
-      slug: 'haftalik-tajvid-va-qiroat-mahorat-darsi',
-      title: 'Haftalik tajvid va chiroyli qiroat mahorat darsi',
-      summary: 'Suralarni ravon va bexato tilovat qilish boʻyicha amaliy mashgʻulot.',
-      description: 'Har shanba kuni peshin namozidan soʻng oʻtkaziladigan ochiq amaliy darsda mad, idgʻom va maxraj qoidalari jonli misollar bilan tushuntiriladi.',
-      category: 'quran_class',
-      eventDate: '2026-12-12',
-      eventTime: '13:30',
-      endTime: '15:00',
-      location: '«MuhammadSolih Hoji» jome masjidi oʻquv zali',
-      address: 'Asaka shahri',
-      speaker: 'Qori ustozlar guruhi',
-      coverImage: '/images/quran_illumination_art_1793634658336.jpg',
-      registrationEnabled: true,
-      capacity: 60,
-      registeredCount: 41,
-      registeredIds: [],
-      status: 'published',
-      publishedAt: '2026-11-27T07:00:00.000Z',
-      updatedAt: '2026-11-27T07:00:00.000Z',
-      viewsCount: 620,
-    },
-    {
-      id: 'ed-evt-3',
-      slug: 'oktyabr-qorilar-tanlovi-hisobot-tadbiri',
-      title: 'Oʻtgan tadbir arxivi: Kuzgi kitobxonlik va qiroat haftaligi yakunlari',
-      summary: 'Asaka tumanida oʻtkazilgan maʼrifiy haftalik gʻoliblarini taqdirlash marosimi.',
-      description: 'Haftalik davomida 200 dan ortiq yoshlar ishtirok etib, eng faol kitobxonlar va qiroat ixlosmandlari munosib taqdirlandilar.',
-      category: 'community',
-      eventDate: '2026-10-25',
-      eventTime: '10:00',
-      endTime: '12:30',
-      location: 'Asaka Markaziy Jome Masjidi',
-      speaker: 'Tashkiliy qoʻmita',
-      coverImage: '/images/editorial_mosque_courtyard.jpg',
-      registrationEnabled: false,
-      capacity: 200,
-      registeredCount: 200,
-      registeredIds: [],
-      status: 'published',
-      publishedAt: '2026-10-20T08:00:00.000Z',
-      updatedAt: '2026-10-26T08:00:00.000Z',
-      viewsCount: 1180,
-    },
-  ];
-
-  const mediaLibrary: MediaLibraryAsset[] = [
-    {
-      id: 'asset-1',
-      fileName: 'editorial_mosque_courtyard.jpg',
-      url: '/images/editorial_mosque_courtyard.jpg',
-      storagePath: 'public/images/editorial_mosque_courtyard.jpg',
-      mimeType: 'image/jpeg',
-      fileType: 'image',
-      sizeBytes: 245000,
-      altText: 'Markaziy Osiyo masjid hovlisi va yogʻoch ustunli ayvon',
-      caption: 'Tonggi quyosh nuridagi masjid hovlisi',
-      credit: 'ASAKA ZIYO Media',
-      uploadedBy: 'menageradmin',
-      uploadedAt: now,
-    },
-    {
-      id: 'asset-2',
-      fileName: 'editorial_manuscript_study.jpg',
-      url: '/images/editorial_manuscript_study.jpg',
-      storagePath: 'public/images/editorial_manuscript_study.jpg',
-      mimeType: 'image/jpeg',
-      fileType: 'image',
-      sizeBytes: 218000,
-      altText: 'Lavh ustidagi klassik qoʻlyozma',
-      caption: 'Ilmiy kutubxonada qoʻlyozma mutolaasi',
-      credit: 'ASAKA ZIYO Arxivi',
-      uploadedBy: 'menageradmin',
-      uploadedAt: now,
-    },
-    {
-      id: 'asset-3',
-      fileName: 'editorial_audio_studio.jpg',
-      url: '/images/editorial_audio_studio.jpg',
-      storagePath: 'public/images/editorial_audio_studio.jpg',
-      mimeType: 'image/jpeg',
-      fileType: 'image',
-      sizeBytes: 196000,
-      altText: 'ASAKA ZIYO audio yozuv va podkast studiyasi',
-      caption: 'Audio maʼruzalar va podkast studiyasi',
-      credit: 'ASAKA ZIYO Studio',
-      uploadedBy: 'menageradmin',
-      uploadedAt: now,
-    },
-    {
-      id: 'asset-4',
-      fileName: 'editorial_reels_vertical.jpg',
-      url: '/images/editorial_reels_vertical.jpg',
-      storagePath: 'public/images/editorial_reels_vertical.jpg',
-      mimeType: 'image/jpeg',
-      fileType: 'image',
-      sizeBytes: 210000,
-      altText: 'Minora va zumrad gumbaz uzra tonggi manzara (9:16)',
-      caption: '9:16 Reels muqova surati',
-      credit: 'ASAKA ZIYO Media',
-      uploadedBy: 'menageradmin',
-      uploadedAt: now,
-    },
-  ];
-
+  const now = new Date().toISOString();
   return {
-    version: 1,
+    version: 2,
     updatedAt: now,
-    categories,
-    authors,
-    articles,
-    news,
-    audio,
-    reels,
-    galleries,
-    announcements,
-    events,
-    mediaLibrary,
+    categories: buildDefaultCategories(),
+    authors: buildDefaultAuthors(),
+    articles: [],
+    news: [],
+    audio: [],
+    reels: [],
+    galleries: [],
+    announcements: [],
+    events: [],
+    mediaLibrary: [],
     analytics: {
-      pageViews: 14820,
-      searchQueries: [
-        { query: 'Qurʼon tadabbur', count: 142, lastSearchedAt: now },
-        { query: 'Asaka namoz vaqtlari', count: 118, lastSearchedAt: now },
-        { query: 'Fargʻona allomalari', count: 84, lastSearchedAt: now },
-        { query: 'Juma maʼruzasi', count: 69, lastSearchedAt: now },
-      ],
-      trafficSources: {
-        web: 7420,
-        pwa: 3680,
-        telegram_miniapp: 2490,
-        telegram_bot: 1230,
-      },
+      pageViews: 0,
+      searchQueries: [],
+      trafficSources: {},
     },
   };
 }
@@ -1126,6 +242,7 @@ export class EditorialCmsService {
     this.storePath = deps.storePath || path.resolve(process.cwd(), 'data', 'editorial_cms_store.json');
     this.uploadsRoot = deps.uploadsRoot || path.resolve(process.cwd(), 'data', 'uploads', 'editorial');
     this.store = this.loadStore();
+    this.purgeKnownSeedAndTestData();
   }
 
   private loadStore(): EditorialCmsStore {
@@ -1134,15 +251,21 @@ export class EditorialCmsService {
         const raw = fs.readFileSync(this.storePath, 'utf8');
         const parsed = JSON.parse(raw) as EditorialCmsStore;
         if (parsed && Array.isArray(parsed.articles) && Array.isArray(parsed.categories)) {
+          if (!Array.isArray(parsed.authors) || parsed.authors.length === 0) {
+            parsed.authors = buildDefaultAuthors();
+          }
+          if (!parsed.analytics) {
+            parsed.analytics = { pageViews: 0, searchQueries: [], trafficSources: {} };
+          }
           return parsed;
         }
       }
     } catch {
-      // fall through to default seeded store
+      // fall through to clean empty store
     }
-    const seeded = buildDefaultStore();
-    this.persistStore(seeded);
-    return seeded;
+    const clean = buildDefaultStore();
+    this.persistStore(clean);
+    return clean;
   }
 
   private persistStore(nextStore?: EditorialCmsStore): void {
@@ -1161,7 +284,700 @@ export class EditorialCmsService {
 
   private mirrorToFirestore(collectionName: string, docId: string, docData: Record<string, any>): void {
     if (!this.deps.serverWriteFirestoreDoc) return;
-    void this.deps.serverWriteFirestoreDoc(collectionName, docId, docData).catch(() => {});
+    // Strip any unsafe raw base64 fields before mirroring to Firestore
+    const cleanDoc: Record<string, any> = { ...docData };
+    delete cleanDoc.base64Data;
+    delete cleanDoc.dataUrl;
+    delete cleanDoc.base64;
+    void this.deps.serverWriteFirestoreDoc(collectionName, docId, cleanDoc).catch((err) => {
+      console.warn(`[EditorialCMS] Firestore mirror warning (${collectionName}/${docId}):`, err?.message || err);
+    });
+  }
+
+  private deleteFromFirestore(collectionName: string, docId: string): void {
+    if (!this.deps.serverDeleteFirestoreDoc) return;
+    void this.deps.serverDeleteFirestoreDoc(collectionName, docId).catch((err) => {
+      console.warn(`[EditorialCMS] Firestore delete warning (${collectionName}/${docId}):`, err?.message || err);
+    });
+  }
+
+  /**
+   * Deterministically purges ONLY proven legacy hardcoded seed/demo/test items from the store.
+   * NEVER removes real administrator-created content.
+   */
+  public purgeKnownSeedAndTestData(): { removedCount: number; details: Record<string, number> } {
+    const details: Record<string, number> = {
+      articles: 0,
+      news: 0,
+      audio: 0,
+      reels: 0,
+      galleries: 0,
+      announcements: 0,
+      events: 0,
+      mediaLibrary: 0,
+      authors: 0,
+      analyticsReset: 0,
+    };
+
+    const filterList = <T extends { id: string }>(
+      list: T[],
+      seedSet: Set<string>,
+      bucket: keyof typeof details
+    ): T[] => {
+      const next = (Array.isArray(list) ? list : []).filter((item) => {
+        const drop = seedSet.has(item.id) || PROVEN_SEED_LEGACY_MEDIA_IDS.has(item.id) || isProvenTestId(item.id);
+        if (drop) details[bucket] += 1;
+        return !drop;
+      });
+      return next;
+    };
+
+    this.store.articles = filterList(this.store.articles, PROVEN_SEED_ARTICLE_IDS, 'articles');
+    this.store.news = filterList(this.store.news, PROVEN_SEED_NEWS_IDS, 'news');
+    this.store.audio = filterList(this.store.audio, PROVEN_SEED_AUDIO_IDS, 'audio');
+    this.store.reels = filterList(this.store.reels, PROVEN_SEED_REEL_IDS, 'reels');
+    this.store.galleries = filterList(this.store.galleries, PROVEN_SEED_GALLERY_IDS, 'galleries');
+    this.store.announcements = filterList(this.store.announcements, PROVEN_SEED_ANNOUNCEMENT_IDS, 'announcements');
+    this.store.events = filterList(this.store.events, PROVEN_SEED_EVENT_IDS, 'events');
+    this.store.mediaLibrary = filterList(this.store.mediaLibrary, PROVEN_SEED_ASSET_IDS, 'mediaLibrary');
+    this.store.authors = filterList(this.store.authors, PROVEN_SEED_AUTHOR_IDS, 'authors');
+
+    if (!this.store.authors.some((a) => a.id === 'author-tahririyat')) {
+      this.store.authors.unshift(buildDefaultAuthors()[0]);
+    }
+    if (!Array.isArray(this.store.categories) || this.store.categories.length === 0) {
+      this.store.categories = buildDefaultCategories();
+    }
+
+    // Reset synthetic seeded analytics (the hardcoded 14820 pageViews & 4 fake search queries)
+    if (
+      this.store.analytics &&
+      (this.store.analytics.pageViews === 14820 ||
+        (Array.isArray(this.store.analytics.searchQueries) &&
+          this.store.analytics.searchQueries.some((sq) => PROVEN_SEED_SEARCH_QUERIES.has(sq.query) && sq.count >= 60)))
+    ) {
+      this.store.analytics = {
+        pageViews: 0,
+        searchQueries: (this.store.analytics.searchQueries || []).filter(
+          (sq) => !PROVEN_SEED_SEARCH_QUERIES.has(sq.query)
+        ),
+        trafficSources: {},
+      };
+      details.analyticsReset = 1;
+    }
+
+    const removedCount = Object.values(details).reduce((sum, n) => sum + n, 0);
+    if (removedCount > 0 || this.store.version < 2) {
+      this.store.version = 2;
+      this.persistStore();
+    }
+    return { removedCount, details };
+  }
+
+  /**
+   * Hydrates all editorial_* Firestore collections into the local store on startup so that
+   * administrator uploads survive restarts and synchronize across instances/devices.
+   */
+  public async hydrateFromFirestore(
+    readCollection: (colName: string) => Promise<{ ok: boolean; docs: any[]; error?: string }>
+  ): Promise<{ hydratedCount: number }> {
+    let hydratedCount = 0;
+    const targets: Array<{
+      col: string;
+      key: keyof Pick<
+        EditorialCmsStore,
+        'articles' | 'news' | 'audio' | 'reels' | 'galleries' | 'announcements' | 'events' | 'mediaLibrary' | 'categories' | 'authors'
+      >;
+      seedSet: Set<string>;
+    }> = [
+      { col: 'editorial_articles', key: 'articles', seedSet: PROVEN_SEED_ARTICLE_IDS },
+      { col: 'editorial_news', key: 'news', seedSet: PROVEN_SEED_NEWS_IDS },
+      { col: 'editorial_audio', key: 'audio', seedSet: PROVEN_SEED_AUDIO_IDS },
+      { col: 'editorial_reels', key: 'reels', seedSet: PROVEN_SEED_REEL_IDS },
+      { col: 'editorial_galleries', key: 'galleries', seedSet: PROVEN_SEED_GALLERY_IDS },
+      { col: 'editorial_announcements', key: 'announcements', seedSet: PROVEN_SEED_ANNOUNCEMENT_IDS },
+      { col: 'editorial_events', key: 'events', seedSet: PROVEN_SEED_EVENT_IDS },
+      { col: 'editorial_media_library', key: 'mediaLibrary', seedSet: PROVEN_SEED_ASSET_IDS },
+      { col: 'editorial_categories', key: 'categories', seedSet: new Set() },
+      { col: 'editorial_authors', key: 'authors', seedSet: PROVEN_SEED_AUTHOR_IDS },
+    ];
+
+    for (const target of targets) {
+      try {
+        const res = await readCollection(target.col);
+        if (!res.ok || !Array.isArray(res.docs) || res.docs.length === 0) continue;
+        const currentList = (this.store[target.key] as any[]) || [];
+        const byId = new Map<string, any>();
+        for (const item of currentList) {
+          if (item?.id) byId.set(String(item.id), item);
+        }
+        for (const docItem of res.docs) {
+          const id = String(docItem?.id || '').trim();
+          if (!id || target.seedSet.has(id) || isProvenTestId(id)) continue;
+          const prev = byId.get(id);
+          const remoteTs = String(docItem?.updatedAt || docItem?.uploadedAt || docItem?.publishedAt || '');
+          const localTs = String(prev?.updatedAt || prev?.uploadedAt || prev?.publishedAt || '');
+          if (!prev || !localTs || (remoteTs && remoteTs >= localTs)) {
+            byId.set(id, { ...(prev || {}), ...docItem, id });
+            hydratedCount += 1;
+          }
+        }
+        (this.store as any)[target.key] = Array.from(byId.values());
+      } catch (err) {
+        console.warn(`[EditorialCMS] Hydrate warning for ${target.col}:`, err);
+      }
+    }
+
+    if (hydratedCount > 0) {
+      this.persistStore();
+    }
+    return { hydratedCount };
+  }
+
+  /**
+   * Unified Bridge: Synchronizes all real administrator-created content from the main database
+   * (`asaka_ziyo_db.json` / Firestore: `articles`, `news`, `announcements`, `mediaPosts`,
+   * `mosqueEvents`, `ownAudioLibrary`) into the Editorial Media Portal so that ANY upload from
+   * EITHER the Classic Admin Portal OR the Editorial CMS appears immediately in `/media/*`.
+   */
+  public syncFromMainDatabase(mainDb: Record<string, any>): { syncedCount: number } {
+    if (!mainDb || typeof mainDb !== 'object') return { syncedCount: 0 };
+    let syncedCount = 0;
+    let changed = false;
+    const nowIso = new Date().toISOString();
+
+    // Helper: ensure unique slug without colliding with other IDs
+    const uniqueSlugFor = (
+      list: Array<{ id: string; slug: string }>,
+      rawTitle: string,
+      id: string,
+      prefix: string
+    ) => {
+      const existing = list.find((x) => x.id === id);
+      if (existing?.slug) return existing.slug;
+      const base = slugifyEditorialText(rawTitle, prefix);
+      let candidate = base;
+      let n = 2;
+      while (list.some((x) => x.slug === candidate && x.id !== id)) {
+        candidate = `${base}-${n++}`;
+      }
+      return candidate;
+    };
+
+    const resolveIsoDate = (raw?: string): string => {
+      if (!raw) return nowIso;
+      const parsed = Date.parse(raw);
+      if (!Number.isNaN(parsed)) return new Date(parsed).toISOString();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw}T09:00:00.000Z`;
+      return nowIso;
+    };
+
+    // 1. Sync mainDb.articles -> store.articles
+    const mainArticleIds = new Set<string>();
+    if (Array.isArray(mainDb.articles)) {
+      for (const raw of mainDb.articles) {
+        const id = String(raw?.id || '').trim();
+        const title = String(raw?.title || raw?.titleUz || '').trim();
+        if (!id || !title || isProvenTestId(id) || PROVEN_SEED_ARTICLE_IDS.has(id)) continue;
+        mainArticleIds.add(id);
+
+        const isArchived = Boolean(raw.isArchived) || raw.status === 'archived';
+        const isDraft = raw.publishMode === 'draft' || raw.status === 'draft';
+        const status: EditorialWorkflowStatus = isArchived ? 'archived' : isDraft ? 'draft' : 'published';
+
+        const rawParagraphs = Array.isArray(raw.bodyParagraphs)
+          ? raw.bodyParagraphs
+          : Array.isArray(raw.bodyParagraphsUz)
+          ? raw.bodyParagraphsUz
+          : null;
+        const paragraphs: string[] = rawParagraphs
+          ? rawParagraphs.map((p: any) => String(p || '').trim()).filter(Boolean)
+          : String(raw.content || raw.excerpt || raw.excerptUz || '')
+              .split(/\n{2,}/)
+              .map((p) => p.trim())
+              .filter(Boolean);
+
+        const blocks = paragraphs.map((text, idx) => ({
+          id: `${id}-p-${idx + 1}`,
+          type: 'paragraph' as const,
+          text,
+        }));
+
+        const wordCount = paragraphs.join(' ').split(/\s+/).filter(Boolean).length;
+        const readTime = Number(raw.readTimeMinutes) || Math.max(2, Math.ceil(wordCount / 180));
+        const excerpt =
+          String(raw.excerpt || raw.excerptUz || '').trim() ||
+          (paragraphs[0] ? paragraphs[0].slice(0, 240) : title);
+        const publishedAt = resolveIsoDate(raw.publishedDate || raw.publishedAt || raw.createdAt || raw.updatedAt);
+        const updatedAt = resolveIsoDate(raw.updatedAt || raw.publishedDate || raw.publishedAt || raw.createdAt);
+
+        const existingIdx = this.store.articles.findIndex((a) => a.id === id);
+        const prev = existingIdx >= 0 ? this.store.articles[existingIdx] : null;
+        // Skip overwriting if Editorial CMS copy was edited more recently
+        if (prev && !(prev as any)._syncedFromMainDb && prev.updatedAt && prev.updatedAt > updatedAt) {
+          continue;
+        }
+
+        const candidateCover =
+          typeof raw.featuredImage === 'string' && raw.featuredImage.trim()
+            ? raw.featuredImage.trim()
+            : typeof raw.mediaUrl === 'string' && raw.mediaUrl.trim() && (!raw.mediaType || raw.mediaType === 'image')
+            ? raw.mediaUrl.trim()
+            : '';
+        const coverImage =
+          candidateCover && !candidateCover.includes('images.unsplash.com')
+            ? candidateCover
+            : prev?.coverImage || '/images/editorial_manuscript_study.jpg';
+
+        const mapped: EditorialArticle & { _syncedFromMainDb?: boolean } = {
+          id,
+          slug: uniqueSlugFor(this.store.articles, title, id, 'maqola'),
+          originalLocale: raw.originalLocale || prev?.originalLocale || 'uz-Cyrl',
+          title,
+          subtitle: String(raw.subtitle || prev?.subtitle || '').trim(),
+          excerpt,
+          categorySlug: mapLegacyCategoryToSlug(raw.category),
+          sectionTag: prev?.sectionTag || 'article',
+          authorId: prev?.authorId || 'author-tahririyat',
+          coverImage,
+          coverCaption: raw.coverCaption || prev?.coverCaption,
+          coverCredit: raw.author || prev?.coverCredit || 'ASAKA ZIYO Tahririyati',
+          blocks: blocks.length > 0 ? blocks : prev?.blocks || [{ id: `${id}-p-1`, type: 'paragraph', text: excerpt }],
+          sources: Array.isArray(prev?.sources) ? prev.sources : [],
+          tags: Array.isArray(raw.tags) && raw.tags.length > 0 ? raw.tags : [String(raw.category || 'Maʼrifat')],
+          readTimeMinutes: readTime,
+          status,
+          isFeatured: prev?.isFeatured ?? false,
+          isEditorsPick: prev?.isEditorsPick ?? false,
+          isRecommended: prev?.isRecommended ?? true,
+          publishedAt,
+          updatedAt,
+          viewsCount: Math.max(Number(raw.viewsCount) || 0, prev?.viewsCount || 0),
+          likesCount: Math.max(Number(raw.likesCount) || 0, prev?.likesCount || 0),
+          bookmarksCount: prev?.bookmarksCount || 0,
+          revisions: prev?.revisions || [],
+          _syncedFromMainDb: true,
+        };
+
+        if (existingIdx >= 0) {
+          if (
+            prev?.title !== mapped.title ||
+            prev?.status !== mapped.status ||
+            prev?.excerpt !== mapped.excerpt ||
+            prev?.coverImage !== mapped.coverImage
+          ) {
+            this.store.articles[existingIdx] = mapped;
+            changed = true;
+            syncedCount += 1;
+          }
+        } else {
+          this.store.articles.push(mapped);
+          changed = true;
+          syncedCount += 1;
+        }
+      }
+      // Archive previously synced articles that were deleted from mainDb
+      for (const art of this.store.articles as Array<EditorialArticle & { _syncedFromMainDb?: boolean }>) {
+        if (art._syncedFromMainDb && !mainArticleIds.has(art.id) && art.status !== 'archived') {
+          art.status = 'archived';
+          art.updatedAt = nowIso;
+          changed = true;
+        }
+      }
+    }
+
+    // 2. Sync mainDb.news -> store.news
+    const mainNewsIds = new Set<string>();
+    if (Array.isArray(mainDb.news)) {
+      for (const raw of mainDb.news) {
+        const id = String(raw?.id || '').trim();
+        const title = String(raw?.title || raw?.titleUz || '').trim();
+        if (!id || !title || isProvenTestId(id) || PROVEN_SEED_NEWS_IDS.has(id)) continue;
+        mainNewsIds.add(id);
+
+        const isArchived = Boolean(raw.isArchived) || raw.status === 'archived';
+        const status: EditorialWorkflowStatus = isArchived ? 'archived' : 'published';
+        const bodyText = String(raw.body || raw.content || raw.summary || raw.summaryUz || '').trim();
+        const bodyParagraphs = Array.isArray(raw.bodyParagraphs)
+          ? raw.bodyParagraphs
+          : bodyText
+              .split(/\n{2,}/)
+              .map((p: string) => p.trim())
+              .filter(Boolean);
+
+        const existingIdx = this.store.news.findIndex((n) => n.id === id);
+        const prev = existingIdx >= 0 ? this.store.news[existingIdx] : null;
+        const coverImage =
+          typeof raw.imageUrl === 'string' && raw.imageUrl.trim()
+            ? raw.imageUrl.trim()
+            : typeof raw.coverImage === 'string' && raw.coverImage.trim()
+            ? raw.coverImage.trim()
+            : typeof raw.mediaUrl === 'string' && raw.mediaUrl.trim() && (!raw.mediaType || raw.mediaType === 'image')
+            ? raw.mediaUrl.trim()
+            : prev?.coverImage || '/images/editorial_mosque_courtyard.jpg';
+
+        const mapped: EditorialNewsItem & { _syncedFromMainDb?: boolean } = {
+          id,
+          slug: uniqueSlugFor(this.store.news, title, id, 'yangilik'),
+          originalLocale: raw.originalLocale || prev?.originalLocale || 'uz-Cyrl',
+          title,
+          summary: String(raw.summary || raw.summaryUz || bodyParagraphs[0] || title).trim().slice(0, 320),
+          bodyParagraphs: bodyParagraphs.length > 0 ? bodyParagraphs : [title],
+          categorySlug: mapLegacyCategoryToSlug(raw.category || 'asaka'),
+          newsType: raw.isUrgent ? 'breaking' : 'regional',
+          sourceName: String(raw.source || raw.sourceName || 'ASAKA ZIYO Rasmiy tahririyati'),
+          sourceUrl: raw.sourceUrl || prev?.sourceUrl,
+          isVerifiedFact: true,
+          authorId: 'author-tahririyat',
+          coverImage,
+          tags: Array.isArray(raw.tags) ? raw.tags : [String(raw.category || 'Yangilik')],
+          status,
+          isImportant: Boolean(raw.isImportant ?? true),
+          isBreaking: Boolean(raw.isUrgent ?? false),
+          publishedAt: resolveIsoDate(raw.date || raw.publishedDate || raw.publishedAt || raw.createdAt),
+          updatedAt: resolveIsoDate(raw.updatedAt || raw.date || raw.publishedAt || raw.createdAt),
+          viewsCount: Math.max(Number(raw.viewsCount) || 0, prev?.viewsCount || 0),
+          likesCount: Math.max(Number(raw.likesCount) || 0, prev?.likesCount || 0),
+          _syncedFromMainDb: true,
+        };
+
+        if (existingIdx >= 0) {
+          if (
+            prev?.title !== mapped.title ||
+            prev?.status !== mapped.status ||
+            prev?.coverImage !== mapped.coverImage ||
+            prev?.summary !== mapped.summary
+          ) {
+            this.store.news[existingIdx] = mapped;
+            changed = true;
+            syncedCount += 1;
+          }
+        } else {
+          this.store.news.unshift(mapped);
+          changed = true;
+          syncedCount += 1;
+        }
+      }
+      for (const n of this.store.news as Array<EditorialNewsItem & { _syncedFromMainDb?: boolean }>) {
+        if (n._syncedFromMainDb && !mainNewsIds.has(n.id) && n.status !== 'archived') {
+          n.status = 'archived';
+          n.updatedAt = nowIso;
+          changed = true;
+        }
+      }
+    }
+
+    // 3. Sync mainDb.announcements -> store.announcements
+    const mainAnnIds = new Set<string>();
+    if (Array.isArray(mainDb.announcements)) {
+      for (const raw of mainDb.announcements) {
+        const id = String(raw?.id || '').trim();
+        const title = String(raw?.title || raw?.titleUz || '').trim();
+        if (!id || !title || isProvenTestId(id) || PROVEN_SEED_ANNOUNCEMENT_IDS.has(id)) continue;
+        mainAnnIds.add(id);
+
+        const isArchived = Boolean(raw.isArchived) || raw.status === 'archived';
+        const status: EditorialWorkflowStatus = isArchived ? 'archived' : 'published';
+        const body = String(raw.description || raw.body || raw.content || raw.summary || title).trim();
+        const existingIdx = this.store.announcements.findIndex((a) => a.id === id);
+        const prev = existingIdx >= 0 ? this.store.announcements[existingIdx] : null;
+        const coverImage =
+          typeof raw.imageUrl === 'string' && raw.imageUrl.trim()
+            ? raw.imageUrl.trim()
+            : typeof raw.coverImage === 'string' && raw.coverImage.trim()
+            ? raw.coverImage.trim()
+            : typeof raw.mediaUrl === 'string' && raw.mediaUrl.trim() && (!raw.mediaType || raw.mediaType === 'image')
+            ? raw.mediaUrl.trim()
+            : prev?.coverImage;
+
+        const mapped: EditorialAnnouncementItem & { _syncedFromMainDb?: boolean } = {
+          id,
+          slug: uniqueSlugFor(this.store.announcements, title, id, 'elon'),
+          title,
+          summary: String(raw.summary || body).slice(0, 260),
+          body,
+          category: (['juma', 'mosque', 'community', 'portal', 'general'].includes(raw.category)
+            ? raw.category
+            : 'general') as EditorialAnnouncementItem['category'],
+          isUrgent: Boolean(raw.isUrgent),
+          isPinned: Boolean(raw.isPinned ?? raw.isUrgent),
+          location: raw.location || prev?.location,
+          organizer: raw.organizer || 'ASAKA ZIYO Maʼmuriyati',
+          contactInfo: raw.contactInfo || prev?.contactInfo,
+          coverImage,
+          status,
+          publishedAt: resolveIsoDate(raw.date || raw.publishedDate || raw.createdAt),
+          updatedAt: resolveIsoDate(raw.updatedAt || raw.date || raw.createdAt),
+          viewsCount: Math.max(Number(raw.viewsCount) || 0, prev?.viewsCount || 0),
+          _syncedFromMainDb: true,
+        };
+
+        if (existingIdx >= 0) {
+          if (
+            prev?.title !== mapped.title ||
+            prev?.status !== mapped.status ||
+            prev?.body !== mapped.body ||
+            prev?.coverImage !== mapped.coverImage
+          ) {
+            this.store.announcements[existingIdx] = mapped;
+            changed = true;
+            syncedCount += 1;
+          }
+        } else {
+          this.store.announcements.unshift(mapped);
+          changed = true;
+          syncedCount += 1;
+        }
+      }
+      for (const a of this.store.announcements as Array<EditorialAnnouncementItem & { _syncedFromMainDb?: boolean }>) {
+        if (a._syncedFromMainDb && !mainAnnIds.has(a.id) && a.status !== 'archived') {
+          a.status = 'archived';
+          a.updatedAt = nowIso;
+          changed = true;
+        }
+      }
+    }
+
+    // 4. Sync mainDb.mediaPosts -> store.reels / store.audio / store.galleries
+    // This directly fixes the split-brain bug where Classic Admin Media uploads never showed in /media!
+    const activeMediaReelIds = new Set<string>();
+    const activeMediaAudioIds = new Set<string>();
+    const activeMediaGalleryIds = new Set<string>();
+
+    if (Array.isArray(mainDb.mediaPosts)) {
+      for (const raw of mainDb.mediaPosts) {
+        const id = String(raw?.id || '').trim();
+        const title = String(raw?.title || '').trim();
+        if (
+          !id ||
+          !title ||
+          isProvenTestId(id) ||
+          PROVEN_SEED_LEGACY_MEDIA_IDS.has(id) ||
+          PROVEN_SEED_REEL_IDS.has(id) ||
+          PROVEN_SEED_AUDIO_IDS.has(id) ||
+          PROVEN_SEED_GALLERY_IDS.has(id)
+        ) {
+          continue;
+        }
+
+        const isArchived = Boolean(raw.isArchived) || raw.status === 'archived' || raw.isPublished === false;
+        const status: EditorialWorkflowStatus = isArchived ? 'archived' : 'published';
+        const mediaType = String(raw.type || 'photo').toLowerCase();
+        const mediaUrl = String(raw.mediaUrl || raw.url || '').trim();
+        const thumbUrl = String(raw.thumbnail || raw.coverImage || '').trim();
+        const caption = String(raw.caption || raw.description || '').trim();
+        const authorName = String(raw.author || 'ASAKA ZIYO Media').trim();
+        const publishedAt = resolveIsoDate(raw.publishedDate || raw.createdAt || raw.updatedAt);
+        const updatedAt = resolveIsoDate(raw.updatedAt || raw.publishedDate || raw.createdAt);
+
+        if (mediaType === 'audio') {
+          activeMediaAudioIds.add(id);
+          const idx = this.store.audio.findIndex((a) => a.id === id);
+          const prev = idx >= 0 ? this.store.audio[idx] : null;
+          const mapped: EditorialAudioItem & { _syncedFromMainDb?: boolean } = {
+            id,
+            slug: uniqueSlugFor(this.store.audio, title, id, 'audio'),
+            title,
+            description: caption || title,
+            category: 'maruza',
+            speakerName: authorName,
+            coverImage: thumbUrl || prev?.coverImage || '/images/editorial_audio_studio.jpg',
+            audioUrl: mediaUrl,
+            durationSec: Number(raw.durationSec) || prev?.durationSec || 120,
+            tags: [String(raw.category || 'Audio')],
+            status,
+            publishedAt,
+            updatedAt,
+            playsCount: Math.max(Number(raw.viewsCount) || 0, prev?.playsCount || 0),
+            likesCount: Math.max(Number(raw.likesCount) || 0, prev?.likesCount || 0),
+            _syncedFromMainDb: true,
+          };
+          if (idx >= 0) {
+            if (prev?.title !== mapped.title || prev?.status !== mapped.status || prev?.audioUrl !== mapped.audioUrl) {
+              this.store.audio[idx] = mapped;
+              changed = true;
+              syncedCount += 1;
+            }
+          } else {
+            this.store.audio.unshift(mapped);
+            changed = true;
+            syncedCount += 1;
+          }
+        } else if (mediaType === 'video' || mediaType === 'reel') {
+          activeMediaReelIds.add(id);
+          const idx = this.store.reels.findIndex((r) => r.id === id);
+          const prev = idx >= 0 ? this.store.reels[idx] : null;
+          const mapped: EditorialReelItem & { _syncedFromMainDb?: boolean } = {
+            id,
+            slug: uniqueSlugFor(this.store.reels, title, id, 'reel'),
+            title,
+            caption: caption || title,
+            category: String(raw.category || 'Media'),
+            authorName,
+            coverImage: thumbUrl || prev?.coverImage || '/images/editorial_reels_vertical.jpg',
+            videoUrl: mediaUrl,
+            durationSec: Number(raw.durationSec) || prev?.durationSec || 60,
+            tags: [String(raw.category || 'Video')],
+            status,
+            publishedAt,
+            updatedAt,
+            playsCount: Math.max(Number(raw.viewsCount) || 0, prev?.playsCount || 0),
+            likesCount: Math.max(Number(raw.likesCount) || 0, prev?.likesCount || 0),
+            savesCount: prev?.savesCount || 0,
+            _syncedFromMainDb: true,
+          };
+          if (idx >= 0) {
+            if (prev?.title !== mapped.title || prev?.status !== mapped.status || prev?.videoUrl !== mapped.videoUrl) {
+              this.store.reels[idx] = mapped;
+              changed = true;
+              syncedCount += 1;
+            }
+          } else {
+            this.store.reels.unshift(mapped);
+            changed = true;
+            syncedCount += 1;
+          }
+        } else {
+          // photo / image -> gallery
+          activeMediaGalleryIds.add(id);
+          const idx = this.store.galleries.findIndex((g) => g.id === id);
+          const prev = idx >= 0 ? this.store.galleries[idx] : null;
+          const imageUrl = mediaUrl || thumbUrl || '/images/editorial_mosque_courtyard.jpg';
+          const mapped: EditorialGalleryItem & { _syncedFromMainDb?: boolean } = {
+            id,
+            slug: uniqueSlugFor(this.store.galleries, title, id, 'gallery'),
+            title,
+            subtitle: caption || title,
+            kind: 'gallery',
+            categorySlug: mapLegacyCategoryToSlug(raw.category),
+            authorId: 'author-tahririyat',
+            coverImage: thumbUrl || imageUrl,
+            photos: [
+              {
+                id: `${id}-img-1`,
+                imageUrl,
+                caption: caption || title,
+                altText: title,
+                credit: authorName,
+              },
+            ],
+            tags: [String(raw.category || 'Foto')],
+            status,
+            publishedAt,
+            updatedAt,
+            viewsCount: Math.max(Number(raw.viewsCount) || 0, prev?.viewsCount || 0),
+            likesCount: Math.max(Number(raw.likesCount) || 0, prev?.likesCount || 0),
+            _syncedFromMainDb: true,
+          };
+          if (idx >= 0) {
+            if (prev?.title !== mapped.title || prev?.status !== mapped.status || prev?.coverImage !== mapped.coverImage) {
+              this.store.galleries[idx] = mapped;
+              changed = true;
+              syncedCount += 1;
+            }
+          } else {
+            this.store.galleries.unshift(mapped);
+            changed = true;
+            syncedCount += 1;
+          }
+        }
+      }
+
+      // Archive previously synced mediaPosts that were removed from mainDb
+      for (const r of this.store.reels as Array<EditorialReelItem & { _syncedFromMainDb?: boolean }>) {
+        if (r._syncedFromMainDb && !activeMediaReelIds.has(r.id) && r.status !== 'archived') {
+          r.status = 'archived';
+          r.updatedAt = nowIso;
+          changed = true;
+        }
+      }
+      for (const a of this.store.audio as Array<EditorialAudioItem & { _syncedFromMainDb?: boolean }>) {
+        if (a._syncedFromMainDb && !activeMediaAudioIds.has(a.id) && a.status !== 'archived') {
+          a.status = 'archived';
+          a.updatedAt = nowIso;
+          changed = true;
+        }
+      }
+      for (const g of this.store.galleries as Array<EditorialGalleryItem & { _syncedFromMainDb?: boolean }>) {
+        if (g._syncedFromMainDb && !activeMediaGalleryIds.has(g.id) && g.status !== 'archived') {
+          g.status = 'archived';
+          g.updatedAt = nowIso;
+          changed = true;
+        }
+      }
+    }
+
+    // 5. Sync mainDb.ownAudioLibrary -> store.audio
+    if (Array.isArray(mainDb.ownAudioLibrary)) {
+      for (const raw of mainDb.ownAudioLibrary) {
+        const id = String(raw?.id || '').trim();
+        const title = String(raw?.title || '').trim();
+        const audioUrl = String(raw?.audioUrl || raw?.url || '').trim();
+        if (!id || !title || !audioUrl || isProvenTestId(id)) continue;
+        const idx = this.store.audio.findIndex((a) => a.id === id);
+        if (idx === -1) {
+          this.store.audio.unshift({
+            id,
+            slug: uniqueSlugFor(this.store.audio, title, id, 'audio'),
+            title,
+            description: String(raw.description || title),
+            category: 'maruza',
+            speakerName: String(raw.speaker || raw.reciter || 'ASAKA ZIYO'),
+            coverImage: String(raw.coverImage || '/images/editorial_audio_studio.jpg'),
+            audioUrl,
+            durationSec: Number(raw.durationSec) || 120,
+            tags: ['Audio'],
+            status: raw.isArchived ? 'archived' : 'published',
+            publishedAt: resolveIsoDate(raw.createdAt || raw.updatedAt),
+            updatedAt: resolveIsoDate(raw.updatedAt || raw.createdAt),
+            playsCount: Number(raw.playsCount) || 0,
+            likesCount: Number(raw.likesCount) || 0,
+          });
+          changed = true;
+          syncedCount += 1;
+        }
+      }
+    }
+
+    // 6. Sync mainDb.mosqueEvents -> store.events
+    if (Array.isArray(mainDb.mosqueEvents)) {
+      for (const raw of mainDb.mosqueEvents) {
+        const id = String(raw?.id || '').trim();
+        const title = String(raw?.title || '').trim();
+        if (!id || !title || isProvenTestId(id) || PROVEN_SEED_EVENT_IDS.has(id)) continue;
+        const idx = this.store.events.findIndex((e) => e.id === id);
+        if (idx === -1) {
+          this.store.events.unshift({
+            id,
+            slug: uniqueSlugFor(this.store.events, title, id, 'tadbir'),
+            title,
+            summary: String(raw.summary || raw.description || title).slice(0, 260),
+            description: String(raw.description || raw.summary || title),
+            category: 'community',
+            eventDate: String(raw.date || raw.eventDate || nowIso.slice(0, 10)),
+            eventTime: String(raw.time || raw.eventTime || '14:00'),
+            location: String(raw.location || 'Asaka Markaziy Jome Masjidi'),
+            speaker: raw.speaker,
+            coverImage: String(raw.coverImage || raw.imageUrl || '/images/editorial_mosque_courtyard.jpg'),
+            registrationEnabled: Boolean(raw.registrationEnabled ?? true),
+            capacity: raw.capacity,
+            registeredCount: Array.isArray(raw.registeredUserIds) ? raw.registeredUserIds.length : 0,
+            registeredIds: Array.isArray(raw.registeredUserIds) ? raw.registeredUserIds : [],
+            status: raw.isArchived ? 'archived' : 'published',
+            publishedAt: resolveIsoDate(raw.createdAt || raw.date),
+            updatedAt: resolveIsoDate(raw.updatedAt || raw.createdAt),
+            viewsCount: 0,
+          });
+          changed = true;
+          syncedCount += 1;
+        }
+      }
+    }
+
+    if (changed) {
+      this.persistStore();
+    }
+    return { syncedCount };
   }
 
   /** Auto-promote scheduled items whose scheduledAt <= now */
@@ -1173,6 +989,7 @@ export class EditorialCmsService {
         art.status = 'published';
         art.publishedAt = art.scheduledAt;
         art.updatedAt = new Date().toISOString();
+        this.mirrorToFirestore('editorial_articles', art.id, art);
         changed = true;
       }
     }
@@ -1181,6 +998,7 @@ export class EditorialCmsService {
         n.status = 'published';
         n.publishedAt = n.scheduledAt;
         n.updatedAt = new Date().toISOString();
+        this.mirrorToFirestore('editorial_news', n.id, n);
         changed = true;
       }
     }
@@ -1238,13 +1056,13 @@ export class EditorialCmsService {
       heroArticle,
       featuredArticles: publishedArticles.filter((a) => a.isFeatured || a.isEditorsPick).slice(0, 6),
       recommendedArticles: publishedArticles.filter((a) => a.isRecommended).slice(0, 6),
-      latestArticles: publishedArticles.slice(0, 8),
+      latestArticles: publishedArticles.slice(0, 12),
       mostReadArticles: mostRead,
       latestNews: publishedNews.slice(0, 6),
       importantNews: publishedNews.filter((n) => n.isImportant || n.isBreaking).slice(0, 4),
       latestAudio: publishedAudio.slice(0, 6),
       latestReels: publishedReels.slice(0, 6),
-      latestGalleries: publishedGalleries.slice(0, 4),
+      latestGalleries: publishedGalleries.slice(0, 6),
       latestAnnouncements: publishedAnnouncements.slice(0, 5),
       upcomingEvents: publishedEvents.slice(0, 5),
       categories: this.getCategories(false),
@@ -1534,6 +1352,7 @@ export class EditorialCmsService {
       ev.registeredCount += 1;
       ev.updatedAt = new Date().toISOString();
       this.persistStore();
+      this.mirrorToFirestore('editorial_events', ev.id, ev);
     }
     return { ok: true, event: ev };
   }
@@ -1672,15 +1491,17 @@ export class EditorialCmsService {
         categorySlug: a.categorySlug,
       }));
 
-    const popularCategories = this.store.categories.map((cat) => {
-      const arts = this.store.articles.filter((a) => a.categorySlug === cat.slug);
-      return {
-        slug: cat.slug,
-        name: cat.name,
-        count: arts.length,
-        totalViews: arts.reduce((s, a) => s + (a.viewsCount || 0), 0),
-      };
-    }).sort((a, b) => b.totalViews - a.totalViews);
+    const popularCategories = this.store.categories
+      .map((cat) => {
+        const arts = this.store.articles.filter((a) => a.categorySlug === cat.slug);
+        return {
+          slug: cat.slug,
+          name: cat.name,
+          count: arts.length,
+          totalViews: arts.reduce((s, a) => s + (a.viewsCount || 0), 0),
+        };
+      })
+      .sort((a, b) => b.totalViews - a.totalViews);
 
     return {
       totalPageViews: this.store.analytics.pageViews,
@@ -1698,7 +1519,7 @@ export class EditorialCmsService {
   }
 
   // =========================================================================
-  // ADMIN CMS MUTATIONS (Validated, Audited, Revisioned, Non-destructive)
+  // ADMIN CMS MUTATIONS (Validated, Audited, Revisioned, Firestore-Mirrored)
   // =========================================================================
 
   public getAdminOverview() {
@@ -1947,6 +1768,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.audio[idx] = next;
     else this.store.audio.unshift(next);
     this.persistStore();
+    this.mirrorToFirestore('editorial_audio', next.id, next);
     return next;
   }
 
@@ -1981,6 +1803,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.reels[idx] = next;
     else this.store.reels.unshift(next);
     this.persistStore();
+    this.mirrorToFirestore('editorial_reels', next.id, next);
     return next;
   }
 
@@ -2012,6 +1835,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.galleries[idx] = next;
     else this.store.galleries.unshift(next);
     this.persistStore();
+    this.mirrorToFirestore('editorial_galleries', next.id, next);
     return next;
   }
 
@@ -2044,6 +1868,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.announcements[idx] = next;
     else this.store.announcements.unshift(next);
     this.persistStore();
+    this.mirrorToFirestore('editorial_announcements', next.id, next);
     return next;
   }
 
@@ -2081,6 +1906,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.events[idx] = next;
     else this.store.events.unshift(next);
     this.persistStore();
+    this.mirrorToFirestore('editorial_events', next.id, next);
     return next;
   }
 
@@ -2102,6 +1928,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.categories[idx] = next;
     else this.store.categories.push(next);
     this.persistStore();
+    this.mirrorToFirestore('editorial_categories', next.id, next);
     return next;
   }
 
@@ -2122,6 +1949,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.authors[idx] = next;
     else this.store.authors.push(next);
     this.persistStore();
+    this.mirrorToFirestore('editorial_authors', next.id, next);
     return next;
   }
 
@@ -2133,13 +1961,19 @@ export class EditorialCmsService {
     caption?: string;
     credit?: string;
     uploadedBy: string;
-  }): MediaLibraryAsset {
+    autoPublish?: boolean;
+    publishTitle?: string;
+    publishCategory?: string;
+  }): { asset: MediaLibraryAsset; publishedItem?: { kind: 'gallery' | 'audio' | 'reel'; id: string; slug: string } } {
     const allowedMime = new Set([
       'image/jpeg',
       'image/png',
       'image/webp',
       'audio/mpeg',
       'audio/mp3',
+      'audio/mp4',
+      'audio/m4a',
+      'audio/x-m4a',
       'audio/ogg',
       'audio/wav',
       'video/mp4',
@@ -2147,13 +1981,13 @@ export class EditorialCmsService {
     ]);
     const mime = String(params.mimeType || '').toLowerCase();
     if (!allowedMime.has(mime)) {
-      throw new Error('Qoʻllab-quvvatlanmaydigan fayl formati. Faqat JPG, PNG, WEBP, MP3, OGG, WAV, MP4, WEBM ruxsat etiladi.');
+      throw new Error('Qoʻllab-quvvatlanmaydigan fayl formati. Faqat JPG, PNG, WEBP, MP3, M4A, OGG, WAV, MP4, WEBM ruxsat etiladi.');
     }
 
     const cleanBase64 = String(params.base64Data || '').replace(/^data:[^;]+;base64,/, '');
     const buffer = Buffer.from(cleanBase64, 'base64');
-    if (buffer.length === 0 || buffer.length > 20 * 1024 * 1024) {
-      throw new Error('Fayl hajmi 0 baytdan katta va 20 MB dan kichik boʻlishi kerak.');
+    if (buffer.length === 0 || buffer.length > 25 * 1024 * 1024) {
+      throw new Error('Fayl hajmi 0 baytdan katta va 25 MB dan kichik boʻlishi kerak.');
     }
 
     const extMap: Record<string, string> = {
@@ -2162,6 +1996,9 @@ export class EditorialCmsService {
       'image/webp': '.webp',
       'audio/mpeg': '.mp3',
       'audio/mp3': '.mp3',
+      'audio/mp4': '.m4a',
+      'audio/m4a': '.m4a',
+      'audio/x-m4a': '.m4a',
       'audio/ogg': '.ogg',
       'audio/wav': '.wav',
       'video/mp4': '.mp4',
@@ -2188,7 +2025,7 @@ export class EditorialCmsService {
       : 'document';
 
     const asset: MediaLibraryAsset = {
-      id: `asset-${Date.now().toString(36)}`,
+      id: `asset-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
       fileName: finalName,
       url: `/uploads/editorial/${finalName}`,
       storagePath: `data/uploads/editorial/${finalName}`,
@@ -2204,37 +2041,109 @@ export class EditorialCmsService {
 
     this.store.mediaLibrary.unshift(asset);
     this.persistStore();
-    return asset;
+    this.mirrorToFirestore('editorial_media_library', asset.id, asset);
+
+    let publishedItem: { kind: 'gallery' | 'audio' | 'reel'; id: string; slug: string } | undefined;
+    if (params.autoPublish) {
+      const pubTitle = String(params.publishTitle || params.altText || baseSafe).trim();
+      if (fileType === 'image') {
+        const g = this.upsertGallery({
+          title: pubTitle,
+          subtitle: params.caption || pubTitle,
+          coverImage: asset.url,
+          photos: [
+            {
+              id: `${asset.id}-p1`,
+              imageUrl: asset.url,
+              caption: params.caption || pubTitle,
+              altText: params.altText || pubTitle,
+              credit: asset.credit,
+            },
+          ],
+          categorySlug: mapLegacyCategoryToSlug(params.publishCategory),
+          status: 'published',
+        });
+        publishedItem = { kind: 'gallery', id: g.id, slug: g.slug };
+      } else if (fileType === 'audio') {
+        const a = this.upsertAudio({
+          title: pubTitle,
+          description: params.caption || pubTitle,
+          audioUrl: asset.url,
+          speakerName: asset.credit || 'ASAKA ZIYO Media',
+          status: 'published',
+        });
+        publishedItem = { kind: 'audio', id: a.id, slug: a.slug };
+      } else if (fileType === 'video') {
+        const r = this.upsertReel({
+          title: pubTitle,
+          caption: params.caption || pubTitle,
+          videoUrl: asset.url,
+          category: params.publishCategory || 'Media',
+          authorName: asset.credit || 'ASAKA ZIYO Studio',
+          status: 'published',
+        });
+        publishedItem = { kind: 'reel', id: r.id, slug: r.slug };
+      }
+    }
+
+    return { asset, publishedItem };
   }
 
-  public updateMediaAssetMeta(id: string, meta: Partial<Pick<MediaLibraryAsset, 'altText' | 'caption' | 'credit'>>): MediaLibraryAsset | null {
+  public updateMediaAssetMeta(
+    id: string,
+    meta: Partial<Pick<MediaLibraryAsset, 'altText' | 'caption' | 'credit'>>
+  ): MediaLibraryAsset | null {
     const asset = this.store.mediaLibrary.find((a) => a.id === id);
     if (!asset) return null;
     if (meta.altText !== undefined) asset.altText = String(meta.altText);
     if (meta.caption !== undefined) asset.caption = String(meta.caption);
     if (meta.credit !== undefined) asset.credit = String(meta.credit);
     this.persistStore();
+    this.mirrorToFirestore('editorial_media_library', asset.id, asset);
     return asset;
   }
 
   public archiveItem(kind: string, id: string): boolean {
     const nowIso = new Date().toISOString();
-    const map: Record<string, Array<{ id: string; status: EditorialWorkflowStatus; updatedAt: string }>> = {
-      article: this.store.articles,
-      news: this.store.news,
-      audio: this.store.audio,
-      reel: this.store.reels,
-      gallery: this.store.galleries,
-      announcement: this.store.announcements,
-      event: this.store.events,
+    const map: Record<string, { list: Array<{ id: string; status: EditorialWorkflowStatus; updatedAt: string }>; col: string }> = {
+      article: { list: this.store.articles, col: 'editorial_articles' },
+      news: { list: this.store.news, col: 'editorial_news' },
+      audio: { list: this.store.audio, col: 'editorial_audio' },
+      reel: { list: this.store.reels, col: 'editorial_reels' },
+      gallery: { list: this.store.galleries, col: 'editorial_galleries' },
+      announcement: { list: this.store.announcements, col: 'editorial_announcements' },
+      event: { list: this.store.events, col: 'editorial_events' },
     };
-    const arr = map[kind];
-    if (!arr) return false;
-    const found = arr.find((x) => x.id === id);
+    const target = map[kind];
+    if (!target) return false;
+    const found = target.list.find((x) => x.id === id);
     if (!found) return false;
     found.status = 'archived';
     found.updatedAt = nowIso;
     this.persistStore();
+    this.mirrorToFirestore(target.col, found.id, found as any);
+    return true;
+  }
+
+  public deleteItem(kind: string, id: string): boolean {
+    const map: Record<string, { key: keyof EditorialCmsStore; col: string }> = {
+      article: { key: 'articles', col: 'editorial_articles' },
+      news: { key: 'news', col: 'editorial_news' },
+      audio: { key: 'audio', col: 'editorial_audio' },
+      reel: { key: 'reels', col: 'editorial_reels' },
+      gallery: { key: 'galleries', col: 'editorial_galleries' },
+      announcement: { key: 'announcements', col: 'editorial_announcements' },
+      event: { key: 'events', col: 'editorial_events' },
+      media: { key: 'mediaLibrary', col: 'editorial_media_library' },
+    };
+    const target = map[kind];
+    if (!target) return false;
+    const arr = this.store[target.key] as Array<{ id: string }>;
+    const before = arr.length;
+    (this.store as any)[target.key] = arr.filter((x) => x.id !== id);
+    if ((this.store[target.key] as any[]).length === before) return false;
+    this.persistStore();
+    this.deleteFromFirestore(target.col, id);
     return true;
   }
 }

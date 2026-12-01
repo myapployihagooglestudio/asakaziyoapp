@@ -66,6 +66,7 @@ export const en = {
     favorites: 'Favorites',
     settings: 'Settings',
     admin: 'Administration',
+    all_sections: 'All',
     allSections: 'Sections',
     navigationMenu: 'Main Menu',
   },

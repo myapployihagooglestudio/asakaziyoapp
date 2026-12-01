@@ -66,6 +66,7 @@ export const uzCyrl = {
     favorites: 'Севимлилар',
     settings: 'Созламалар',
     admin: 'Маъмурият',
+    all_sections: 'Барчаси',
     allSections: 'Бўлимлар',
     navigationMenu: 'Асосий меню',
   },

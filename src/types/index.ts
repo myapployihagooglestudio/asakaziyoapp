@@ -39,7 +39,8 @@ export type NavigationTab =
   | 'scholars'
   | 'media_center'
   | 'mosques'
-  | 'premium';
+  | 'premium'
+  | 'all_sections';
 
 export type SupportedLocale = 'uz-Latn' | 'uz-Cyrl' | 'uz-Latn-new' | 'ru' | 'en';
 

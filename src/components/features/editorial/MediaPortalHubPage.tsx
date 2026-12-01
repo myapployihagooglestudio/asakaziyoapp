@@ -20,7 +20,9 @@ import {
   getReadingHistory,
   localizeCategoryName,
   localizeEditorialField,
+  subscribeEditorialUpdates,
 } from '../../../utils/editorialClient';
+import { subscribeToDatabase } from '../../../utils/databaseService';
 import {
   EditorialImage,
   EditorialLoadingSkeleton,
@@ -52,24 +54,42 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    editorialApi
-      .getOverview()
-      .then((res) => {
-        if (!active) return;
-        setData(res);
-        setError(null);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err?.message || 'Media maʼlumotlarini yuklashda xatolik.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const fetchOverview = (showLoader: boolean) => {
+      if (showLoader) setLoading(true);
+      editorialApi
+        .getOverview()
+        .then((res) => {
+          if (!active) return;
+          setData(res);
+          setError(null);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setError(err?.message || 'Media maʼlumotlarini yuklashda xatolik.');
+        })
+        .finally(() => {
+          if (active && showLoader) setLoading(false);
+        });
+    };
+
+    fetchOverview(true);
     void editorialApi.engage({ kind: 'page', action: 'view', idOrSlug: '/media' });
+
+    const unsubEditorial = subscribeEditorialUpdates(() => fetchOverview(false));
+    const unsubDb = subscribeToDatabase((event) => {
+      if (
+        ['POSTS_UPDATED', 'ARTICLES_UPDATED', 'NEWS_UPDATED', 'ANNOUNCEMENTS_UPDATED', 'SYNC_COMPLETED'].includes(
+          String(event?.type || '')
+        )
+      ) {
+        fetchOverview(false);
+      }
+    });
+
     return () => {
       active = false;
+      unsubEditorial();
+      unsubDb();
     };
   }, []);
 
@@ -417,29 +437,35 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
             </button>
           </div>
           <div className="space-y-2.5">
-            {data.latestAudio.slice(0, 4).map((aud) => (
-              <div
-                key={aud.id}
-                onClick={() => onNavigatePath(`/media/audio/${aud.slug}`)}
-                className="flex items-center gap-3.5 p-3 rounded-xl bg-white/85 dark:bg-[#0B1713] border border-[#064E3B]/10 dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-[#C8A85E]/40 transition-colors cursor-pointer group"
-              >
-                <div className="relative w-14 h-14 rounded-lg overflow-hidden shrink-0">
-                  <EditorialImage src={aud.coverImage} alt={aud.title} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/35 flex items-center justify-center text-white">
-                    <Play className="w-4 h-4 fill-current" />
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] truncate">
-                    {aud.title}
-                  </h3>
-                  <p className="text-xs text-[#526B62] dark:text-[#8FA69D] truncate mt-0.5">
-                    {aud.speakerName} · {Math.floor(aud.durationSec / 60)}:{String(aud.durationSec % 60).padStart(2, '0')}
-                  </p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#526B62] dark:text-[#8FA69D] shrink-0" />
+            {data.latestAudio.length === 0 ? (
+              <div className="p-6 rounded-xl border border-dashed border-[#064E3B]/20 dark:border-white/[0.12] text-xs text-[#526B62] dark:text-[#8FA69D]">
+                {localizeUi('Hozircha administrator tomonidan yuklangan audio materiallar mavjud emas.', locale)}
               </div>
-            ))}
+            ) : (
+              data.latestAudio.slice(0, 4).map((aud) => (
+                <div
+                  key={aud.id}
+                  onClick={() => onNavigatePath(`/media/audio/${aud.slug}`)}
+                  className="flex items-center gap-3.5 p-3 rounded-xl bg-white/85 dark:bg-[#0B1713] border border-[#064E3B]/10 dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-[#C8A85E]/40 transition-colors cursor-pointer group"
+                >
+                  <div className="relative w-14 h-14 rounded-lg overflow-hidden shrink-0">
+                    <EditorialImage src={aud.coverImage} alt={aud.title} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/35 flex items-center justify-center text-white">
+                      <Play className="w-4 h-4 fill-current" />
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] truncate">
+                      {aud.title}
+                    </h3>
+                    <p className="text-xs text-[#526B62] dark:text-[#8FA69D] truncate mt-0.5">
+                      {aud.speakerName} · {Math.floor(aud.durationSec / 60)}:{String(aud.durationSec % 60).padStart(2, '0')}
+                    </p>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#526B62] dark:text-[#8FA69D] shrink-0" />
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -457,26 +483,32 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
               {localizeUi('Barchasini koʻrish', locale)}
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-3">
-            {data.latestReels.slice(0, 3).map((reel) => (
-              <div
-                key={reel.id}
-                onClick={() => onNavigatePath(`/media/reels/${reel.slug}`)}
-                className="group relative aspect-[9/16] rounded-xl overflow-hidden cursor-pointer bg-[#071511]"
-              >
-                <EditorialImage
-                  src={reel.coverImage}
-                  alt={reel.title}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                <div className="absolute bottom-2.5 inset-x-2.5 text-white space-y-1">
-                  <p className="text-[11px] font-semibold line-clamp-2 leading-tight">{reel.title}</p>
-                  <span className="text-[10px] text-[#E6D5A7] tabular-nums">{reel.durationSec}s</span>
+          {data.latestReels.length === 0 ? (
+            <div className="p-6 rounded-xl border border-dashed border-[#064E3B]/20 dark:border-white/[0.12] text-xs text-[#526B62] dark:text-[#8FA69D]">
+              {localizeUi('Hozircha administrator tomonidan yuklangan Reels videolar mavjud emas.', locale)}
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-3">
+              {data.latestReels.slice(0, 3).map((reel) => (
+                <div
+                  key={reel.id}
+                  onClick={() => onNavigatePath(`/media/reels/${reel.slug}`)}
+                  className="group relative aspect-[9/16] rounded-xl overflow-hidden cursor-pointer bg-[#071511]"
+                >
+                  <EditorialImage
+                    src={reel.coverImage}
+                    alt={reel.title}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                  <div className="absolute bottom-2.5 inset-x-2.5 text-white space-y-1">
+                    <p className="text-[11px] font-semibold line-clamp-2 leading-tight">{reel.title}</p>
+                    <span className="text-[10px] text-[#E6D5A7] tabular-nums">{reel.durationSec}s</span>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -498,27 +530,33 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
             </button>
           </div>
           <div className="space-y-4">
-            {data.latestGalleries.slice(0, 2).map((gal) => (
-              <div
-                key={gal.id}
-                onClick={() => onNavigatePath(`/media/gallery/${gal.slug}`)}
-                className="group cursor-pointer space-y-2"
-              >
-                <div className="aspect-[16/10] rounded-xl overflow-hidden">
-                  <EditorialImage
-                    src={gal.coverImage}
-                    alt={gal.title}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                </div>
-                <div className="text-xs text-[#526B62] dark:text-[#8FA69D] tabular-nums">
-                  {gal.photos.length} surat · {formatEditorialDate(gal.publishedAt, locale)}
-                </div>
-                <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] line-clamp-2">
-                  {gal.title}
-                </h3>
+            {data.latestGalleries.length === 0 ? (
+              <div className="p-5 rounded-xl border border-dashed border-[#064E3B]/20 dark:border-white/[0.12] text-xs text-[#526B62] dark:text-[#8FA69D]">
+                {localizeUi('Hozircha foto-galereyalar yuklanmagan.', locale)}
               </div>
-            ))}
+            ) : (
+              data.latestGalleries.slice(0, 2).map((gal) => (
+                <div
+                  key={gal.id}
+                  onClick={() => onNavigatePath(`/media/gallery/${gal.slug}`)}
+                  className="group cursor-pointer space-y-2"
+                >
+                  <div className="aspect-[16/10] rounded-xl overflow-hidden">
+                    <EditorialImage
+                      src={gal.coverImage}
+                      alt={gal.title}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="text-xs text-[#526B62] dark:text-[#8FA69D] tabular-nums">
+                    {gal.photos.length} surat · {formatEditorialDate(gal.publishedAt, locale)}
+                  </div>
+                  <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] line-clamp-2">
+                    {gal.title}
+                  </h3>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -537,23 +575,29 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
               {localizeUi('Barchasi', locale)}
             </button>
           </div>
-          <div className="divide-y divide-[#064E3B]/10 dark:divide-white/[0.08] bg-white/80 dark:bg-[#0B1713] rounded-xl border border-[#064E3B]/10 dark:border-white/[0.08] px-4">
-            {data.latestAnnouncements.slice(0, 3).map((ann) => (
-              <div
-                key={ann.id}
-                onClick={() => onNavigatePath(`/media/announcements/${ann.slug}`)}
-                className="py-3.5 cursor-pointer group space-y-1"
-              >
-                <div className="text-[11px] font-semibold text-[#064E3B] dark:text-[#C8A85E]">
-                  {ann.isUrgent ? 'Muhim eʼlon' : ann.organizer || 'Masjid eʼloni'} · {formatEditorialDate(ann.publishedAt, locale)}
+          {data.latestAnnouncements.length === 0 ? (
+            <div className="p-5 rounded-xl border border-dashed border-[#064E3B]/20 dark:border-white/[0.12] text-xs text-[#526B62] dark:text-[#8FA69D]">
+              {localizeUi('Hozircha faol eʼlonlar mavjud emas.', locale)}
+            </div>
+          ) : (
+            <div className="divide-y divide-[#064E3B]/10 dark:divide-white/[0.08] bg-white/80 dark:bg-[#0B1713] rounded-xl border border-[#064E3B]/10 dark:border-white/[0.08] px-4">
+              {data.latestAnnouncements.slice(0, 3).map((ann) => (
+                <div
+                  key={ann.id}
+                  onClick={() => onNavigatePath(`/media/announcements/${ann.slug}`)}
+                  className="py-3.5 cursor-pointer group space-y-1"
+                >
+                  <div className="text-[11px] font-semibold text-[#064E3B] dark:text-[#C8A85E]">
+                    {ann.isUrgent ? 'Muhim eʼlon' : ann.organizer || 'Masjid eʼloni'} · {formatEditorialDate(ann.publishedAt, locale)}
+                  </div>
+                  <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] line-clamp-2">
+                    {ann.title}
+                  </h3>
+                  <p className="text-xs text-[#526B62] dark:text-[#8FA69D] line-clamp-2">{ann.summary}</p>
                 </div>
-                <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] line-clamp-2">
-                  {ann.title}
-                </h3>
-                <p className="text-xs text-[#526B62] dark:text-[#8FA69D] line-clamp-2">{ann.summary}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Upcoming Events */}
@@ -572,22 +616,28 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
             </button>
           </div>
           <div className="space-y-3">
-            {data.upcomingEvents.slice(0, 3).map((ev) => (
-              <div
-                key={ev.id}
-                onClick={() => onNavigatePath(`/media/events/${ev.slug}`)}
-                className="p-4 rounded-xl bg-white/80 dark:bg-[#0B1713] border border-[#064E3B]/10 dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-[#C8A85E]/40 transition-colors cursor-pointer space-y-1.5"
-              >
-                <div className="flex items-center gap-2 text-xs text-[#064E3B] dark:text-[#C8A85E] font-semibold tabular-nums">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>{ev.eventDate} · {ev.eventTime}</span>
-                </div>
-                <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] line-clamp-2">
-                  {ev.title}
-                </h3>
-                <p className="text-xs text-[#526B62] dark:text-[#8FA69D] truncate">{ev.location}</p>
+            {data.upcomingEvents.length === 0 ? (
+              <div className="p-5 rounded-xl border border-dashed border-[#064E3B]/20 dark:border-white/[0.12] text-xs text-[#526B62] dark:text-[#8FA69D]">
+                {localizeUi('Hozircha rejalashtirilgan tadbirlar mavjud emas.', locale)}
               </div>
-            ))}
+            ) : (
+              data.upcomingEvents.slice(0, 3).map((ev) => (
+                <div
+                  key={ev.id}
+                  onClick={() => onNavigatePath(`/media/events/${ev.slug}`)}
+                  className="p-4 rounded-xl bg-white/80 dark:bg-[#0B1713] border border-[#064E3B]/10 dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-[#C8A85E]/40 transition-colors cursor-pointer space-y-1.5"
+                >
+                  <div className="flex items-center gap-2 text-xs text-[#064E3B] dark:text-[#C8A85E] font-semibold tabular-nums">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>{ev.eventDate} · {ev.eventTime}</span>
+                  </div>
+                  <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] line-clamp-2">
+                    {ev.title}
+                  </h3>
+                  <p className="text-xs text-[#526B62] dark:text-[#8FA69D] truncate">{ev.location}</p>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>

@@ -432,13 +432,57 @@ export const editorialApi = {
 
   adminUploadMedia: (
     token: string,
-    payload: { fileName: string; mimeType: string; base64Data: string; altText?: string; caption?: string; credit?: string }
-  ) =>
-    fetchJson<{ ok: boolean; asset: MediaLibraryAsset }>('/api/editorial/admin/media/upload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(payload),
-    }),
+    payload: {
+      fileName: string;
+      mimeType: string;
+      base64Data: string;
+      altText?: string;
+      caption?: string;
+      credit?: string;
+      autoPublish?: boolean;
+      publishTitle?: string;
+      publishCategory?: string;
+    },
+    onProgress?: (percent: number) => void
+  ): Promise<{
+    ok: boolean;
+    asset: MediaLibraryAsset;
+    publishedItem?: { kind: 'gallery' | 'audio' | 'reel'; id: string; slug: string } | null;
+  }> => {
+    if (typeof XMLHttpRequest === 'undefined' || !onProgress) {
+      return fetchJson('/api/editorial/admin/media/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(payload),
+      });
+    }
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/editorial/admin/media/upload', true);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && ev.total > 0) {
+          onProgress(Math.min(96, Math.round((ev.loaded / ev.total) * 100)));
+        }
+      };
+      xhr.onload = () => {
+        onProgress(100);
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}');
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(parsed);
+          } else {
+            reject(new Error(parsed?.error || `HTTP ${xhr.status}`));
+          }
+        } catch {
+          reject(new Error(`HTTP ${xhr.status}`));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Tarmoq xatoligi: faylni yuklab boʻlmadi.'));
+      xhr.send(JSON.stringify(payload));
+    });
+  },
 
   adminArchive: (token: string, kind: string, id: string) =>
     fetchJson<{ ok: boolean }>('/api/editorial/admin/archive', {
@@ -446,4 +490,57 @@ export const editorialApi = {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ kind, id }),
     }),
+
+  adminDelete: (token: string, kind: string, id: string) =>
+    fetchJson<{ ok: boolean }>('/api/editorial/admin/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ kind, id }),
+    }),
 };
+
+const EDITORIAL_SYNC_EVENT = 'asaka-editorial-updated';
+const EDITORIAL_BC_NAME = 'asaka_ziyo_editorial_sync_v1';
+
+export function notifyEditorialUpdated(detail: { kind?: string } = {}): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(EDITORIAL_SYNC_EVENT, { detail }));
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const bc = new BroadcastChannel(EDITORIAL_BC_NAME);
+      bc.postMessage({ type: EDITORIAL_SYNC_EVENT, ...detail, ts: Date.now() });
+      bc.close();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function subscribeEditorialUpdates(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onEvent = () => listener();
+  window.addEventListener(EDITORIAL_SYNC_EVENT, onEvent);
+  let bc: BroadcastChannel | null = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      bc = new BroadcastChannel(EDITORIAL_BC_NAME);
+      bc.onmessage = () => listener();
+    }
+  } catch {
+    bc = null;
+  }
+  return () => {
+    window.removeEventListener(EDITORIAL_SYNC_EVENT, onEvent);
+    if (bc) {
+      try {
+        bc.close();
+      } catch {
+        // ignore
+      }
+    }
+  };
+}

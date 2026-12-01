@@ -67,45 +67,4 @@ export const ADMIN_ROLES_CONFIG: AdminRoleConfig[] = [
   },
 ];
 
-export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
-  {
-    id: 'log-1',
-    timestamp: '2026-11-02 08:30:14',
-    user: 'Olimov M. (SuperAdmin)',
-    role: 'SUPER_ADMIN',
-    action: 'DRAFT_PRAYER_SCHEDULE_SAVED',
-    resource: 'Namoz vaqtlari: Asaka (Noyabr 2026)',
-    status: 'SUCCESS',
-    detailsUz: 'Noyabr oyi uchun qoralama namoz vaqtlari kiritildi. Tasdiq kutilmoqda.',
-  },
-  {
-    id: 'log-2',
-    timestamp: '2026-11-02 07:15:22',
-    user: 'Qosimov M. (ContentAdmin)',
-    role: 'CONTENT_ADMIN',
-    action: 'ARTICLE_PUBLISHED',
-    resource: 'Maqola: Qurʼon qiroati va tadabbur odoblari',
-    status: 'SUCCESS',
-    detailsUz: 'Axloq ruknidagi yangi ilmiy maqola nashr qilindi.',
-  },
-  {
-    id: 'log-3',
-    timestamp: '2026-11-01 19:40:02',
-    user: 'Tizim Xavfsizlik Xizmati',
-    role: 'SUPER_ADMIN',
-    action: 'ROLE_POLICY_EVALUATED',
-    resource: 'RBAC Avtorizatsiya Qoidalari',
-    status: 'SECURITY',
-    detailsUz: 'Serverga ulanish oldidan rol huquqlari tekshiruvi amalga oshirildi.',
-  },
-  {
-    id: 'log-4',
-    timestamp: '2026-11-01 14:10:00',
-    user: 'Xoliqov S. (NotificationAdmin)',
-    role: 'NOTIFICATION_ADMIN',
-    action: 'TELEGRAM_BROADCAST_QUEUED',
-    resource: 'Telegram Bot Kanal (@asaka_ziyo_bot)',
-    status: 'INFO' as any,
-    detailsUz: 'Juma maʼruzasi eʼloni tarqatish navbatiga qoʻyildi.',
-  },
-];
+export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [];

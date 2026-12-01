@@ -1053,6 +1053,46 @@
     "/userSubscriptions/{userId}": {
       "schema": "UserProfile",
       "description": "Server-verified user subscription statuses (FREE, PENDING, ACTIVE, EXPIRED, CANCELLED, SUSPENDED, GIFTED)"
+    },
+    "/editorial_articles/{docId}": {
+      "schema": "Article",
+      "description": "Administrator-published rich editorial articles synchronized between Web App, PWA, Telegram Mini App, and Bot"
+    },
+    "/editorial_news/{docId}": {
+      "schema": "Article",
+      "description": "Administrator-published editorial news items"
+    },
+    "/editorial_audio/{docId}": {
+      "schema": "MediaPost",
+      "description": "Administrator-published audio lectures, khutbahs, and recitations"
+    },
+    "/editorial_reels/{docId}": {
+      "schema": "MediaPost",
+      "description": "Administrator-published short vertical video reels and sermons"
+    },
+    "/editorial_galleries/{docId}": {
+      "schema": "MediaPost",
+      "description": "Administrator-published photo galleries and visual media posts"
+    },
+    "/editorial_announcements/{docId}": {
+      "schema": "Article",
+      "description": "Administrator-published official mosque and portal announcements"
+    },
+    "/editorial_events/{docId}": {
+      "schema": "Article",
+      "description": "Administrator-published community events and schedules"
+    },
+    "/editorial_media_library/{docId}": {
+      "schema": "MediaPost",
+      "description": "Administrator-uploaded media asset metadata (Storage/uploads URLs, MIME, dimensions; never raw binary)"
+    },
+    "/editorial_categories/{docId}": {
+      "schema": "Article",
+      "description": "Editorial portal category taxonomy"
+    },
+    "/editorial_authors/{docId}": {
+      "schema": "UserProfile",
+      "description": "Verified editorial authors and editorial board profiles"
     }
   }
 }

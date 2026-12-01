@@ -1325,6 +1325,90 @@ service cloud.firestore {
       allow list: if isSuperAdmin() || isAnyAdmin();
       allow write: if isValidId(userId) && (isSuperAdmin() || isVerifiedServerWrite('userSubscriptions', userId));
     }
+
+    // 48. ASAKA ZIYO Editorial Media Portal & Advanced Articles CMS (Unified Admin -> User Persistence)
+    // Public read for published editorial catalog & server hydration; strict Admin/ServerGate-only writes; no raw base64 blobs.
+    match /editorial_articles/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_articles', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_articles', docId));
+    }
+
+    match /editorial_news/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_news', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_news', docId));
+    }
+
+    match /editorial_audio/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_audio', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_audio', docId));
+    }
+
+    match /editorial_reels/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_reels', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_reels', docId));
+    }
+
+    match /editorial_galleries/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_galleries', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_galleries', docId));
+    }
+
+    match /editorial_announcements/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_announcements', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_announcements', docId));
+    }
+
+    match /editorial_events/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_events', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_events', docId));
+    }
+
+    match /editorial_media_library/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_media_library', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_media_library', docId));
+    }
+
+    match /editorial_categories/{docId} {
+      allow read: if true;
+      allow write: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_categories', docId));
+    }
+
+    match /editorial_authors/{docId} {
+      allow read: if true;
+      allow write: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_authors', docId));
+    }
   }
 }
 

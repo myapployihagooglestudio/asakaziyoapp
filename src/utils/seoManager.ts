@@ -20,6 +20,11 @@ const ROUTE_DEFAULT_SEO: Record<string, { title: string; description: string; og
     description:
       'Asaka shahri va mintaqa ahli uchun zamonaviy islomiy raqamli platforma: Qurʼoni Karim, namoz vaqtlari, maqolalar, yangiliklar, audio va hadislar.',
   },
+  all_sections: {
+    title: 'Barchasi — ASAKA ZIYO Ekotizimi Boʻlimlari',
+    description:
+      'ASAKA ZIYO platformasidagi barcha boʻlimlar: Qurʼon, Hifz, Namoz vaqtlari, Hadis, Zikr, Medialar, AI Ustoz va shaxsiy xizmatlar.',
+  },
   quran: {
     title: 'Qurʼoni Karim — Oʻqish, Tafsir va Audio Tilovatlar | ASAKA ZIYO',
     description:

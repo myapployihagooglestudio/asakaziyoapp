@@ -745,6 +745,8 @@ function readDatabase(): any {
   return data;
 }
 
+let editorialCmsBridgeHook: ((data: any) => void) | null = null;
+
 function writeDatabase(data: any): boolean {
   try {
     data.updatedAt = new Date().toISOString();
@@ -759,6 +761,13 @@ function writeDatabase(data: any): boolean {
       }
     }
     fs.renameSync(tempFile, DB_FILE);
+    if (editorialCmsBridgeHook) {
+      try {
+        editorialCmsBridgeHook(data);
+      } catch (syncErr) {
+        console.warn('[EditorialCMS] Bridge sync warning:', syncErr);
+      }
+    }
     return true;
   } catch (err) {
     console.error('Error writing database to disk:', err);
@@ -1469,8 +1478,10 @@ async function hydrateServerDatabaseFromFirestore(): Promise<void> {
         const cleanRemote = colRes.docs.filter(
           (docItem: any) =>
             !String(docItem?.id || '').startsWith('e2e-test-') &&
+            !String(docItem?.id || '').startsWith('debug-') &&
             !String(docItem?.id || '').startsWith('diag-') &&
             !String(docItem?.id || '').startsWith('audit-test-') &&
+            !String(docItem?.id || '').includes('_e2e_test_') &&
             !isTombstoned(col, String(docItem?.id || ''), docItem)
         );
         if (cleanRemote.length > 0) {
@@ -7772,7 +7783,11 @@ app.use(
 
 // ASAKA ZIYO Editorial Media Portal & Advanced Articles CMS (2026 Universal Ecosystem)
 const editorialCms = new EditorialCmsService({
-  serverWriteFirestoreDoc,
+  serverWriteFirestoreDoc: async (col, docId, data) => {
+    const res = await serverWriteFirestoreDocWithRetryQueue(col, docId, data);
+    return { success: res.success, error: res.error };
+  },
+  serverDeleteFirestoreDoc,
   onPublishToTelegram: async (payload) => {
     const publicBase = (
       process.env.APP_URL ||
@@ -7801,6 +7816,22 @@ const editorialCms = new EditorialCmsService({
     );
   },
 });
+
+// Wire live Admin -> User Media Portal bridge so any write in Classic Admin Portal updates /media/* immediately
+editorialCmsBridgeHook = (dbData: any) => {
+  editorialCms.syncFromMainDatabase(dbData);
+};
+
+// Synchronize existing real admin records immediately & hydrate Firestore editorial_* collections on boot
+editorialCms.syncFromMainDatabase(readDatabase());
+void editorialCms
+  .hydrateFromFirestore(serverReadFirestoreCollectionDetailed)
+  .then(() => {
+    editorialCms.syncFromMainDatabase(readDatabase());
+  })
+  .catch((err) => {
+    console.warn('[EditorialCMS] Startup Firestore hydration warning:', err?.message || err);
+  });
 
 app.use(
   '/api/editorial',

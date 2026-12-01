@@ -333,7 +333,7 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
 
   router.post('/admin/media/upload', requireAdminAuth, (req: Request, res: Response) => {
     try {
-      const asset = cms.uploadMediaAsset({
+      const result = cms.uploadMediaAsset({
         fileName: String(req.body?.fileName || 'media'),
         mimeType: String(req.body?.mimeType || ''),
         base64Data: String(req.body?.base64Data || ''),
@@ -341,8 +341,11 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
         caption: req.body?.caption,
         credit: req.body?.credit,
         uploadedBy: actorOf(req),
+        autoPublish: Boolean(req.body?.autoPublish),
+        publishTitle: req.body?.publishTitle ? String(req.body.publishTitle) : undefined,
+        publishCategory: req.body?.publishCategory ? String(req.body.publishCategory) : undefined,
       });
-      res.json({ ok: true, asset });
+      res.json({ ok: true, asset: result.asset, publishedItem: result.publishedItem || null });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Faylni yuklashda xatolik.' });
     }
@@ -365,6 +368,15 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
     const ok = cms.archiveItem(String(req.body?.kind || ''), String(req.body?.id || ''));
     if (!ok) {
       res.status(404).json({ ok: false, error: 'Arxivlanadigan element topilmadi.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  router.post('/admin/delete', requireAdminAuth, (req: Request, res: Response) => {
+    const ok = cms.deleteItem(String(req.body?.kind || ''), String(req.body?.id || ''));
+    if (!ok) {
+      res.status(404).json({ ok: false, error: 'Oʻchiriladigan element topilmadi.' });
       return;
     }
     res.json({ ok: true });

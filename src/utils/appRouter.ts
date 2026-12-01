@@ -64,6 +64,7 @@ const TAB_TO_CANONICAL_PATH: Record<NavigationTab, string> = {
   reminder_dashboard: '/reminders',
   display: '/display',
   masjid_tv: '/masjid-tv',
+  all_sections: '/all',
 };
 
 const STATIC_PATH_TO_TAB: Record<string, NavigationTab> = {
@@ -102,6 +103,10 @@ const STATIC_PATH_TO_TAB: Record<string, NavigationTab> = {
   '/reminders': 'reminder_dashboard',
   '/display': 'display',
   '/masjid-tv': 'masjid_tv',
+  '/all': 'all_sections',
+  '/barchasi': 'all_sections',
+  '/hub': 'all_sections',
+  '/menu': 'all_sections',
 };
 
 export function tabToCanonicalPath(tab: NavigationTab): string {
@@ -151,6 +156,9 @@ export function resolveTelegramStartParamPath(startParam?: string | null): strin
     profile: '/profile',
     favorites: '/favorites',
     search: '/search',
+    all: '/all',
+    barchasi: '/all',
+    hub: '/all',
   };
   return alias[raw.toLowerCase()] || null;
 }

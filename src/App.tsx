@@ -171,6 +171,11 @@ const EditorialMediaRouter = lazy(() =>
     default: m.EditorialMediaRouter,
   }))
 );
+const AllSectionsHubView = lazy(() =>
+  import('./components/features/hub/AllSectionsHubView').then((m) => ({
+    default: m.AllSectionsHubView,
+  }))
+);
 const OnboardingModal = lazy(() =>
   import('./components/ui/OnboardingModal').then((m) => ({ default: m.OnboardingModal }))
 );
@@ -1010,6 +1015,17 @@ export default function App() {
             <MediaCenterView />
           ))}
 
+        {activeTab === 'all_sections' && (
+          <AllSectionsHubView
+            onNavigatePath={handleNavigatePath}
+            onOpenInstallModal={() => setIsInstallModalOpen(true)}
+            onOpenTvMode={() => setIsTvModalOpen(true)}
+            unreadNotificationsCount={unreadNotificationsCount}
+            unreadMessagesCount={unreadMessagesCount}
+            favoritesCount={favorites.length}
+          />
+        )}
+
         {activeTab === 'not_found' && (
           <NotFoundPage pathname={currentPath} onNavigatePath={handleNavigatePath} />
         )}
@@ -1142,7 +1158,6 @@ export default function App() {
                   { id: 'favorites', label: 'Sevimlilar' },
                   { id: 'profile', label: 'Shaxsiy profil' },
                   { id: 'settings', label: 'Sozlamalar' },
-                  { id: 'admin', label: 'Maʼmuriyat konsoli' },
                 ],
               },
             ].map((section) => {
