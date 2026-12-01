@@ -157,6 +157,16 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
                 </li>
                 <li>
                   <a
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#064E3B] dark:hover:text-[#F7F4EC] transition-colors"
+                  >
+                    Foydalanish shartlari
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="/delete-account"
                     className="hover:text-[#064E3B] dark:hover:text-[#F7F4EC] transition-colors"
                   >
@@ -178,6 +188,9 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
             <div className="flex flex-wrap items-center gap-4 font-medium">
               <a href="/privacy" target="_blank" rel="noopener noreferrer" className="hover:underline">
                 Maxfiylik siyosati
+              </a>
+              <a href="/terms" target="_blank" rel="noopener noreferrer" className="hover:underline">
+                Foydalanish shartlari
               </a>
               <span>{t('common:appTagline')}</span>
             </div>

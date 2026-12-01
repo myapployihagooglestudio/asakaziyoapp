@@ -40,6 +40,15 @@ import {
 } from './src/services/firebaseAudioStorage';
 import { SubscriptionEcosystemService } from './src/services/subscriptionEcosystemServer';
 import { createQuranPremiumEcosystemRouter } from './server/quranPremiumEcosystemRouter';
+import { EditorialCmsService } from './src/services/editorialCmsServer';
+import { createEditorialCmsRouter } from './server/editorialCmsRouter';
+import {
+  buildRobotsTxt,
+  buildRssFeedXml,
+  buildSitemapXml,
+  injectSeoIntoHtml,
+  resolveRouteSeo,
+} from './src/services/seoRenderer';
 import { createTelegramPlatformRouter } from './telegram/bot/router';
 import {
   AppReleaseService,
@@ -7167,77 +7176,336 @@ app.post('/api/user/delete-account', sensitiveActionLimiter, async (req: Request
   }
 });
 
+// Digital Asset Links for Google Play Trusted Web Activity (TWA) & Android App Links
+const PINNED_ANDROID_CERT_SHA256_COLON =
+  '80:49:B7:E6:5B:87:AC:1E:95:E7:00:67:54:47:5C:49:7B:2F:B4:57:71:C1:F4:F5:8B:36:DE:EF:B3:6C:6D:2B';
+
+function normalizeSha256Fingerprint(raw: string): string | null {
+  const cleaned = raw.trim().replace(/[^a-fA-F0-9]/g, '').toUpperCase();
+  if (cleaned.length !== 64) return null;
+  return cleaned.match(/.{1,2}/g)?.join(':') || null;
+}
+
+app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+  const fingerprints = new Set<string>([PINNED_ANDROID_CERT_SHA256_COLON]);
+  const envList = String(process.env.ANDROID_PLAY_APP_SIGNING_SHA256 || '')
+    .split(/[\s,;]+/)
+    .filter(Boolean);
+  for (const item of envList) {
+    const normalized = normalizeSha256Fingerprint(item);
+    if (normalized) fingerprints.add(normalized);
+  }
+
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.status(200).json([
+    {
+      relation: [
+        'delegate_permission/common.handle_all_urls',
+        'delegate_permission/common.get_login_creds',
+      ],
+      target: {
+        namespace: 'android_app',
+        package_name: 'uz.asakaziyo.app',
+        sha256_cert_fingerprints: Array.from(fingerprints),
+      },
+    },
+  ]);
+});
+
+const LEGAL_PAGE_STYLES = `
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:radial-gradient(circle at top,#0a2a21 0%,#031814 60%);color:#F8F5EC;line-height:1.7;margin:0;padding:28px 16px 64px}
+  main{max-width:860px;margin:0 auto;background:#06251F;border:1px solid rgba(200,168,94,.32);border-radius:22px;padding:32px 28px;box-shadow:0 24px 64px rgba(0,0,0,.45)}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .brand{font-weight:800;letter-spacing:-.02em;color:#DFBD69;font-size:16px;text-decoration:none}
+  nav.legal-nav{display:flex;flex-wrap:wrap;gap:10px;font-size:13px}
+  nav.legal-nav a{color:#A7F3D0;text-decoration:none;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+  nav.legal-nav a.active{background:rgba(200,168,94,.18);border-color:rgba(200,168,94,.45);color:#FDE68A;font-weight:700}
+  h1{color:#DFBD69;font-size:26px;line-height:1.25;margin:0 0 8px}
+  h2{color:#E8CE86;font-size:18px;margin:24px 0 8px}
+  h3{color:#A7F3D0;font-size:15px;margin:16px 0 6px}
+  a{color:#6EE7B7}
+  ul,ol{padding-left:22px}
+  li{margin-bottom:6px}
+  .meta{color:#B8D4CA;font-size:13px;margin:0 0 20px}
+  .card{background:rgba(3,24,20,.65);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:16px 18px;margin:16px 0}
+  .cta{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;background:#C8A85E;color:#04120D;font-weight:800;text-decoration:none;font-size:14px;margin-top:8px}
+  .lang-bar{display:flex;gap:8px;margin:12px 0 20px;flex-wrap:wrap}
+  .lang-btn{padding:7px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#E2EFEA;font-weight:700;font-size:13px;cursor:pointer}
+  .lang-btn.active{background:#DFBD69;color:#04120D;border-color:#DFBD69}
+  .lang-section{display:none}
+  .lang-section.active{display:block}
+  code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;font-size:12px}
+`;
+
+const LEGAL_LANG_SCRIPT = `
+  <script>
+    function setLegalLang(code){
+      document.querySelectorAll('.lang-section').forEach(function(el){
+        el.classList.toggle('active', el.getAttribute('data-lang') === code);
+      });
+      document.querySelectorAll('.lang-btn').forEach(function(btn){
+        btn.classList.toggle('active', btn.getAttribute('data-lang') === code);
+      });
+      document.documentElement.lang = code;
+    }
+  </script>
+`;
+
 app.get('/privacy', (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
   res.send(`<!doctype html>
 <html lang="uz">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Maxfiylik Siyosati — ASAKA ZIYO</title>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;background:#031814;color:#F8F5EC;line-height:1.65;margin:0;padding:32px 16px}
-    main{max-width:820px;margin:0 auto;background:#06251F;border:1px solid rgba(223,189,105,.35);border-radius:20px;padding:32px}
-    h1,h2{color:#DFBD69}
-    a{color:#6EE7B7}
-    ul{padding-left:20px}
-    .meta{color:#B8D4CA;font-size:14px}
-  </style>
+  <title>Privacy Policy / Maxfiylik Siyosati — ASAKA ZIYO</title>
+  <meta name="description" content="Official Google Play Privacy Policy & Data Safety Disclosure for ASAKA ZIYO (uz.asakaziyo.app)." />
+  <style>${LEGAL_PAGE_STYLES}</style>
 </head>
 <body>
   <main>
-    <h1>ASAKA ZIYO — Maxfiylik Siyosati (Privacy Policy)</h1>
-    <p class="meta">Soʻnggi yangilanish: 2026-yil 18-noyabr · Paket ID: <code>uz.asakaziyo.app</code> · Aloqa: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a></p>
-    <h2>1. Umumiy qoidalar</h2>
-    <p>ASAKA ZIYO («MuhammadSolih Hoji» Jomeʼ Masjidi maʼrifiy ekotizimi) foydalanuvchilar shaxsiy hayoti va maxfiyligini hurmat qiladi. Ilovadan asosiy boʻlimlar (Qurʼon, Namoz vaqtlari, Hadislar, Zikrlar) uchun roʻyxatdan oʻtmasdan ham foydalanish mumkin.</p>
-    <h2>2. Qanday maʼlumotlar yigʻiladi</h2>
-    <ul>
-      <li><strong>Akkaunt maʼlumotlari (ixtiyoriy):</strong> Email yoki Google orqali kirganingizda ism, email manzili va profil rasmi (Firebase Authentication orqali).</li>
-      <li><strong>Ilova sozlamalari va ibodat rejalari:</strong> Sevimli oyatlar, xatm rejasi, namoz eslatmalari va tasbeh statistikasi (foydalanuvchi akkauntiga biriktirilgan holda).</li>
-      <li><strong>Bildirishnomalar tokeni:</strong> Faqat ruxsat berilganda azon va muhim eʼlonlarni yetkazish uchun FCM qurilma tokeni.</li>
-      <li><strong>Joylashuv (faqat ilova ochiq paytda va ruxsat berilganda):</strong> Qibla yoʻnalishi (241°) va mahalliy namoz jadvali uchun; joylashuv fonda kuzatilmaydi va uchinchi tomonlarga sotilmaydi.</li>
-      <li><strong>Kamera va Mikrofon (ixtiyoriy):</strong> Faqat foydalanuvchi oʻzi profil rasmi olganda yoki ovozli savol/qidiruv tugmasini bosganda ishlatiladi.</li>
-    </ul>
-    <h2>3. Uchinchi tomon xizmatlari</h2>
-    <p>Ilova autentifikatsiya va bulut sinxronizatsiyasi uchun Google Firebase (Auth, Firestore, Cloud Messaging) hamda Qurʼon tilovati audiosi uchun ishonchli audio serverlardan foydalanadi. Reklama SDK lari va foydalanuvchi kuzatuvchi (ad-tracking) tizimlar ishlatilmaydi.</p>
-    <h2>4. Maʼlumotlarni oʻchirish</h2>
-    <p>Foydalanuvchi istalgan vaqtda ilova ichidagi <em>Shaxsiy Profil &rarr; Akkauntni Butunlay Oʻchirish</em> tugmasi orqali yoki <a href="/delete-account">/delete-account</a> sahifasidagi koʻrsatma boʻyicha oʻz akkaunti va barcha shaxsiy yozuvlarini oʻchirishi mumkin.</p>
-    <h2>5. Bogʻlanish</h2>
-    <p>Savollar va maxfiylik boʻyicha murojaatlar: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a></p>
+    <header>
+      <a href="/" class="brand">ASAKA ZIYO</a>
+      <nav class="legal-nav" aria-label="Legal navigation">
+        <a href="/privacy" class="active">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/delete-account">Delete Account</a>
+        <a href="/">Open App</a>
+      </nav>
+    </header>
+    <h1>ASAKA ZIYO — Maxfiylik Siyosati / Privacy Policy</h1>
+    <p class="meta">Effective Date: 2026-11-30 · Package ID: <code>uz.asakaziyo.app</code> · Developer / Support: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a></p>
+
+    <div class="lang-bar" role="tablist" aria-label="Language selector">
+      <button type="button" class="lang-btn active" data-lang="uz" onclick="setLegalLang('uz')">Oʻzbekcha</button>
+      <button type="button" class="lang-btn" data-lang="en" onclick="setLegalLang('en')">English</button>
+      <button type="button" class="lang-btn" data-lang="ru" onclick="setLegalLang('ru')">Русский</button>
+    </div>
+
+    <section class="lang-section active" data-lang="uz">
+      <h2>1. Umumiy qoidalar</h2>
+      <p>ASAKA ZIYO — Andijon viloyati Asaka tumani «MuhammadSolih Hoji» jomeʼ masjidi rasmiy ilmiy-maʼrifiy raqamli ekotizimi (Web App, PWA, Google Play Android ilovasi, Telegram Mini App va Telegram Bot). Asosiy boʻlimlardan (Qurʼoni Karim, namoz vaqtlari, hadislar, zikrlar, maqolalar, yangiliklar) roʻyxatdan oʻtmasdan ham foydalanish mumkin.</p>
+      <h2>2. Yigʻiladigan maʼlumotlar (Google Play Data Safety)</h2>
+      <ul>
+        <li><strong>Shaxsiy akkaunt (ixtiyoriy):</strong> Google yoki Email orqali kirilganda ism, email manzili va profil rasmi (Firebase Authentication orqali).</li>
+        <li><strong>Ibodat va oʻqish maʼlumotlari:</strong> Xatchoʻplar, Qurʼon xatmi rejasi, namoz kundaligi, tasbeh va Hifz koʻrsatkichlari.</li>
+        <li><strong>Joylashuv (faqat foydalanuvchi ruxsati va ilova ochiq paytda):</strong> Mahalliy namoz vaqtlari, ob-havo va Qibla yoʻnalishini hisoblash uchun. Orqa fonda joylashuv kuzatilmaydi va saqlanmaydi.</li>
+        <li><strong>Bildirishnomalar tokeni (ixtiyoriy):</strong> Ruxsat berilganda namoz va eʼlon xabarnomalari uchun Firebase Cloud Messaging (FCM) tokeni.</li>
+        <li><strong>Foydalanuvchi murojaatlari:</strong> Imomga savol, izoh yoki shikoyat yuborilganda foydalanuvchi oʻzi kiritgan matn.</li>
+      </ul>
+      <h2>3. Uchinchi tomon xizmatlari va reklama yoʻqligi</h2>
+      <p>Ilovada uchinchi tomon reklamalari, reklama SDK-lari (AdMob/Ads) yoki sotuvga moʻljallangan kuzatuv trekerlari mavjud emas. Xizmatlar: Google Firebase (Auth, Firestore, Storage, FCM), Open-Meteo (ob-havo), EveryAyah / rasmiy qorilar serverlari (Qurʼon audiosi) va server-tomonlama AI Ustoz API.</p>
+      <h2>4. Xavfsizlik va shifrlash</h2>
+      <p>Barcha maʼlumotlar HTTPS/TLS orqali shifrlanib uzatiladi. Shaxsiy yozuvlar Firestore Security Rules orqali faqat akkaunt egasiga ajratilgan.</p>
+      <h2>5. Yosh chegarasi va bolalar maxfiyligi</h2>
+      <p>Ilova keng auditoriya (13+ yosh) uchun moʻljallangan boʻlib, 13 yoshgacha boʻlgan bolalardan ataylab shaxsiy maʼlumot yigʻmaydi.</p>
+      <h2>6. Maʼlumotlarni oʻchirish huquqi</h2>
+      <p>Istalgan vaqtda ilova ichidagi <em>Profil → Akkauntni Butunlay Oʻchirish</em> orqali yoki <a href="/delete-account">/delete-account</a> sahifasi hamda <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a> manzili orqali barcha shaxsiy maʼlumotlaringizni butunlay oʻchirishingiz mumkin.</p>
+    </section>
+
+    <section class="lang-section" data-lang="en">
+      <h2>1. Overview</h2>
+      <p>ASAKA ZIYO (<code>uz.asakaziyo.app</code>) is the official Islamic educational and community platform of «MuhammadSolih Hoji» Jome Mosque (Asaka, Andijan, Uzbekistan), operating across Web, PWA, Google Play Android (Trusted Web Activity), Telegram Mini App, and Telegram Bot. Core features (Holy Quran, Prayer Times, Hadiths, Dhikr, Articles, News) are fully accessible without creating an account.</p>
+      <h2>2. Data We Collect (Google Play Data Safety Alignment)</h2>
+      <ul>
+        <li><strong>Optional Account Information:</strong> Name, email address, and profile photo only when a user voluntarily signs in via Google Sign-In or Email/Password (Firebase Authentication).</li>
+        <li><strong>User-Created App Activity:</strong> Bookmarks, Quran Khatm plans, Hifz progress, Prayer Journal, and Tasbih counts tied to the user's account or local device storage.</li>
+        <li><strong>Location (Optional, Foreground Only):</strong> Requested only when the user enables local prayer time calculation, weather, or Qibla direction. Never collected in the background or sold.</li>
+        <li><strong>Push Notification Token (Optional):</strong> Firebase Cloud Messaging token stored only when the user grants notification permission.</li>
+        <li><strong>Community Inquiries / Moderation Reports:</strong> Voluntary questions submitted to Ask-an-Imam or content moderation reports.</li>
+      </ul>
+      <h2>3. Third-Party Services &amp; Zero Advertising</h2>
+      <p>ASAKA ZIYO contains <strong>no third-party ads, no AdMob/advertising SDKs, and does not sell user data</strong>. Infrastructure processors include Google Firebase (Authentication, Cloud Firestore, Cloud Storage, Cloud Messaging), Open-Meteo (weather forecast by city), EveryAyah / official mosque audio servers, and server-side Gemini AI processing for voluntary AI Assistant questions.</p>
+      <h2>4. Data Encryption &amp; Security</h2>
+      <p>All data in transit is encrypted via HTTPS/TLS. Personal user records in Cloud Firestore are isolated per authenticated user via strict Firebase Security Rules.</p>
+      <h2>5. Target Audience &amp; Children's Privacy</h2>
+      <p>ASAKA ZIYO is intended for a general audience (13+) and does not knowingly collect personal information from children under 13.</p>
+      <h2>6. Account &amp; Data Deletion</h2>
+      <p>You can permanently delete your account and all personal cloud records at any time in-app under <strong>Profile → Delete Account Permanently</strong>, or follow the external deletion workflow at <a href="/delete-account">/delete-account</a> or email <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a>.</p>
+    </section>
+
+    <section class="lang-section" data-lang="ru">
+      <h2>1. Общие положения</h2>
+      <p>ASAKA ZIYO (<code>uz.asakaziyo.app</code>) — официальная образовательно-просветительская платформа соборной мечети «МухаммадСолих Ходжи» (г. Асака, Узбекистан). Основные разделы (Коран, время намаза, хадисы, зикры, статьи и новости) доступны без регистрации.</p>
+      <h2>2. Какие данные обрабатываются</h2>
+      <ul>
+        <li><strong>Аккаунт (по желанию):</strong> Имя, email и фото профиля только при добровольном входе через Google или Email (Firebase Auth).</li>
+        <li><strong>Личные записи:</strong> Закладки, планы хатма, прогресс хифза, дневник намаза и счётчик тасбиха.</li>
+        <li><strong>Геолокация (только при открытом приложении и по разрешению):</strong> Для расчёта времени намаза, погоды и направления Киблы. Фоновое отслеживание не ведётся.</li>
+        <li><strong>Push-уведомления (по желанию):</strong> Токен FCM для напоминаний о намазе и важных объявлений.</li>
+      </ul>
+      <h2>3. Отсутствие рекламы и передача данных</h2>
+      <p>Приложение не содержит сторонних рекламных SDK и не продаёт пользовательские данные. Все соединения защищены шифрованием HTTPS/TLS.</p>
+      <h2>4. Удаление аккаунта и данных</h2>
+      <p>Вы можете в любой момент полностью удалить аккаунт в разделе <strong>Профиль → Удалить аккаунт</strong>, на странице <a href="/delete-account">/delete-account</a> или по запросу на <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a>.</p>
+    </section>
   </main>
+  ${LEGAL_LANG_SCRIPT}
+</body>
+</html>`);
+});
+
+app.get('/terms', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.send(`<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Terms of Service / Foydalanish Shartlari — ASAKA ZIYO</title>
+  <meta name="description" content="Terms of Service for ASAKA ZIYO (uz.asakaziyo.app)." />
+  <style>${LEGAL_PAGE_STYLES}</style>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/" class="brand">ASAKA ZIYO</a>
+      <nav class="legal-nav" aria-label="Legal navigation">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms" class="active">Terms of Service</a>
+        <a href="/delete-account">Delete Account</a>
+        <a href="/">Open App</a>
+      </nav>
+    </header>
+    <h1>ASAKA ZIYO — Foydalanish Shartlari / Terms of Service</h1>
+    <p class="meta">Effective Date: 2026-11-30 · Package ID: <code>uz.asakaziyo.app</code> · Contact: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a></p>
+
+    <div class="lang-bar" role="tablist" aria-label="Language selector">
+      <button type="button" class="lang-btn active" data-lang="uz" onclick="setLegalLang('uz')">Oʻzbekcha</button>
+      <button type="button" class="lang-btn" data-lang="en" onclick="setLegalLang('en')">English</button>
+      <button type="button" class="lang-btn" data-lang="ru" onclick="setLegalLang('ru')">Русский</button>
+    </div>
+
+    <section class="lang-section active" data-lang="uz">
+      <h2>1. Xizmat maqsadi</h2>
+      <p>ASAKA ZIYO — ilmiy-maʼrifiy, diniy taʼlim va jamoat axborot platformasidir. Taqdim etilgan maqolalar, namoz vaqtlari, AI Ustoz javoblari va maʼlumotnomalar maʼrifiy maqsadda beriladi. Muhim sharʼiy masalalarda rasmiy ulamolar va Oʻzbekiston Musulmonlari Idorasi fatvo markaziga murojaat qilish tavsiya etiladi.</p>
+      <h2>2. Foydalanuvchi odobi va UGC moderatsiya</h2>
+      <p>Izohlar, savollar va murojaatlarda haqorat, spam, adovat qoʻzgʻatuvchi yoki qonunga zid kontent joylashtirish taqiqlanadi. Har bir foydalanuvchi nomaqbul kontent ustidan shikoyat yuborishi («Shikoyat qilish») yoki muallifni bloklashi mumkin.</p>
+      <h2>3. Mualliflik huquqlari va manbalar</h2>
+      <p>Qurʼoni Karim matni (Usmoniy rasmi), tarjima va maʼrifiy materiallarning manbalari koʻrsatiladi. Platformaning dizayni, logotipi va tahririyat maqolalari ASAKA ZIYO mulki hisoblanadi.</p>
+      <h2>4. Aloqa</h2>
+      <p>Barcha savollar va shikoyatlar uchun: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a>.</p>
+    </section>
+
+    <section class="lang-section" data-lang="en">
+      <h2>1. Educational Purpose</h2>
+      <p>ASAKA ZIYO provides Islamic educational content, prayer schedules, Quran reading/audio, and community news for informational and spiritual benefit. Automated AI responses are educational aids and do not replace formal religious rulings (fatwa) from qualified scholars.</p>
+      <h2>2. Acceptable Use &amp; User-Generated Content (UGC)</h2>
+      <p>Users must not submit abusive, defamatory, spam, or unlawful content in comments or inquiries. In-app Report and Block controls are enforced and moderated by administrators.</p>
+      <h2>3. Intellectual Property &amp; Attribution</h2>
+      <p>Original editorial articles, branding, and software belong to ASAKA ZIYO. Classical texts, translations, and recitations are credited to their respective authors and reciters.</p>
+      <h2>4. Contact</h2>
+      <p>For legal, copyright, or support inquiries: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a>.</p>
+    </section>
+
+    <section class="lang-section" data-lang="ru">
+      <h2>1. Назначение сервиса</h2>
+      <p>ASAKA ZIYO предоставляет образовательно-просветительские материалы, расписание намаза, тексты и аудио Корана, новости мечети. Ответы ИИ-помощника носят справочный характер и не заменяют официальных фетв квалифицированных учёных.</p>
+      <h2>2. Правила поведения и модерация</h2>
+      <p>Запрещена публикация оскорблений, спама и противоправного контента. В приложении доступны функции жалобы и блокировки.</p>
+      <h2>3. Контакты</h2>
+      <p>Поддержка и правовые вопросы: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a>.</p>
+    </section>
+  </main>
+  ${LEGAL_LANG_SCRIPT}
 </body>
 </html>`);
 });
 
 app.get('/delete-account', (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300');
   res.send(`<!doctype html>
 <html lang="uz">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Akkaunt va Maʼlumotlarni Oʻchirish — ASAKA ZIYO</title>
-  <style>
-    body{font-family:system-ui,-apple-system,sans-serif;background:#031814;color:#F8F5EC;line-height:1.65;margin:0;padding:32px 16px}
-    main{max-width:760px;margin:0 auto;background:#06251F;border:1px solid rgba(223,189,105,.35);border-radius:20px;padding:32px}
-    h1,h2{color:#DFBD69}
-    a{color:#6EE7B7}
-    ol,ul{padding-left:20px}
-  </style>
+  <title>Delete Account &amp; Data / Akkauntni Oʻchirish — ASAKA ZIYO</title>
+  <meta name="description" content="Official Google Play Account and Personal Data Deletion Portal for ASAKA ZIYO (uz.asakaziyo.app)." />
+  <style>${LEGAL_PAGE_STYLES}</style>
 </head>
 <body>
   <main>
-    <h1>ASAKA ZIYO — Akkaunt va Shaxsiy Maʼlumotlarni Oʻchirish</h1>
-    <p>Google Play maʼlumotlar xavfsizligi talablariga muvofiq siz ASAKA ZIYO akkauntingizni va unga bogʻlangan barcha shaxsiy maʼlumotlarni mustaqil ravishda oʻchirishingiz mumkin.</p>
-    <h2>Ilova ichida tezkor oʻchirish:</h2>
-    <ol>
-      <li>ASAKA ZIYO ilovasini oching va <strong>Profil</strong> boʻlimiga kiring.</li>
-      <li>Pastdagi <strong>«Xavfsizlik &amp; Akkauntni Oʻchirish»</strong> blokidan <strong>«Akkauntni Butunlay Oʻchirish»</strong> tugmasini bosing.</li>
-      <li>Tasdiqlashdan soʻng Firebase Authentication akkauntingiz va Firestoreʼdagi barcha shaxsiy yozuvlaringiz (profil, xatm rejalari, namoz kundaligi, tasbeh seanslari, roʻza qaydlari, AI suhbatlari va FCM tokeni) butunlay oʻchiriladi.</li>
-    </ol>
-    <h2>Ilovaga kira olmasangiz (Email orqali soʻrov):</h2>
-    <p>Roʻyxatdan oʻtgan email manzilingizdan <a href="mailto:asakaziyo0@gmail.com?subject=ASAKA%20ZIYO%20Akkauntni%20Ochirish">asakaziyo0@gmail.com</a> manziliga «Akkauntni oʻchirish» mavzusi bilan xat yuboring. Soʻrov 72 soat ichida bajariladi.</p>
+    <header>
+      <a href="/" class="brand">ASAKA ZIYO</a>
+      <nav class="legal-nav" aria-label="Legal navigation">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
+        <a href="/delete-account" class="active">Delete Account</a>
+        <a href="/">Open App</a>
+      </nav>
+    </header>
+    <h1>ASAKA ZIYO — Akkaunt va Shaxsiy Maʼlumotlarni Oʻchirish / Delete Account</h1>
+    <p class="meta">Package ID: <code>uz.asakaziyo.app</code> · Support: <a href="mailto:asakaziyo0@gmail.com">asakaziyo0@gmail.com</a></p>
+
+    <div class="lang-bar" role="tablist" aria-label="Language selector">
+      <button type="button" class="lang-btn active" data-lang="uz" onclick="setLegalLang('uz')">Oʻzbekcha</button>
+      <button type="button" class="lang-btn" data-lang="en" onclick="setLegalLang('en')">English</button>
+      <button type="button" class="lang-btn" data-lang="ru" onclick="setLegalLang('ru')">Русский</button>
+    </div>
+
+    <section class="lang-section active" data-lang="uz">
+      <p>Google Play maʼlumotlar xavfsizligi siyosatiga muvofiq siz ASAKA ZIYO akkauntingizni va unga bogʻlangan barcha shaxsiy maʼlumotlarni istalgan vaqtda mustaqil ravishda butunlay oʻchirishingiz mumkin.</p>
+      <div class="card">
+        <h2>1-usul: Ilova ichida darhol oʻchirish (Tavsiya etiladi)</h2>
+        <ol>
+          <li>ASAKA ZIYO ilovasini oching va <strong>Profil</strong> boʻlimiga oʻting.</li>
+          <li><strong>«Maxfiylik va Akkaunt Xavfsizligi»</strong> qismidan <strong>«Akkauntni Butunlay Oʻchirish»</strong> tugmasini bosing.</li>
+          <li>Tasdiqlashdan soʻng akkauntingiz va barcha shaxsiy bulut maʼlumotlaringiz darhol oʻchiriladi.</li>
+        </ol>
+        <a class="cta" href="/profile">Ilovadagi Profil boʻlimini ochish →</a>
+      </div>
+      <h2>Qaysi maʼlumotlar butunlay oʻchiriladi?</h2>
+      <ul>
+        <li>Firebase Authentication hisobi (email, ism, profil rasmi).</li>
+        <li>Firestore shaxsiy toʻplamlari: <code>users</code>, <code>khatmPlans</code>, <code>prayerJournal</code>, <code>tasbihSessions</code>, <code>fastingJournals</code>, <code>userAchievements</code>, <code>aiConversations</code>, <code>bookBookmarks</code>, <code>fcmTokens</code>.</li>
+        <li>Saqlash muddati: shaxsiy maʼlumotlar oʻchirilgandan soʻng <strong>0 kun</strong> saqlanadi (butunlay yoʻq qilinadi).</li>
+      </ul>
+      <h2>2-usul: Ilovaga kira olmasangiz (Veb/Email soʻrov)</h2>
+      <p>Roʻyxatdan oʻtgan email manzilingizdan <a href="mailto:asakaziyo0@gmail.com?subject=ASAKA%20ZIYO%20Account%20Deletion%20Request">asakaziyo0@gmail.com</a> manziliga <em>«ASAKA ZIYO Account Deletion Request»</em> mavzusi bilan xat yuboring. Soʻrov 72 soat ichida tasdiqlanib bajariladi.</p>
+    </section>
+
+    <section class="lang-section" data-lang="en">
+      <p>In compliance with Google Play Account Deletion requirements, you may permanently delete your ASAKA ZIYO account and all associated personal data at any time.</p>
+      <div class="card">
+        <h2>Option 1: Instant Self-Service Deletion (In-App or Web)</h2>
+        <ol>
+          <li>Open ASAKA ZIYO and navigate to <strong>Profile</strong> (<code>/profile</code>).</li>
+          <li>Sign in to verify ownership, then scroll to <strong>Privacy &amp; Account Security</strong>.</li>
+          <li>Tap <strong>Delete Account Permanently</strong> and confirm. Your Firebase Authentication user and all personal cloud records are purged immediately.</li>
+        </ol>
+        <a class="cta" href="/profile">Open Profile to Delete Account →</a>
+      </div>
+      <h2>Data Deleted &amp; Retention</h2>
+      <ul>
+        <li><strong>Deleted immediately:</strong> Firebase Authentication credentials, profile document (<code>users</code>), <code>khatmPlans</code>, <code>prayerJournal</code>, <code>tasbihSessions</code>, <code>fastingJournals</code>, <code>userAchievements</code>, <code>aiConversations</code>, <code>bookBookmarks</code>, and <code>fcmTokens</code>.</li>
+        <li><strong>Retention period:</strong> 0 days after confirmation (permanent deletion; no personal data is retained).</li>
+      </ul>
+      <h2>Option 2: Email Deletion Request (If Unable to Sign In)</h2>
+      <p>Send an email from your registered address to <a href="mailto:asakaziyo0@gmail.com?subject=ASAKA%20ZIYO%20Account%20Deletion%20Request">asakaziyo0@gmail.com</a> with subject <code>ASAKA ZIYO Account Deletion Request</code>. Requests are verified and completed within 72 hours.</p>
+    </section>
+
+    <section class="lang-section" data-lang="ru">
+      <p>В соответствии с требованиями Google Play вы можете навсегда удалить свой аккаунт ASAKA ZIYO и все связанные с ним персональные данные.</p>
+      <div class="card">
+        <h2>Способ 1: Мгновенное удаление в приложении</h2>
+        <ol>
+          <li>Откройте раздел <strong>Профиль</strong> (<code>/profile</code>).</li>
+          <li>Нажмите <strong>«Удалить аккаунт навсегда»</strong> в блоке безопасности и подтвердите действие.</li>
+        </ol>
+        <a class="cta" href="/profile">Перейти в Профиль →</a>
+      </div>
+      <h2>Способ 2: Запрос по электронной почте</h2>
+      <p>Напишите с вашего зарегистрированного адреса на <a href="mailto:asakaziyo0@gmail.com?subject=ASAKA%20ZIYO%20Account%20Deletion%20Request">asakaziyo0@gmail.com</a>. Запрос выполняется в течение 72 часов, срок хранения удалённых личных данных — 0 дней.</p>
+    </section>
   </main>
+  ${LEGAL_LANG_SCRIPT}
 </body>
 </html>`);
 });
@@ -7502,6 +7770,71 @@ app.use(
   })
 );
 
+// ASAKA ZIYO Editorial Media Portal & Advanced Articles CMS (2026 Universal Ecosystem)
+const editorialCms = new EditorialCmsService({
+  serverWriteFirestoreDoc,
+  onPublishToTelegram: async (payload) => {
+    const publicBase = (
+      process.env.APP_URL ||
+      process.env.SHARED_APP_URL ||
+      'https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app'
+    ).replace(/\/+$/, '');
+    const pathSegment =
+      payload.kind === 'article'
+        ? 'articles'
+        : payload.kind === 'news'
+        ? 'news'
+        : payload.kind === 'announcement'
+        ? 'announcements'
+        : 'events';
+    const canonicalUrl = `${publicBase}/media/${pathSegment}/${payload.slug}`;
+    triggerEcosystemSync(
+      payload.kind === 'event' ? 'announcement' : payload.kind,
+      payload.id,
+      'published',
+      {
+        title: payload.title,
+        summary: `${payload.summary}\n\n🔗 ${canonicalUrl}`,
+        category: payload.category,
+      },
+      payload.actor
+    );
+  },
+});
+
+app.use(
+  '/api/editorial',
+  createEditorialCmsRouter({
+    cms: editorialCms,
+    requireAdminAuth,
+    getActorName: (req) => {
+      const token = extractAdminTokenFromRequest(req);
+      const sess = token ? verifyServerSessionToken(token) : null;
+      return sess?.username || 'admin';
+    },
+  })
+);
+
+function getPublicRequestOrigin(req: Request): string {
+  const configured = (process.env.APP_URL || '').trim();
+  if (configured && /^https?:\/\//i.test(configured)) return configured.replace(/\/+$/, '');
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`).split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
+app.get('/robots.txt', (req: Request, res: Response) => {
+  res.type('text/plain; charset=utf-8').send(buildRobotsTxt(getPublicRequestOrigin(req)));
+});
+
+app.get('/sitemap.xml', (req: Request, res: Response) => {
+  res.type('application/xml; charset=utf-8').send(buildSitemapXml(getPublicRequestOrigin(req), editorialCms));
+});
+
+app.get(['/rss.xml', '/feed.xml'], (req: Request, res: Response) => {
+  res.type('application/rss+xml; charset=utf-8').send(buildRssFeedXml(getPublicRequestOrigin(req), editorialCms));
+});
+
 // ASAKA ZIYO Telegram Platform (Unified Ecosystem V4 — mounted strictly under /api/telegram/platform/*)
 const telegramPlatform = createTelegramPlatformRouter({
   requireAdminAuth,
@@ -7513,7 +7846,52 @@ const telegramPlatform = createTelegramPlatformRouter({
   globalPrayerEcosystem,
   quranEcosystem,
   subscriptionEcosystem,
-  centralContentReader: () => readDatabase() as any,
+  centralContentReader: () => {
+    const baseDb = readDatabase() as any;
+    const publicBase = (
+      process.env.APP_URL ||
+      'https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app'
+    ).replace(/\/+$/, '');
+    const edArticles = editorialCms.listArticles({ limit: 50 }).items.map((a) => ({
+      id: a.id,
+      slug: a.slug,
+      title: a.title,
+      subtitle: a.subtitle,
+      excerpt: `${a.excerpt}\n🔗 ${publicBase}/media/articles/${a.slug}`,
+      category: a.categorySlug,
+      author: editorialCms.getAuthorById(a.authorId)?.name || 'ASAKA ZIYO Tahririyati',
+      date: a.publishedAt.slice(0, 10),
+      readTimeMinutes: a.readTimeMinutes,
+      url: `${publicBase}/media/articles/${a.slug}`,
+      content: a.blocks.map((b) => b.text || '').filter(Boolean),
+    }));
+    const edNews = editorialCms.listNews({ limit: 50 }).items.map((n) => ({
+      id: n.id,
+      slug: n.slug,
+      title: n.title,
+      summary: `${n.summary}\n🔗 ${publicBase}/media/news/${n.slug}`,
+      category: n.categorySlug,
+      date: n.publishedAt.slice(0, 10),
+      source: n.sourceName,
+      url: `${publicBase}/media/news/${n.slug}`,
+    }));
+    const edAnnouncements = editorialCms.listAnnouncements().items.map((an) => ({
+      id: an.id,
+      slug: an.slug,
+      title: an.title,
+      content: `${an.body}\n🔗 ${publicBase}/media/announcements/${an.slug}`,
+      date: an.publishedAt.slice(0, 10),
+      isUrgent: Boolean(an.isUrgent),
+      url: `${publicBase}/media/announcements/${an.slug}`,
+    }));
+    return {
+      ...baseDb,
+      articles: [...edArticles, ...(Array.isArray(baseDb.articles) ? baseDb.articles : [])],
+      news: [...edNews, ...(Array.isArray(baseDb.news) ? baseDb.news : [])],
+      announcements: [...edAnnouncements, ...(Array.isArray(baseDb.announcements) ? baseDb.announcements : [])],
+      editorialOverview: editorialCms.getPublicOverview(),
+    };
+  },
   appReleaseService,
   centralAdminWriter: {
     updatePrayerTime: async ({ prayerKey, newTime, actorTelegramId }) => {
@@ -7868,13 +8246,40 @@ async function startServer() {
         hmr: false,
         ws: false,
       },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    // Server-side SEO metadata + JSON-LD + semantic <noscript> injection for all HTML routes
+    app.get('*', async (req: Request, res: Response, next: express.NextFunction) => {
+      const accept = String(req.headers.accept || '');
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/uploads/') ||
+        req.path.includes('.') ||
+        (!accept.includes('text/html') && !accept.includes('*/*'))
+      ) {
+        next();
+        return;
+      }
+      try {
+        const indexPath = path.join(__dirname, 'index.html');
+        const template = fs.readFileSync(indexPath, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, template);
+        const origin = getPublicRequestOrigin(req);
+        const seo = resolveRouteSeo(req.path, origin, editorialCms);
+        const finalHtml = injectSeoIntoHtml(transformed, seo, origin);
+        res.status(seo.statusCode).setHeader('Content-Type', 'text/html; charset=utf-8').send(finalHtml);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
     const distPath = path.join(__dirname, 'dist');
     app.use(
       express.static(distPath, {
+        index: false,
         setHeaders: (res, filePath) => {
           const base = path.basename(filePath);
           if (base === 'index.html' || base === 'sw.js' || base === 'registerSW.js' || base.endsWith('.webmanifest')) {
@@ -7885,9 +8290,18 @@ async function startServer() {
         },
       })
     );
-    app.get('*', (_req: Request, res: Response) => {
+    app.get('*', (req: Request, res: Response) => {
+      const indexPath = path.join(distPath, 'index.html');
+      const origin = getPublicRequestOrigin(req);
+      const seo = resolveRouteSeo(req.path, origin, editorialCms);
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      res.sendFile(path.join(distPath, 'index.html'));
+      try {
+        const rawHtml = fs.readFileSync(indexPath, 'utf8');
+        const finalHtml = injectSeoIntoHtml(rawHtml, seo, origin);
+        res.status(seo.statusCode).setHeader('Content-Type', 'text/html; charset=utf-8').send(finalHtml);
+      } catch {
+        res.status(seo.statusCode).sendFile(indexPath);
+      }
     });
   }
 

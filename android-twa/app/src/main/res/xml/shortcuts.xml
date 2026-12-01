@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quran"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_quran_short"
+        android:shortcutLongLabel="@string/shortcut_quran_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="uz.asakaziyo.app"
+            android:targetClass="uz.asakaziyo.app.LauncherActivity"
+            android:data="https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/quran" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="prayer"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_prayer_short"
+        android:shortcutLongLabel="@string/shortcut_prayer_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="uz.asakaziyo.app"
+            android:targetClass="uz.asakaziyo.app.LauncherActivity"
+            android:data="https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/prayer-times" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="media"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_media_short"
+        android:shortcutLongLabel="@string/shortcut_media_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="uz.asakaziyo.app"
+            android:targetClass="uz.asakaziyo.app.LauncherActivity"
+            android:data="https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/media" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="dhikr"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_dhikr_short"
+        android:shortcutLongLabel="@string/shortcut_dhikr_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="uz.asakaziyo.app"
+            android:targetClass="uz.asakaziyo.app.LauncherActivity"
+            android:data="https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/dhikr" />
+    </shortcut>
+</shortcuts>

@@ -26,7 +26,7 @@ import {
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
 interface HeaderProps {
-  activeTab: NavigationTab;
+  activeTab: NavigationTab | 'not_found';
   onSelectTab: (tab: NavigationTab) => void;
   favoritesCount: number;
   unreadNotificationsCount?: number;
@@ -37,6 +37,7 @@ interface HeaderProps {
   onOpenChatModal?: () => void;
   onOpenSearch?: () => void;
   onOpenTvMode?: () => void;
+  onOpenMoreMenu?: () => void;
 }
 
 const SECTION_META: Partial<Record<NavigationTab, { labelKey: string; fallback: string }>> = {
@@ -94,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
     setToolsOpen(false);
   };
 
-  const activeSection = SECTION_META[activeTab];
+  const activeSection = activeTab !== 'not_found' ? SECTION_META[activeTab] : undefined;
 
   const getThemeIcon = () => {
     if (theme === 'light') return <Sun className="w-[17px] h-[17px] text-[#064E3B]" />;
@@ -176,8 +177,21 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               type="button"
-              onClick={() => handleNavClick('ai_assistant')}
+              onClick={() => handleNavClick('media_center')}
               className={`hidden sm:inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                activeTab === 'media_center'
+                  ? 'bg-[#064E3B] text-[#F7F5F0] dark:bg-[#C8A85E] dark:text-[#071410]'
+                  : 'bg-[#064E3B]/8 text-[#064E3B] hover:bg-[#064E3B]/14 dark:bg-white/[0.06] dark:text-[#EAE6DB] dark:hover:bg-white/[0.12]'
+              }`}
+              title="ASAKA ZIYO Medialar Portali"
+            >
+              <span>Medialar</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleNavClick('ai_assistant')}
+              className={`hidden md:inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 activeTab === 'ai_assistant'
                   ? 'bg-[#064E3B] text-[#F7F5F0] dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/30'
                   : 'bg-[#064E3B]/8 text-[#064E3B] hover:bg-[#064E3B]/14 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/18'
@@ -239,7 +253,7 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'border-[#064E3B]/10 dark:border-white/[0.09] bg-white/75 dark:bg-white/[0.04] text-[#334F46] dark:text-[#D4DDD8] hover:border-[#064E3B]/25 dark:hover:border-white/[0.2]'
                 }`}
                 aria-label="Tezkor xizmatlar va vositalar"
-                title="Tezkor vositalar (TV, APK, Sevimlilar, Admin)"
+                title="Tezkor vositalar (PWA, TV, Sevimlilar, Admin)"
               >
                 {toolsOpen ? <X className="w-4 h-4" /> : <Grid2x2 className="w-4 h-4" />}
                 {!toolsOpen && (unreadMessagesCount > 0 || favoritesCount > 0) && (
@@ -266,7 +280,7 @@ export const Header: React.FC<HeaderProps> = ({
                           Platforma vositalari
                         </span>
                         <span className="text-[10px] font-mono-numbers text-emerald-600 dark:text-emerald-400 font-semibold">
-                          v5.0.0
+                          PWA · 2026
                         </span>
                       </div>
 
@@ -276,12 +290,16 @@ export const Header: React.FC<HeaderProps> = ({
                             type="button"
                             onClick={() => {
                               setToolsOpen(false);
-                              onOpenInstallModal();
+                              if (isInstallable) {
+                                promptInstall();
+                              } else {
+                                onOpenInstallModal();
+                              }
                             }}
                             className="flex flex-col items-start gap-1.5 p-3 rounded-2xl bg-[#064E3B] text-[#F7F5F0] dark:bg-[#C8A85E] dark:text-[#07110D] font-bold text-xs cursor-pointer hover:brightness-105 transition-all"
                           >
-                            <Download className="w-4 h-4" />
-                            <span>Android APK</span>
+                            <Smartphone className="w-4 h-4" />
+                            <span>Ilova (PWA)</span>
                           </button>
                         )}
                         {onOpenTvMode && (

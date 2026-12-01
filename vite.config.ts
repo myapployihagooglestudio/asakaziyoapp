@@ -9,7 +9,7 @@ export default defineConfig(({ command }) => {
     process.env.NODE_ENV = 'production';
   }
   return {
-    base: './',
+    base: '/',
     plugins: [
       {
         name: 'disable-vite-client-ws',
@@ -36,14 +36,15 @@ export default defineConfig(({ command }) => {
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
           'icon.svg',
+          'offline.html',
         ],
         manifest: {
           id: '/',
           name: 'ASAKA ZIYO',
           short_name: 'ASAKA ZIYO',
           description: "Asaka shahri va mintaqa ahli uchun ilmiy-ma'rifiy islomiy raqamli ekotizim.",
-          theme_color: '#071614',
-          background_color: '#071614',
+          theme_color: '#060B09',
+          background_color: '#060B09',
           display: 'standalone',
           orientation: 'portrait',
           start_url: '/',
@@ -73,21 +74,28 @@ export default defineConfig(({ command }) => {
               name: "Qur'oni Karim",
               short_name: "Qur'on",
               description: "Qur'on o'qish va tinglash",
-              url: '/#quran',
+              url: '/quran',
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
             },
             {
               name: 'Namoz vaqtlari',
               short_name: 'Namoz',
-              description: 'Asaka shahri namoz vaqtlari',
-              url: '/#prayer',
+              description: 'Asaka va jahon namoz vaqtlari',
+              url: '/prayer-times',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
+            },
+            {
+              name: 'Medialar',
+              short_name: 'Medialar',
+              description: 'Maqolalar, yangiliklar, audio va Reels',
+              url: '/media',
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
             },
             {
               name: 'Tasbeh va Zikrlar',
               short_name: 'Zikr',
               description: 'Raqamli tasbeh va zikrlar',
-              url: '/#dhikr',
+              url: '/dhikr',
               icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }],
             },
           ],
@@ -99,8 +107,15 @@ export default defineConfig(({ command }) => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallbackDenylist: [
             /^\/api\//,
+            /^\/\.well-known\//,
             /^\/privacy$/,
+            /^\/terms$/,
             /^\/delete-account$/,
+            /^\/offline\.html$/,
+            /^\/robots\.txt$/,
+            /^\/sitemap\.xml$/,
+            /^\/rss\.xml$/,
+            /^\/feed\.xml$/,
             /\.apk$/i,
             /\.aab$/i,
             /^\/downloads\//,
@@ -108,6 +123,21 @@ export default defineConfig(({ command }) => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2}'],
           globIgnores: ['**/*.apk', '**/*.aab', '**/*.mp4', '**/*.mp3'],
           runtimeCaching: [
+            {
+              urlPattern: /\/api\/editorial\/(overview|articles|news|audio|reels|galleries|announcements|events|categories)/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'asaka-editorial-api-v1',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

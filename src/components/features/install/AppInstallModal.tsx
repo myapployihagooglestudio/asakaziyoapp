@@ -114,7 +114,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
 
   const { isInstallable, isInstalled, isIOS, promptInstall, isOnline } = usePWAInstall();
 
-  const [activeTab, setActiveTab] = useState<'apk' | 'offline_manager' | 'pwa' | 'features'>('apk');
+  const [activeTab, setActiveTab] = useState<'apk' | 'offline_manager' | 'pwa' | 'features'>('pwa');
   const [apkInfo, setApkInfo] = useState<APKReleaseInfo>(ASAKA_ZIYO_APK_RELEASE);
   const [isDownloadingApk, setIsDownloadingApk] = useState(false);
   const [apkProgress, setApkProgress] = useState<number>(0);
@@ -203,8 +203,8 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={getLocalized("ASAKA ZIYO — Mobil Ilova & Oflayn Markaz")}
-      subtitle={getLocalized(`Rasmiy Android APK v${apkInfo.version} (Build ${apkInfo.buildCode}) va Oflayn Yuklamalar Boshqaruvi`)}
+      title={getLocalized("ASAKA ZIYO — Oʻrnatiladigan PWA Ilova & Oflayn Markaz")}
+      subtitle={getLocalized("Android, iOS va Desktop uchun tezkor PWA oʻrnatish va oflayn kutubxona boshqaruvi")}
       size="lg"
     >
       <div className="space-y-5 text-stone-800 dark:text-stone-200">
@@ -222,24 +222,14 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                   ASAKA ZIYO
                 </h3>
                 <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md bg-[#c9a84c] text-[#04120e]">
-                  v{apkInfo.version} (Build {apkInfo.buildCode})
+                  Installable PWA · 2026
                 </span>
-                <span
-                  className={`px-2 py-0.5 text-[10px] font-semibold rounded-md border ${
-                    apkInfo.apkAvailable
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                      : 'bg-amber-500/20 text-amber-200 border-amber-500/35'
-                  }`}
-                >
-                  {apkInfo.apkAvailable
-                    ? apkInfo.signed
-                      ? 'Signed Release APK'
-                      : 'Verified APK'
-                    : 'APK Tayyorlanmoqda'}
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-md border bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
+                  Web + PWA + Telegram
                 </span>
               </div>
               <p className="text-xs text-stone-300 mt-1">
-                {apkInfo.packageId} · {apkInfo.fileSizeDisplay} · {apkInfo.minAndroid}
+                Oflayn rejim · Avtomatik yangilanish · Android, iOS va kompyuterda ishlaydi
               </p>
             </div>
           </div>
@@ -265,19 +255,19 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
           </div>
         </div>
 
-        {/* Navigation Tabs */}
+        {/* Navigation Tabs (PWA Primary) */}
         <div className="flex overflow-x-auto no-scrollbar border-b border-stone-200 dark:border-emerald-950/80 gap-1">
           <button
             type="button"
-            onClick={() => setActiveTab('apk')}
+            onClick={() => setActiveTab('pwa')}
             className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'apk'
+              activeTab === 'pwa'
                 ? 'border-[#c9a84c] text-[#c9a84c]'
                 : 'border-transparent text-stone-400 hover:text-stone-200'
             }`}
           >
-            <Download className="w-4 h-4" />
-            <span>Android APK v{apkInfo.version}</span>
+            <Smartphone className="w-4 h-4" />
+            <span>Ilovani oʻrnatish (PWA)</span>
           </button>
 
           <button
@@ -295,19 +285,6 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
 
           <button
             type="button"
-            onClick={() => setActiveTab('pwa')}
-            className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'pwa'
-                ? 'border-[#c9a84c] text-[#c9a84c]'
-                : 'border-transparent text-stone-400 hover:text-stone-200'
-            }`}
-          >
-            <Smartphone className="w-4 h-4" />
-            <span>Tezkor Oʻrnatish (PWA)</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setActiveTab('features')}
             className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'features'
@@ -316,7 +293,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>Texnik Tasdiq</span>
+            <span>PWA Imkoniyatlari</span>
           </button>
         </div>
 

@@ -529,6 +529,35 @@
       "audioSourceType": "firebase_storage",
       "externalCdnConfigured": false,
       "firebaseStorageSurahsCount": 0,
+      "verifiedExternalSurahsCount": 0,
+      "_serverSyncedAt": "2026-11-29T00:25:40.398Z"
+    },
+    "jahongir_qori_ne_matov_e2e_test_1796019076303": {
+      "id": "jahongir_qori_ne_matov_e2e_test_1796019076303",
+      "nameUz": "Jahongir qori Ne'matov (E2E test_1796019076303)",
+      "nameAr": "Jahongir qori Ne'matov (E2E test_1796019076303)",
+      "nameLatn": "Jahongir qori Ne'matov (E2E test_1796019076303)",
+      "countryUz": "O'zbekiston",
+      "styleUz": "Murattal",
+      "bioUz": "E2E test qori profili",
+      "isActive": true,
+      "isVerified": true,
+      "isFeatured": false,
+      "isProtectedPermanent": false,
+      "sortOrder": 20,
+      "uploadedSurahsCount": 0,
+      "verifiedSurahsCount": 0,
+      "publishedSurahsCount": 0,
+      "syncedSurahsCount": 0,
+      "archivedSurahsCount": 0,
+      "missingSurahsCount": 114,
+      "isCompleteReady": false,
+      "createdAt": "2026-11-30T06:11:16.833Z",
+      "updatedAt": "2026-11-30T06:11:16.833Z",
+      "updatedBy": "asakaziyo0@gmail.com",
+      "audioSourceType": "firebase_storage",
+      "externalCdnConfigured": false,
+      "firebaseStorageSurahsCount": 0,
       "verifiedExternalSurahsCount": 0
     }
   },
@@ -1185,6 +1214,36 @@
       "tracks": [],
       "createdAt": "2026-11-29T00:25:38.943Z",
       "updatedAt": "2026-11-29T00:25:38.943Z"
+    },
+    "pl_usr_1796019077691_03ae4a": {
+      "id": "pl_usr_1796019077691_03ae4a",
+      "ownerUserId": "web_free_test_1796019076303",
+      "isOfficial": false,
+      "isPublic": true,
+      "shareSlug": "tonggi_tilovat-f69c",
+      "titleUz": "Tonggi tilovat",
+      "descriptionUz": "",
+      "category": "custom",
+      "coverColor": "#064E3B",
+      "offlineRecommended": false,
+      "tracks": [],
+      "createdAt": "2026-11-30T06:11:17.691Z",
+      "updatedAt": "2026-11-30T06:11:17.691Z"
+    },
+    "pl_usr_1796019077800_f44e23": {
+      "id": "pl_usr_1796019077800_f44e23",
+      "ownerUserId": "web_free_test_1796019076303",
+      "isOfficial": false,
+      "isPublic": true,
+      "shareSlug": "kechki_tilovat-3813",
+      "titleUz": "Kechki tilovat",
+      "descriptionUz": "",
+      "category": "custom",
+      "coverColor": "#064E3B",
+      "offlineRecommended": false,
+      "tracks": [],
+      "createdAt": "2026-11-30T06:11:17.800Z",
+      "updatedAt": "2026-11-30T06:11:17.800Z"
     }
   },
   "tajweedLessons": {
@@ -1799,9 +1858,73 @@
           "nextReviewAt": "2026-11-30T00:25:39.046Z"
         }
       ]
+    },
+    "student_test_1796019076303": {
+      "userId": "student_test_1796019076303",
+      "lastReadSurah": 1,
+      "lastReadAyah": 1,
+      "lastReadPage": 1,
+      "dailyGoalAyahs": 10,
+      "dailyGoalMinutes": 15,
+      "todayAyahsRead": 0,
+      "todayDateStr": "2026-11-30",
+      "streakDays": 0,
+      "favoriteQariIds": [
+        "mishary"
+      ],
+      "favoriteTrackKeys": [],
+      "bookmarks": [],
+      "notes": [],
+      "memorizedAyahKeys": [],
+      "completedLessonIds": [
+        "tajweed-01-nun-sakin",
+        "tajweed-02-qalqala",
+        "tajweed-03-mim-sakin"
+      ],
+      "masteredLetterIds": [],
+      "hifzRanges": [],
+      "quizScores": {
+        "eq-01": {
+          "bestScore": 100,
+          "attempts": 1,
+          "passed": true,
+          "lastAt": "2026-11-30T06:11:17.894Z"
+        }
+      },
+      "certificates": [
+        {
+          "id": "cert_beg_1796019077898",
+          "titleUz": "ASAKA ZIYO — Tajvid Boshlangʻich Bosqich Sertifikati",
+          "level": "beginner",
+          "issuedAt": "2026-11-30T06:11:17.898Z",
+          "verificationCode": "AZ-TAJ-28310A"
+        }
+      ],
+      "updatedAt": "2026-11-30T06:11:17.898Z",
+      "hifzItems": [
+        {
+          "surahNumber": 1,
+          "ayahFrom": 1,
+          "ayahTo": 7,
+          "easeFactor": 2.5,
+          "intervalDays": 1,
+          "repetitions": 1,
+          "masteryScore": 85,
+          "nextReviewAt": "2026-12-01T06:11:17.895Z"
+        }
+      ]
     }
   },
   "auditLogs": [
+    {
+      "id": "qaud_1796019076834_aee586",
+      "actor": "asakaziyo0@gmail.com",
+      "action": "QARI_CREATED",
+      "targetType": "qari",
+      "targetId": "jahongir_qori_ne_matov_e2e_test_1796019076303",
+      "summary": "Qori: Jahongir qori Ne'matov (E2E test_1796019076303)",
+      "createdAt": "2026-11-30T06:11:16.834Z"
+    },
     {
       "id": "qaud_1795911940397_fe8676",
       "actor": "asakaziyo0@gmail.com",
@@ -2109,5 +2232,5 @@
       "createdAt": "2026-11-25T05:12:24.590Z"
     }
   ],
-  "updatedAt": "2026-11-29T00:25:40.397Z"
+  "updatedAt": "2026-11-30T06:11:17.898Z"
 }

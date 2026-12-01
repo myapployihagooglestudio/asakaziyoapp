@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   BookOpen,
@@ -33,10 +33,14 @@ import {
   saveSearchHistoryQuery,
   removeSearchHistoryQuery,
 } from '../../../utils/searchEngine';
+import { editorialApi } from '../../../utils/editorialClient';
 
 interface GlobalSearchViewProps {
   onNavigate: (tab: NavigationTab) => void;
+  onNavigatePath?: (path: string) => void;
 }
+
+type ExtendedSearchResult = SearchResultItem & { canonicalPath?: string };
 
 const CATEGORIES: { id: SearchCategory; label: string; icon: React.ReactNode }[] = [
   { id: 'all', label: 'Barchasi', icon: <Sparkles className="w-3.5 h-3.5" /> },
@@ -50,17 +54,141 @@ const CATEGORIES: { id: SearchCategory; label: string; icon: React.ReactNode }[]
   { id: 'media', label: 'Media & Video', icon: <PlayCircle className="w-3.5 h-3.5" /> },
 ];
 
-export const GlobalSearchView: React.FC<GlobalSearchViewProps> = ({ onNavigate }) => {
-  const [query, setQuery] = useState('');
+export const GlobalSearchView: React.FC<GlobalSearchViewProps> = ({ onNavigate, onNavigatePath }) => {
+  const [query, setQuery] = useState(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('q') || '';
+    } catch {
+      return '';
+    }
+  });
   const [selectedCategory, setSelectedCategory] = useState<SearchCategory>('all');
   const [history, setHistory] = useState<string[]>(getSearchHistory());
   const [currentPage, setCurrentPage] = useState(1);
+  const [editorialResults, setEditorialResults] = useState<ExtendedSearchResult[]>([]);
   const pageSize = 10;
 
-  const results = useMemo(() => {
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setEditorialResults([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      editorialApi
+        .searchAll(q)
+        .then((res) => {
+          if (!active) return;
+          const mapped: ExtendedSearchResult[] = [
+            ...(res.articles || []).map((a) => ({
+              id: `ed_art_${a.id}`,
+              category: 'articles' as SearchCategory,
+              categoryLabelUz: 'Maqola',
+              title: a.title,
+              subtitle: a.subtitle || 'ASAKA ZIYO Maqolalar',
+              snippet: a.excerpt || '',
+              date: a.publishedAt?.slice(0, 10),
+              routeTab: 'media_center' as NavigationTab,
+              routeId: a.slug,
+              score: 95,
+              canonicalPath: `/media/articles/${a.slug}`,
+            })),
+            ...(res.news || []).map((n) => ({
+              id: `ed_news_${n.id}`,
+              category: 'news' as SearchCategory,
+              categoryLabelUz: 'Yangilik',
+              title: n.title,
+              subtitle: `Manba: ${n.sourceName}`,
+              snippet: n.summary || '',
+              date: n.publishedAt?.slice(0, 10),
+              routeTab: 'media_center' as NavigationTab,
+              routeId: n.slug,
+              score: 92,
+              canonicalPath: `/media/news/${n.slug}`,
+            })),
+            ...(res.audio || []).map((au) => ({
+              id: `ed_aud_${au.id}`,
+              category: 'media' as SearchCategory,
+              categoryLabelUz: 'Audio',
+              title: au.title,
+              subtitle: au.speakerName,
+              snippet: au.description || '',
+              routeTab: 'media_center' as NavigationTab,
+              routeId: au.slug,
+              score: 88,
+              canonicalPath: `/media/audio/${au.slug}`,
+            })),
+            ...(res.reels || []).map((r) => ({
+              id: `ed_reel_${r.id}`,
+              category: 'media' as SearchCategory,
+              categoryLabelUz: 'Reels',
+              title: r.title,
+              subtitle: r.authorName,
+              snippet: r.caption || '',
+              routeTab: 'media_center' as NavigationTab,
+              routeId: r.slug,
+              score: 86,
+              canonicalPath: `/media/reels/${r.slug}`,
+            })),
+            ...(res.galleries || []).map((g) => ({
+              id: `ed_gal_${g.id}`,
+              category: 'media' as SearchCategory,
+              categoryLabelUz: 'Foto galereya',
+              title: g.title,
+              subtitle: `${g.photos?.length || 0} surat`,
+              snippet: g.subtitle || '',
+              routeTab: 'media_center' as NavigationTab,
+              routeId: g.slug,
+              score: 84,
+              canonicalPath: `/media/gallery/${g.slug}`,
+            })),
+            ...(res.announcements || []).map((an) => ({
+              id: `ed_ann_${an.id}`,
+              category: 'announcements' as SearchCategory,
+              categoryLabelUz: 'Eʼlon',
+              title: an.title,
+              subtitle: an.location || 'Asaka',
+              snippet: an.summary || '',
+              routeTab: 'media_center' as NavigationTab,
+              routeId: an.slug,
+              score: 85,
+              canonicalPath: `/media/announcements/${an.slug}`,
+            })),
+            ...(res.events || []).map((ev) => ({
+              id: `ed_evt_${ev.id}`,
+              category: 'announcements' as SearchCategory,
+              categoryLabelUz: 'Tadbir',
+              title: ev.title,
+              subtitle: `${ev.eventDate} · ${ev.location}`,
+              snippet: ev.summary || '',
+              routeTab: 'media_center' as NavigationTab,
+              routeId: ev.slug,
+              score: 85,
+              canonicalPath: `/media/events/${ev.slug}`,
+            })),
+          ];
+          setEditorialResults(mapped);
+        })
+        .catch(() => {
+          if (active) setEditorialResults([]);
+        });
+    }, 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  const results = useMemo<ExtendedSearchResult[]>(() => {
     if (!query.trim()) return [];
-    return performGlobalSearch(query, selectedCategory);
-  }, [query, selectedCategory]);
+    const localRes: ExtendedSearchResult[] = performGlobalSearch(query, selectedCategory);
+    const filteredEditorial =
+      selectedCategory === 'all'
+        ? editorialResults
+        : editorialResults.filter((item) => item.category === selectedCategory);
+    return [...filteredEditorial, ...localRes];
+  }, [query, selectedCategory, editorialResults]);
 
   const totalPages = Math.ceil(results.length / pageSize);
   const paginatedResults = results.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -85,9 +213,13 @@ export const GlobalSearchView: React.FC<GlobalSearchViewProps> = ({ onNavigate }
     setHistory(getSearchHistory());
   };
 
-  const handleResultClick = (item: SearchResultItem) => {
+  const handleResultClick = (item: ExtendedSearchResult) => {
     saveSearchHistoryQuery(query || item.title);
-    onNavigate(item.routeTab);
+    if (item.canonicalPath && onNavigatePath) {
+      onNavigatePath(item.canonicalPath);
+    } else {
+      onNavigate(item.routeTab);
+    }
   };
 
   return (

@@ -30,25 +30,33 @@ import {
   Moon,
   Bell,
   Crown,
+  Film,
+  Images,
+  Megaphone,
+  CalendarDays,
 } from 'lucide-react';
 
 import { triggerTactileHaptic } from '../../utils/motionSystem';
 
 interface DesktopSidebarProps {
-  activeTab: NavigationTab;
+  activeTab: NavigationTab | 'not_found';
+  currentPath?: string;
   onSelectTab: (tab: NavigationTab) => void;
+  onNavigatePath?: (path: string) => void;
   onOpenTvMode?: () => void;
   prayerSchedule?: PrayerSchedule;
 }
 
 interface SidebarSection {
   title: string;
-  items: { id: NavigationTab; labelKey: string; fallback: string; icon: React.ReactNode }[];
+  items: { id: NavigationTab; path?: string; labelKey: string; fallback: string; icon: React.ReactNode }[];
 }
 
 export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   activeTab,
+  currentPath = '/',
   onSelectTab,
+  onNavigatePath,
   onOpenTvMode,
   prayerSchedule,
 }) => {
@@ -108,12 +116,18 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       ],
     },
     {
-      title: 'Ilm va Media',
+      title: 'Medialar & Maqolalar',
       items: [
-        { id: 'articles', labelKey: 'articles', fallback: 'Maqola va Yangilik', icon: <Newspaper className="w-[18px] h-[18px]" /> },
+        { id: 'media_center', path: '/media', labelKey: 'media_center', fallback: 'Media Markaz', icon: <Newspaper className="w-[18px] h-[18px]" /> },
+        { id: 'articles', path: '/media/articles', labelKey: 'articles', fallback: 'Maqolalar', icon: <BookOpen className="w-[18px] h-[18px]" /> },
+        { id: 'news', path: '/media/news', labelKey: 'news', fallback: 'Yangiliklar', icon: <Newspaper className="w-[18px] h-[18px]" /> },
+        { id: 'media_center', path: '/media/audio', labelKey: 'media_audio', fallback: 'Audiolar', icon: <Headphones className="w-[18px] h-[18px]" /> },
+        { id: 'media_center', path: '/media/reels', labelKey: 'media_reels', fallback: 'Reels', icon: <Film className="w-[18px] h-[18px]" /> },
+        { id: 'media_center', path: '/media/gallery', labelKey: 'media_gallery', fallback: 'Foto galereya', icon: <Images className="w-[18px] h-[18px]" /> },
+        { id: 'announcements', path: '/media/announcements', labelKey: 'announcements', fallback: 'Eʼlonlar', icon: <Megaphone className="w-[18px] h-[18px]" /> },
+        { id: 'mosque_events', path: '/media/events', labelKey: 'mosque_events', fallback: 'Tadbirlar', icon: <CalendarDays className="w-[18px] h-[18px]" /> },
         { id: 'library', labelKey: 'library', fallback: 'Islomiy Kutubxona', icon: <Library className="w-[18px] h-[18px]" /> },
         { id: 'scholars', labelKey: 'scholars', fallback: 'Ulamolar va Qorilar', icon: <Users className="w-[18px] h-[18px]" /> },
-        { id: 'media_center', labelKey: 'media_center', fallback: 'Media va Video', icon: <Headphones className="w-[18px] h-[18px]" /> },
       ],
     },
     {
@@ -211,16 +225,24 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               </div>
             )}
             {sec.items.map((item) => {
-              const isActive = activeTab === item.id;
+              const isActive = item.path
+                ? item.path === '/media'
+                  ? currentPath === '/media'
+                  : currentPath === item.path || currentPath.startsWith(`${item.path}/`)
+                : activeTab === item.id;
               const label = t(`navigation:${item.labelKey}`, item.fallback);
               return (
                 <button
-                  key={item.id}
+                  key={`${item.id}-${item.path || item.labelKey}`}
                   type="button"
                   title={collapsed ? label : undefined}
                   onClick={() => {
                     triggerTactileHaptic(6);
-                    onSelectTab(item.id);
+                    if (item.path && onNavigatePath) {
+                      onNavigatePath(item.path);
+                    } else {
+                      onSelectTab(item.id);
+                    }
                   }}
                   className={`relative w-full flex items-center ${
                     collapsed ? 'justify-center px-0' : 'gap-3 px-3'

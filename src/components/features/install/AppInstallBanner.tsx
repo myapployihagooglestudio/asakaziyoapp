@@ -78,11 +78,11 @@ export const AppInstallBanner: React.FC<AppInstallBannerProps> = ({
                 PWA
               </span>
               <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#c9a84c] text-[#04120e]">
-                APK v5.0.0
+                Oflayn Tayyor
               </span>
             </div>
             <p className="text-[11px] text-stone-300 truncate mt-0.5">
-              {getLocalized("Bosh ekranga oʻrnatish (PWA) yoki rasmiy Android APK v5.0.0 yuklash")}
+              {getLocalized("ASAKA ZIYO ilovasini bosh ekranga oʻrnating — tezkor, toʻliq ekran va oflayn")}
             </p>
           </div>
         </div>
@@ -95,16 +95,16 @@ export const AppInstallBanner: React.FC<AppInstallBannerProps> = ({
                 const ok = await promptInstall();
                 if (ok) setDismissed(true);
               }}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
             >
               <Smartphone className="w-3.5 h-3.5 text-emerald-300" />
-              <span>{getLocalized("Oʻrnatish (PWA)")}</span>
+              <span>{getLocalized("Oʻrnatish")}</span>
             </button>
           ) : isIOS ? (
             <button
               type="button"
               onClick={onOpenInstallModal}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer whitespace-nowrap"
             >
               <Smartphone className="w-3.5 h-3.5 text-emerald-300" />
               <span>{getLocalized("iOS Oʻrnatish")}</span>
@@ -117,7 +117,7 @@ export const AppInstallBanner: React.FC<AppInstallBannerProps> = ({
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#c9a84c] text-[#04120e] text-xs font-bold hover:bg-[#d8b85c] transition-colors shadow-sm cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>{getLocalized("APK Yuklash")}</span>
+            <span>{getLocalized("Oflayn Markaz")}</span>
           </button>
 
           <button

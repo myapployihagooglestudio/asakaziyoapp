@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_quran_short">Qurʼon</string>
+    <string name="shortcut_quran_long">Qurʼoni Karim</string>
+    <string name="shortcut_prayer_short">Namoz</string>
+    <string name="shortcut_prayer_long">Namoz vaqtlari</string>
+    <string name="shortcut_media_short">Medialar</string>
+    <string name="shortcut_media_long">Maqolalar va Medialar</string>
+    <string name="shortcut_dhikr_short">Zikr</string>
+    <string name="shortcut_dhikr_long">Tasbeh va Zikrlar</string>
+</resources>

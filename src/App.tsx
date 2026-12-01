@@ -166,12 +166,25 @@ const MosquesDirectoryView = lazy(() =>
 const MediaCenterView = lazy(() =>
   import('./components/features/media/MediaCenterView').then((m) => ({ default: m.MediaCenterView }))
 );
+const EditorialMediaRouter = lazy(() =>
+  import('./components/features/editorial/EditorialMediaRouter').then((m) => ({
+    default: m.EditorialMediaRouter,
+  }))
+);
 const OnboardingModal = lazy(() =>
   import('./components/ui/OnboardingModal').then((m) => ({ default: m.OnboardingModal }))
 );
 const PrivacyPolicyModal = lazy(() =>
   import('./components/features/legal/PrivacyPolicyModal').then((m) => ({ default: m.PrivacyPolicyModal }))
 );
+import { NotFoundPage } from './components/features/editorial/EditorialShared';
+import {
+  parseAppRoute,
+  tabToCanonicalPath,
+  resolveTelegramStartParamPath,
+} from './utils/appRouter';
+import { applyDefaultSeoForRoute } from './utils/seoManager';
+import { editorialApi } from './utils/editorialClient';
 import { pageTransitionVariants } from './utils/motionSystem';
 import i18n, { SUPPORTED_LOCALES, SupportedLocale } from './i18n';
 import {
@@ -192,7 +205,7 @@ import {
   resolveInitialDeepLinkTab,
 } from './utils/telegramMiniApp';
 import { navigateWithViewTransition } from './utils/viewTransitions';
-import { Search, Download, Tv, MessageCircle, ChevronRight } from 'lucide-react';
+import { Search, Smartphone, Tv, MessageCircle, ChevronRight } from 'lucide-react';
 
 const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
@@ -205,30 +218,34 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavigationTab>(() => {
-    const deepLinkTab = resolveInitialDeepLinkTab();
-    if (deepLinkTab) return deepLinkTab;
+  const [currentPath, setCurrentPath] = useState<string>(() => {
     if (typeof window !== 'undefined') {
-      const pathName = (window.location.pathname || '').toLowerCase();
-      const hashVal = (window.location.hash || '').toLowerCase();
-      if (pathName.startsWith('/masjid-tv') || hashVal === '#masjid-tv' || hashVal === '#masjid_tv') {
-        return 'masjid_tv';
+      // Check Telegram WebApp start_param first
+      try {
+        const tgStart = (window as unknown as { Telegram?: { WebApp?: { initDataUnsafe?: { start_param?: string } } } })
+          .Telegram?.WebApp?.initDataUnsafe?.start_param;
+        const tgPath = resolveTelegramStartParamPath(tgStart);
+        if (tgPath) return tgPath;
+      } catch {
+        // ignore
       }
-      if (pathName.startsWith('/display') || hashVal === '#display') {
-        return 'display';
+      const parsed = parseAppRoute(
+        window.location.pathname,
+        window.location.hash,
+        window.location.search
+      );
+      if (parsed.pathname && parsed.pathname !== '/') {
+        return parsed.pathname;
       }
-      if (pathName.startsWith('/admin') || hashVal.includes('admin')) {
-        return 'admin';
-      }
-      if (pathName.startsWith('/ai') || hashVal.includes('ai_assistant')) {
-        return 'ai_assistant';
-      }
-      if (pathName.startsWith('/quran-quiz') || hashVal.includes('quran_quiz')) {
-        return 'quran_quiz';
-      }
+      const deepLinkTab = resolveInitialDeepLinkTab();
+      if (deepLinkTab) return tabToCanonicalPath(deepLinkTab);
+      return parsed.pathname || '/';
     }
-    return 'home';
+    return '/';
   });
+
+  const parsedRoute = React.useMemo(() => parseAppRoute(currentPath), [currentPath]);
+  const activeTab = parsedRoute.tab;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileMenuSearch, setMobileMenuSearch] = useState('');
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
@@ -462,45 +479,51 @@ export default function App() {
     setSettings((prev) => ({ ...prev, ...partial }));
   };
 
-  const handleNavigate = (tab: NavigationTab) => {
-    navigateWithViewTransition(() => {
-      setActiveTab(tab);
-    });
-    if (settings.hapticFeedback) {
-      triggerTelegramHaptic('selection');
-    }
-    try {
-      if (typeof window !== 'undefined' && window.history?.pushState) {
-        if (tab === 'masjid_tv') {
-          window.history.pushState({ tab }, '', '/masjid-tv');
-        } else if (tab === 'display') {
-          const nextPath =
-            window.location.pathname === '/display' && window.location.search
-              ? `/display${window.location.search}`
-              : '/display';
-          window.history.pushState({ tab }, '', nextPath);
-        } else if (
-          window.location.pathname.startsWith('/display') ||
-          window.location.pathname.startsWith('/masjid-tv')
-        ) {
-          window.history.pushState({ tab }, '', `/#${tab}`);
-        } else {
-          window.history.pushState({ tab }, '', `#${tab}`);
-        }
+  const handleNavigatePath = React.useCallback(
+    (rawPath: string, replace = false) => {
+      const normalized = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+      const [pathPart] = normalized.split('?');
+      navigateWithViewTransition(() => {
+        setCurrentPath(pathPart || '/');
+      });
+      if (settings.hapticFeedback) {
+        triggerTelegramHaptic('selection');
       }
-    } catch {
-      // ignore
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setIsMobileMenuOpen(false);
-    setMobileMenuSearch('');
-  };
+      try {
+        if (typeof window !== 'undefined' && window.history?.pushState) {
+          if (replace) {
+            window.history.replaceState({ path: normalized }, '', normalized);
+          } else {
+            window.history.pushState({ path: normalized }, '', normalized);
+          }
+        }
+      } catch {
+        // ignore history error
+      }
+      editorialApi.engage({ kind: 'page', action: 'view', idOrSlug: pathPart || '/' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setIsMobileMenuOpen(false);
+      setMobileMenuSearch('');
+    },
+    [settings.hapticFeedback]
+  );
+
+  const handleNavigate = React.useCallback(
+    (tab: NavigationTab) => {
+      if (tab === 'display' && typeof window !== 'undefined' && window.location.pathname === '/display' && window.location.search) {
+        handleNavigatePath(`/display${window.location.search}`);
+        return;
+      }
+      handleNavigatePath(tabToCanonicalPath(tab));
+    },
+    [handleNavigatePath]
+  );
 
   // Initialize Telegram Mini App native bridge (ready, expand, safe-area insets, deep links, HMAC verification & cross-platform sync)
   useEffect(() => {
     const isDarkNow = document.documentElement.classList.contains('dark');
     const cleanup = initTelegramMiniApp(isDarkNow, (startTab) => {
-      setActiveTab(startTab);
+      handleNavigate(startTab);
     });
 
     // Honor explicit ?lang= query param from Telegram Bot / Mini App deep links
@@ -575,33 +598,31 @@ export default function App() {
     };
   }, []);
 
-  // Sync Telegram native BackButton with active screen
+  // Sync document SEO metadata on every route change
   useEffect(() => {
-    syncTelegramBackButton(activeTab !== 'home', () => {
-      handleNavigate('home');
+    applyDefaultSeoForRoute(parsedRoute);
+  }, [parsedRoute]);
+
+  // Sync Telegram native BackButton with active screen & multi-page history
+  useEffect(() => {
+    syncTelegramBackButton(currentPath !== '/', () => {
+      if (typeof window !== 'undefined' && window.history.length > 1) {
+        window.history.back();
+      } else {
+        handleNavigatePath('/');
+      }
     });
-  }, [activeTab]);
+  }, [currentPath, handleNavigatePath]);
 
   // Preserve browser back/forward navigation history & global keyboard shortcuts (Ctrl+K, Shift+T)
   useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
-      if (window.location.pathname.toLowerCase().startsWith('/masjid-tv')) {
-        setActiveTab('masjid_tv');
-        return;
-      }
-      if (window.location.pathname.toLowerCase().startsWith('/display')) {
-        setActiveTab('display');
-        return;
-      }
-      const stateTab = e.state?.tab as NavigationTab | undefined;
-      if (stateTab) {
-        setActiveTab(stateTab);
-      } else if (window.location.hash) {
-        const hashTab = window.location.hash.replace('#', '') as NavigationTab;
-        if (hashTab) setActiveTab(hashTab);
-      } else {
-        setActiveTab('home');
-      }
+    const handlePopState = () => {
+      const parsed = parseAppRoute(
+        window.location.pathname,
+        window.location.hash,
+        window.location.search
+      );
+      setCurrentPath(parsed.pathname || '/');
     };
 
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -725,16 +746,7 @@ export default function App() {
     return (
       <MotionConfig reducedMotion="user">
         <Suspense fallback={lazyViewFallback}>
-          <MasjidTvTabloPage
-            onExitToApp={() => {
-              try {
-                window.history.pushState({ tab: 'home' }, '', '/');
-              } catch {
-                // ignore
-              }
-              setActiveTab('home');
-            }}
-          />
+          <MasjidTvTabloPage onExitToApp={() => handleNavigatePath('/')} />
         </Suspense>
       </MotionConfig>
     );
@@ -745,16 +757,7 @@ export default function App() {
     return (
       <MotionConfig reducedMotion="user">
         <Suspense fallback={lazyViewFallback}>
-          <SmartMosqueDisplayPage
-            onExitToApp={() => {
-              try {
-                window.history.pushState({ tab: 'home' }, '', '/');
-              } catch {
-                // ignore
-              }
-              setActiveTab('home');
-            }}
-          />
+          <SmartMosqueDisplayPage onExitToApp={() => handleNavigatePath('/')} />
         </Suspense>
       </MotionConfig>
     );
@@ -814,14 +817,16 @@ export default function App() {
         <div className="flex-1 flex w-full max-w-[1600px] mx-auto">
           <DesktopSidebar
             activeTab={activeTab}
+            currentPath={currentPath}
             onSelectTab={handleNavigate}
+            onNavigatePath={handleNavigatePath}
             onOpenTvMode={() => setIsTvModalOpen(true)}
             prayerSchedule={prayerSchedule}
           />
           <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24 lg:pb-12">
             <AnimatePresence mode="wait">
               <motion.div
-                key={activeTab}
+                key={currentPath}
                 variants={pageTransitionVariants}
                 initial="initial"
                 animate="animate"
@@ -977,7 +982,9 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'search' && <GlobalSearchView onNavigate={handleNavigate} />}
+        {activeTab === 'search' && (
+          <GlobalSearchView onNavigate={handleNavigate} onNavigatePath={handleNavigatePath} />
+        )}
 
         {activeTab === 'achievements' && <IslamicAchievementsView />}
 
@@ -989,7 +996,23 @@ export default function App() {
 
         {activeTab === 'mosques' && <MosquesDirectoryView />}
 
-        {activeTab === 'media_center' && <MediaCenterView />}
+        {activeTab === 'media_center' &&
+          (parsedRoute.mediaRoute ? (
+            <EditorialMediaRouter
+              currentPath={currentPath}
+              mediaRoute={parsedRoute.mediaRoute}
+              favorites={favorites}
+              onNavigatePath={handleNavigatePath}
+              onToggleFavorite={handleToggleFavorite}
+              isFavorited={isFavorited}
+            />
+          ) : (
+            <MediaCenterView />
+          ))}
+
+        {activeTab === 'not_found' && (
+          <NotFoundPage pathname={currentPath} onNavigatePath={handleNavigatePath} />
+        )}
         </Suspense>
               </motion.div>
             </AnimatePresence>
@@ -1044,10 +1067,10 @@ export default function App() {
                 className="w-full min-h-[48px] flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#064E3B] dark:bg-[#10B981] text-white dark:text-[#04120D] font-semibold text-xs cursor-pointer transition-opacity hover:opacity-95"
               >
                 <span className="flex items-center gap-2">
-                  <Download className="w-4 h-4 shrink-0" />
-                  <span>Android APK yuklab olish</span>
+                  <Smartphone className="w-4 h-4 shrink-0" />
+                  <span>Ilovani oʻrnatish (PWA)</span>
                 </span>
-                <span className="text-[11px] font-mono-numbers opacity-85">v5.0.0</span>
+                <span className="text-[11px] font-mono-numbers opacity-85">Oflayn</span>
               </button>
 
               <button

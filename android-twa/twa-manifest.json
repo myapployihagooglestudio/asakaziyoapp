@@ -1,0 +1,84 @@
+{
+  "packageId": "uz.asakaziyo.app",
+  "host": "ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app",
+  "name": "ASAKA ZIYO",
+  "launcherName": "ASAKA ZIYO",
+  "display": "standalone",
+  "themeColor": "#060B09",
+  "themeColorDark": "#060B09",
+  "navigationColor": "#060B09",
+  "navigationColorDark": "#060B09",
+  "navigationDividerColor": "#060B09",
+  "navigationDividerColorDark": "#060B09",
+  "backgroundColor": "#060B09",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 250,
+  "signingKey": {
+    "path": "./keystore.jks",
+    "alias": "asakaziyo"
+  },
+  "appVersionName": "7.1.0",
+  "appVersionCode": 701,
+  "shortcuts": [
+    {
+      "name": "Qur'oni Karim",
+      "shortName": "Qur'on",
+      "url": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/quran",
+      "chosenIconUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/pwa-192x192.png"
+    },
+    {
+      "name": "Namoz vaqtlari",
+      "shortName": "Namoz",
+      "url": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/prayer-times",
+      "chosenIconUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/pwa-192x192.png"
+    },
+    {
+      "name": "Medialar",
+      "shortName": "Medialar",
+      "url": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/media",
+      "chosenIconUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/pwa-192x192.png"
+    },
+    {
+      "name": "Tasbeh va Zikrlar",
+      "shortName": "Zikr",
+      "url": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/dhikr",
+      "chosenIconUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/",
+  "minSdkVersion": 24,
+  "targetSdkVersion": 36,
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "name": "pinned-production-upload-key",
+      "value": "80:49:B7:E6:5B:87:AC:1E:95:E7:00:67:54:47:5C:49:7B:2F:B4:57:71:C1:F4:F5:8B:36:DE:EF:B3:6C:6D:2B"
+    }
+  ],
+  "additionalTrustedOrigins": [
+    "https://asakaziyo.uz",
+    "https://www.asakaziyo.uz"
+  ],
+  "retainedBundles": [],
+  "appVersion": "7.1.0"
+}

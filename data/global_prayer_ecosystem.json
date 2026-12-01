@@ -2,6 +2,168 @@
   "asakaManualArchive": {
     "versions": [
       {
+        "versionId": "asaka-v26-1796019056715",
+        "versionNumber": 26,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "time": "01:30",
+            "nameUz": "Tahajjud",
+            "nameAr": "التَّهَجُّد",
+            "key": "tahajjud",
+            "id": "p-0"
+          },
+          {
+            "id": "p-01",
+            "key": "subh",
+            "time": "05:50",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "nameUz": "Subh (Saharlik)",
+            "nameAr": "الصُّبْح"
+          },
+          {
+            "iqamahTime": "06:30",
+            "time": "05:50",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "key": "bomdod",
+            "nameUz": "Bomdod",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "key": "quyosh",
+            "id": "p-2",
+            "nameUz": "Quyosh",
+            "nameAr": "الشُّرُوق"
+          },
+          {
+            "nameAr": "الظُّهْر",
+            "nameUz": "Peshin",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "key": "peshin",
+            "id": "p-3",
+            "iqamahTime": "12:50",
+            "time": "12:45"
+          },
+          {
+            "key": "asr",
+            "iqamahTime": "15:15",
+            "id": "p-4",
+            "time": "15:10",
+            "nameAr": "العَصْر",
+            "nameUz": "Asr",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha"
+          },
+          {
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameUz": "Shom",
+            "nameAr": "المَغْرِب",
+            "id": "p-5",
+            "iqamahTime": "16:55",
+            "time": "16:55",
+            "key": "shom"
+          },
+          {
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "time": "18:30",
+            "nameUz": "Xufton",
+            "nameAr": "العِشَاء",
+            "key": "xufton",
+            "iqamahTime": "18:40",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-30T06:10:56.472Z",
+        "note": "Oldingi tasdiqlangan versiyaga qaytildi (v22 · 2026-11-02)"
+      },
+      {
+        "versionId": "asaka-v25-1796019055696",
+        "versionNumber": 25,
+        "date": "2026-11-02",
+        "formattedDateUz": "2-Noyabr, Dushanba, 2026",
+        "hijriDate": "22 Jumodul avval, 1448",
+        "times": [
+          {
+            "descriptionUz": "Kechasi uyqudan uygʻonib oʻqiladigan qimmatli nafl namozi",
+            "nameAr": "التَّهَجُّد",
+            "id": "p-0",
+            "key": "tahajjud",
+            "time": "01:30",
+            "nameUz": "Tahajjud"
+          },
+          {
+            "time": "05:50",
+            "nameAr": "الصُّبْح",
+            "key": "subh",
+            "nameUz": "Subh (Saharlik)",
+            "descriptionUz": "Subhi sodiq kirishi, saharlik (imsoq) toʻxtash vaqti",
+            "id": "p-01"
+          },
+          {
+            "nameUz": "Bomdod",
+            "iqamahTime": "06:30",
+            "key": "bomdod",
+            "time": "04:59",
+            "id": "p-1",
+            "descriptionUz": "Tong yorishishidan quyosh chiqishigacha boʻlgan vaqt",
+            "nameAr": "الفَجْر"
+          },
+          {
+            "nameUz": "Quyosh",
+            "time": "06:46",
+            "descriptionUz": "Quyosh koʻtarilishi (namoz oʻqish makruh boʻlgan vaqt)",
+            "nameAr": "الشُّرُوق",
+            "id": "p-2",
+            "key": "quyosh"
+          },
+          {
+            "iqamahTime": "12:50",
+            "key": "peshin",
+            "nameUz": "Peshin",
+            "time": "12:45",
+            "descriptionUz": "Quyosh tikkadan oqqandan asrgacha boʻlgan vaqt",
+            "id": "p-3",
+            "nameAr": "الظُّهْر"
+          },
+          {
+            "key": "asr",
+            "nameUz": "Asr",
+            "time": "15:10",
+            "descriptionUz": "Har bir narsaning soyasi oʻziga teng boʻlgandan quyosh botguncha",
+            "id": "p-4",
+            "iqamahTime": "15:15",
+            "nameAr": "العَصْر"
+          },
+          {
+            "nameUz": "Shom",
+            "time": "18:19",
+            "id": "p-5",
+            "descriptionUz": "Quyosh toʻliq botgandan soʻnggi shafaq yoʻqolguncha",
+            "nameAr": "المَغْرِب",
+            "key": "shom",
+            "iqamahTime": "16:55"
+          },
+          {
+            "iqamahTime": "18:40",
+            "descriptionUz": "Qizil shafaq botgandan soʻnggi tong otguncha boʻlgan vaqt",
+            "nameUz": "Xufton",
+            "key": "xufton",
+            "time": "18:30",
+            "nameAr": "العِشَاء",
+            "id": "p-6"
+          }
+        ],
+        "publishedBy": "asakaziyo0@gmail.com",
+        "publishedAt": "2026-11-30T06:10:55.390Z",
+        "note": "Automated verification test publish (will be rolled back)"
+      },
+      {
         "versionId": "asaka-v22-1795594189975",
         "versionNumber": 22,
         "date": "2026-11-02",
@@ -1148,8 +1310,8 @@
     "customGlobalCities": [],
     "adminImportedUzTables": {},
     "lastUzbekistanAudit": {
-      "generatedAt": "2026-11-25T08:09:53.124Z",
-      "auditedDate": "2026-11-25",
+      "generatedAt": "2026-11-30T06:11:00.826Z",
+      "auditedDate": "2026-11-30",
       "sources": [
         {
           "id": "fatvo_uz",
@@ -1159,9 +1321,9 @@
           "scrapingAllowed": false,
           "reachable": true,
           "httpStatus": 200,
-          "latencyMs": 2531,
+          "latencyMs": 2574,
           "notesUz": "Rasmiy HTML portal. Ochiq REST JSON API mavjud emas; ruxsatsiz scraping taqiqlangan. Admin rasmiy jadval importi orqali tasdiqlash tavsiya etiladi.",
-          "checkedAt": "2026-11-25T08:09:53.124Z"
+          "checkedAt": "2026-11-30T06:11:00.826Z"
         },
         {
           "id": "muslim_uz",
@@ -1171,9 +1333,9 @@
           "scrapingAllowed": false,
           "reachable": false,
           "httpStatus": null,
-          "latencyMs": 5002,
+          "latencyMs": 5003,
           "notesUz": "O‘MI rasmiy veb-portali. Ochiq JSON API taqdim etilmagan; ruxsatsiz scraping qo‘llanilmaydi. Rasmiy oylik taqvim Admin Import mexanizmi orqali kiritiladi.",
-          "checkedAt": "2026-11-25T08:09:53.124Z"
+          "checkedAt": "2026-11-30T06:11:00.826Z"
         },
         {
           "id": "namoz_vaqti_uz",
@@ -1183,9 +1345,9 @@
           "scrapingAllowed": true,
           "reachable": true,
           "httpStatus": 200,
-          "latencyMs": 351,
+          "latencyMs": 350,
           "notesUz": "Ochiq ?format=json endpointi faol va 14 hudud markazlari bo‘yicha O‘MI taqvimi bilan daqiqalik taqqoslash uchun foydalanilmoqda.",
-          "checkedAt": "2026-11-25T08:09:53.124Z"
+          "checkedAt": "2026-11-30T06:11:00.826Z"
         },
         {
           "id": "islomapi_uz",
@@ -1195,9 +1357,9 @@
           "scrapingAllowed": true,
           "reachable": false,
           "httpStatus": 502,
-          "latencyMs": 1549,
+          "latencyMs": 1268,
           "notesUz": "Uchinchi tomon API hozirda barqaror emas (HTTP 502) — asosiy manba sifatida tayanilmaydi.",
-          "checkedAt": "2026-11-25T08:09:53.124Z"
+          "checkedAt": "2026-11-30T06:11:00.826Z"
         }
       ],
       "regionResults": [
@@ -1206,60 +1368,60 @@
           "regionName": "Qoraqalpog‘iston Respublikasi",
           "cityId": "uz-karakalpakstan-nukus",
           "cityName": "Nukus",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": 39,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "06:39",
-              "referenceTime": "06:39",
+              "engineTime": "06:44",
+              "referenceTime": "06:44",
               "diffMinutes": 0
             },
             {
               "prayerKey": "quyosh",
-              "engineTime": "08:04",
-              "referenceTime": "08:04",
+              "engineTime": "08:10",
+              "referenceTime": "08:10",
               "diffMinutes": 0
             },
             {
               "prayerKey": "peshin",
-              "engineTime": "12:51",
-              "referenceTime": "12:48",
+              "engineTime": "12:53",
+              "referenceTime": "12:50",
               "diffMinutes": 3
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:51",
-              "referenceTime": "15:50",
-              "diffMinutes": 1
+              "engineTime": "15:48",
+              "referenceTime": "15:48",
+              "diffMinutes": 0
             },
             {
               "prayerKey": "shom",
-              "engineTime": "17:35",
-              "referenceTime": "17:36",
+              "engineTime": "17:33",
+              "referenceTime": "17:34",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:49",
-              "referenceTime": "18:58",
-              "diffMinutes": -9
+              "engineTime": "18:48",
+              "referenceTime": "18:56",
+              "diffMinutes": -8
             }
           ],
-          "maxAbsDiffMinutes": 9,
-          "meanAbsDiffMinutes": 2.3,
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2,
           "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "06:39",
-            "sunrise": "08:04",
-            "dhuhr": "12:48",
-            "asr": "15:50",
-            "maghrib": "17:36",
-            "isha": "18:58"
+            "fajr": "06:44",
+            "sunrise": "08:10",
+            "dhuhr": "12:50",
+            "asr": "15:48",
+            "maghrib": "17:34",
+            "isha": "18:56"
           }
         },
         {
@@ -1267,60 +1429,60 @@
           "regionName": "Andijon viloyati",
           "cityId": "uz-andijan-city",
           "cityName": "Andijon",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": -12,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "05:46",
-              "referenceTime": "05:46",
+              "engineTime": "05:50",
+              "referenceTime": "05:50",
               "diffMinutes": 0
             },
             {
               "prayerKey": "quyosh",
-              "engineTime": "07:09",
-              "referenceTime": "07:09",
+              "engineTime": "07:14",
+              "referenceTime": "07:14",
               "diffMinutes": 0
             },
             {
               "prayerKey": "peshin",
-              "engineTime": "12:01",
-              "referenceTime": "11:58",
+              "engineTime": "12:02",
+              "referenceTime": "11:59",
               "diffMinutes": 3
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:05",
-              "referenceTime": "15:05",
+              "engineTime": "15:03",
+              "referenceTime": "15:03",
               "diffMinutes": 0
             },
             {
               "prayerKey": "shom",
-              "engineTime": "16:49",
-              "referenceTime": "16:50",
+              "engineTime": "16:47",
+              "referenceTime": "16:48",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:01",
-              "referenceTime": "18:09",
-              "diffMinutes": -8
+              "engineTime": "17:59",
+              "referenceTime": "18:08",
+              "diffMinutes": -9
             }
           ],
-          "maxAbsDiffMinutes": 8,
-          "meanAbsDiffMinutes": 2,
+          "maxAbsDiffMinutes": 9,
+          "meanAbsDiffMinutes": 2.2,
           "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "05:46",
-            "sunrise": "07:09",
-            "dhuhr": "11:58",
-            "asr": "15:05",
-            "maghrib": "16:50",
-            "isha": "18:09"
+            "fajr": "05:50",
+            "sunrise": "07:14",
+            "dhuhr": "11:59",
+            "asr": "15:03",
+            "maghrib": "16:48",
+            "isha": "18:08"
           }
         },
         {
@@ -1328,45 +1490,45 @@
           "regionName": "Buxoro viloyati",
           "cityId": "uz-bukhara-city",
           "cityName": "Buxoro",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": 19,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "06:16",
-              "referenceTime": "06:16",
+              "engineTime": "06:21",
+              "referenceTime": "06:21",
               "diffMinutes": 0
             },
             {
               "prayerKey": "quyosh",
-              "engineTime": "07:38",
-              "referenceTime": "07:38",
+              "engineTime": "07:43",
+              "referenceTime": "07:43",
               "diffMinutes": 0
             },
             {
               "prayerKey": "peshin",
-              "engineTime": "12:32",
-              "referenceTime": "12:29",
+              "engineTime": "12:34",
+              "referenceTime": "12:31",
               "diffMinutes": 3
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:40",
-              "referenceTime": "15:40",
+              "engineTime": "15:38",
+              "referenceTime": "15:38",
               "diffMinutes": 0
             },
             {
               "prayerKey": "shom",
-              "engineTime": "17:23",
-              "referenceTime": "17:24",
+              "engineTime": "17:22",
+              "referenceTime": "17:23",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:34",
-              "referenceTime": "18:42",
+              "engineTime": "18:33",
+              "referenceTime": "18:41",
               "diffMinutes": -8
             }
           ],
@@ -1374,14 +1536,14 @@
           "meanAbsDiffMinutes": 2,
           "verified": true,
           "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "06:16",
-            "sunrise": "07:38",
-            "dhuhr": "12:29",
-            "asr": "15:40",
-            "maghrib": "17:24",
-            "isha": "18:42"
+            "fajr": "06:21",
+            "sunrise": "07:43",
+            "dhuhr": "12:31",
+            "asr": "15:38",
+            "maghrib": "17:23",
+            "isha": "18:41"
           }
         },
         {
@@ -1389,45 +1551,45 @@
           "regionName": "Farg‘ona viloyati",
           "cityId": "uz-fergana-city",
           "cityName": "Farg‘ona",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": -10,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "05:47",
-              "referenceTime": "05:47",
+              "engineTime": "05:52",
+              "referenceTime": "05:52",
               "diffMinutes": 0
             },
             {
               "prayerKey": "quyosh",
-              "engineTime": "07:10",
-              "referenceTime": "07:10",
+              "engineTime": "07:15",
+              "referenceTime": "07:15",
               "diffMinutes": 0
             },
             {
               "prayerKey": "peshin",
-              "engineTime": "12:03",
-              "referenceTime": "12:00",
+              "engineTime": "12:04",
+              "referenceTime": "12:01",
               "diffMinutes": 3
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:09",
-              "referenceTime": "15:09",
+              "engineTime": "15:07",
+              "referenceTime": "15:07",
               "diffMinutes": 0
             },
             {
               "prayerKey": "shom",
-              "engineTime": "16:52",
-              "referenceTime": "16:53",
+              "engineTime": "16:50",
+              "referenceTime": "16:51",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:04",
-              "referenceTime": "18:12",
+              "engineTime": "18:02",
+              "referenceTime": "18:10",
               "diffMinutes": -8
             }
           ],
@@ -1435,14 +1597,14 @@
           "meanAbsDiffMinutes": 2,
           "verified": true,
           "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "05:47",
-            "sunrise": "07:10",
-            "dhuhr": "12:00",
-            "asr": "15:09",
-            "maghrib": "16:53",
-            "isha": "18:12"
+            "fajr": "05:52",
+            "sunrise": "07:15",
+            "dhuhr": "12:01",
+            "asr": "15:07",
+            "maghrib": "16:51",
+            "isha": "18:10"
           }
         },
         {
@@ -1450,76 +1612,15 @@
           "regionName": "Jizzax viloyati",
           "cityId": "uz-jizzakh-city",
           "cityName": "Jizzax",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": 6,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "06:03",
-              "referenceTime": "06:03",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "quyosh",
-              "engineTime": "07:25",
-              "referenceTime": "07:25",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "peshin",
-              "engineTime": "12:19",
-              "referenceTime": "12:15",
-              "diffMinutes": 4
-            },
-            {
-              "prayerKey": "asr",
-              "engineTime": "15:25",
-              "referenceTime": "15:25",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "shom",
-              "engineTime": "17:09",
-              "referenceTime": "17:10",
-              "diffMinutes": -1
-            },
-            {
-              "prayerKey": "xufton",
-              "engineTime": "18:20",
-              "referenceTime": "18:28",
-              "diffMinutes": -8
-            }
-          ],
-          "maxAbsDiffMinutes": 8,
-          "meanAbsDiffMinutes": 2.2,
-          "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
-          "referenceTimes": {
-            "fajr": "06:03",
-            "sunrise": "07:25",
-            "dhuhr": "12:15",
-            "asr": "15:25",
-            "maghrib": "17:10",
-            "isha": "18:28"
-          }
-        },
-        {
-          "regionId": "uz-kashkadarya",
-          "regionName": "Qashqadaryo viloyati",
-          "cityId": "uz-kashkadarya-qarshi",
-          "cityName": "Qarshi",
-          "date": "2026-11-25",
-          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
-          "referenceAvailable": true,
-          "offsetMinFromTashkent": 14,
-          "comparisons": [
-            {
-              "prayerKey": "bomdod",
-              "engineTime": "06:09",
-              "referenceTime": "06:09",
+              "engineTime": "06:07",
+              "referenceTime": "06:07",
               "diffMinutes": 0
             },
             {
@@ -1530,26 +1631,26 @@
             },
             {
               "prayerKey": "peshin",
-              "engineTime": "12:27",
-              "referenceTime": "12:24",
+              "engineTime": "12:20",
+              "referenceTime": "12:17",
               "diffMinutes": 3
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:38",
-              "referenceTime": "15:37",
+              "engineTime": "15:24",
+              "referenceTime": "15:23",
               "diffMinutes": 1
             },
             {
               "prayerKey": "shom",
-              "engineTime": "17:20",
-              "referenceTime": "17:21",
+              "engineTime": "17:07",
+              "referenceTime": "17:08",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:30",
-              "referenceTime": "18:38",
+              "engineTime": "18:19",
+              "referenceTime": "18:27",
               "diffMinutes": -8
             }
           ],
@@ -1557,30 +1658,30 @@
           "meanAbsDiffMinutes": 2.2,
           "verified": true,
           "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "06:09",
+            "fajr": "06:07",
             "sunrise": "07:30",
-            "dhuhr": "12:24",
-            "asr": "15:37",
-            "maghrib": "17:21",
-            "isha": "18:38"
+            "dhuhr": "12:17",
+            "asr": "15:23",
+            "maghrib": "17:08",
+            "isha": "18:27"
           }
         },
         {
-          "regionId": "uz-navoi",
-          "regionName": "Navoiy viloyati",
-          "cityId": "uz-navoi-city",
-          "cityName": "Navoiy",
-          "date": "2026-11-25",
+          "regionId": "uz-kashkadarya",
+          "regionName": "Qashqadaryo viloyati",
+          "cityId": "uz-kashkadarya-qarshi",
+          "cityName": "Qarshi",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
-          "offsetMinFromTashkent": 15,
+          "offsetMinFromTashkent": 14,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "06:13",
-              "referenceTime": "06:13",
+              "engineTime": "06:14",
+              "referenceTime": "06:14",
               "diffMinutes": 0
             },
             {
@@ -1597,8 +1698,8 @@
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:35",
-              "referenceTime": "15:35",
+              "engineTime": "15:36",
+              "referenceTime": "15:36",
               "diffMinutes": 0
             },
             {
@@ -1609,8 +1710,8 @@
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:30",
-              "referenceTime": "18:38",
+              "engineTime": "18:29",
+              "referenceTime": "18:37",
               "diffMinutes": -8
             }
           ],
@@ -1618,14 +1719,75 @@
           "meanAbsDiffMinutes": 2,
           "verified": true,
           "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "06:13",
+            "fajr": "06:14",
             "sunrise": "07:35",
             "dhuhr": "12:25",
-            "asr": "15:35",
+            "asr": "15:36",
             "maghrib": "17:20",
-            "isha": "18:38"
+            "isha": "18:37"
+          }
+        },
+        {
+          "regionId": "uz-navoi",
+          "regionName": "Navoiy viloyati",
+          "cityId": "uz-navoi-city",
+          "cityName": "Navoiy",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 15,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:17",
+              "referenceTime": "06:17",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:40",
+              "referenceTime": "07:40",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:30",
+              "referenceTime": "12:27",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:34",
+              "referenceTime": "15:33",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:17",
+              "referenceTime": "17:18",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:28",
+              "referenceTime": "18:37",
+              "diffMinutes": -9
+            }
+          ],
+          "maxAbsDiffMinutes": 9,
+          "meanAbsDiffMinutes": 2.3,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:17",
+            "sunrise": "07:40",
+            "dhuhr": "12:27",
+            "asr": "15:33",
+            "maghrib": "17:18",
+            "isha": "18:37"
           }
         },
         {
@@ -1633,60 +1795,60 @@
           "regionName": "Namangan viloyati",
           "cityId": "uz-namangan-city",
           "cityName": "Namangan",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": -10,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "05:49",
-              "referenceTime": "05:49",
-              "diffMinutes": 0
+              "engineTime": "05:53",
+              "referenceTime": "05:54",
+              "diffMinutes": -1
             },
             {
               "prayerKey": "quyosh",
-              "engineTime": "07:12",
-              "referenceTime": "07:12",
-              "diffMinutes": 0
+              "engineTime": "07:17",
+              "referenceTime": "07:18",
+              "diffMinutes": -1
             },
             {
               "prayerKey": "peshin",
-              "engineTime": "12:03",
-              "referenceTime": "12:00",
+              "engineTime": "12:05",
+              "referenceTime": "12:02",
               "diffMinutes": 3
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:07",
-              "referenceTime": "15:07",
+              "engineTime": "15:05",
+              "referenceTime": "15:05",
               "diffMinutes": 0
             },
             {
               "prayerKey": "shom",
-              "engineTime": "16:51",
-              "referenceTime": "16:52",
+              "engineTime": "16:49",
+              "referenceTime": "16:50",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:03",
-              "referenceTime": "18:12",
-              "diffMinutes": -9
+              "engineTime": "18:02",
+              "referenceTime": "18:10",
+              "diffMinutes": -8
             }
           ],
-          "maxAbsDiffMinutes": 9,
-          "meanAbsDiffMinutes": 2.2,
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.3,
           "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "05:49",
-            "sunrise": "07:12",
-            "dhuhr": "12:00",
-            "asr": "15:07",
-            "maghrib": "16:52",
-            "isha": "18:12"
+            "fajr": "05:54",
+            "sunrise": "07:18",
+            "dhuhr": "12:02",
+            "asr": "15:05",
+            "maghrib": "16:50",
+            "isha": "18:10"
           }
         },
         {
@@ -1694,10 +1856,71 @@
           "regionName": "Samarqand viloyati",
           "cityId": "uz-samarkand-city",
           "cityName": "Samarqand",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": 9,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:10",
+              "referenceTime": "06:10",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:32",
+              "referenceTime": "07:32",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:24",
+              "referenceTime": "12:21",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:29",
+              "referenceTime": "15:28",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:12",
+              "referenceTime": "17:13",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:23",
+              "referenceTime": "18:31",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:10",
+            "sunrise": "07:32",
+            "dhuhr": "12:21",
+            "asr": "15:28",
+            "maghrib": "17:13",
+            "isha": "18:31"
+          }
+        },
+        {
+          "regionId": "uz-surkhandarya",
+          "regionName": "Surxondaryo viloyati",
+          "cityId": "uz-surkhandarya-termez",
+          "cityName": "Termiz",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 8,
           "comparisons": [
             {
               "prayerKey": "bomdod",
@@ -1707,8 +1930,8 @@
             },
             {
               "prayerKey": "quyosh",
-              "engineTime": "07:27",
-              "referenceTime": "07:27",
+              "engineTime": "07:25",
+              "referenceTime": "07:25",
               "diffMinutes": 0
             },
             {
@@ -1719,96 +1942,35 @@
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:30",
-              "referenceTime": "15:30",
-              "diffMinutes": 0
+              "engineTime": "15:35",
+              "referenceTime": "15:34",
+              "diffMinutes": 1
             },
             {
               "prayerKey": "shom",
-              "engineTime": "17:14",
-              "referenceTime": "17:15",
+              "engineTime": "17:17",
+              "referenceTime": "17:18",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:24",
-              "referenceTime": "18:32",
+              "engineTime": "18:25",
+              "referenceTime": "18:33",
               "diffMinutes": -8
             }
           ],
           "maxAbsDiffMinutes": 8,
-          "meanAbsDiffMinutes": 2,
+          "meanAbsDiffMinutes": 2.2,
           "verified": true,
           "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
             "fajr": "06:06",
-            "sunrise": "07:27",
+            "sunrise": "07:25",
             "dhuhr": "12:19",
-            "asr": "15:30",
-            "maghrib": "17:15",
-            "isha": "18:32"
-          }
-        },
-        {
-          "regionId": "uz-surkhandarya",
-          "regionName": "Surxondaryo viloyati",
-          "cityId": "uz-surkhandarya-termez",
-          "cityName": "Termiz",
-          "date": "2026-11-25",
-          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
-          "referenceAvailable": true,
-          "offsetMinFromTashkent": 8,
-          "comparisons": [
-            {
-              "prayerKey": "bomdod",
-              "engineTime": "06:01",
-              "referenceTime": "06:01",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "quyosh",
-              "engineTime": "07:20",
-              "referenceTime": "07:20",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "peshin",
-              "engineTime": "12:21",
-              "referenceTime": "12:18",
-              "diffMinutes": 3
-            },
-            {
-              "prayerKey": "asr",
-              "engineTime": "15:36",
-              "referenceTime": "15:36",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "shom",
-              "engineTime": "17:18",
-              "referenceTime": "17:19",
-              "diffMinutes": -1
-            },
-            {
-              "prayerKey": "xufton",
-              "engineTime": "18:26",
-              "referenceTime": "18:34",
-              "diffMinutes": -8
-            }
-          ],
-          "maxAbsDiffMinutes": 8,
-          "meanAbsDiffMinutes": 2,
-          "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
-          "referenceTimes": {
-            "fajr": "06:01",
-            "sunrise": "07:20",
-            "dhuhr": "12:18",
-            "asr": "15:36",
-            "maghrib": "17:19",
-            "isha": "18:34"
+            "asr": "15:34",
+            "maghrib": "17:18",
+            "isha": "18:33"
           }
         },
         {
@@ -1816,21 +1978,204 @@
           "regionName": "Sirdaryo viloyati",
           "cityId": "uz-syrdarya-guliston",
           "cityName": "Guliston",
-          "date": "2026-11-25",
+          "date": "2026-11-30",
           "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
           "referenceAvailable": true,
           "offsetMinFromTashkent": 2,
           "comparisons": [
             {
               "prayerKey": "bomdod",
-              "engineTime": "06:00",
-              "referenceTime": "06:00",
+              "engineTime": "06:04",
+              "referenceTime": "06:04",
               "diffMinutes": 0
             },
             {
               "prayerKey": "quyosh",
-              "engineTime": "07:22",
-              "referenceTime": "07:22",
+              "engineTime": "07:27",
+              "referenceTime": "07:28",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:16",
+              "referenceTime": "12:13",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:19",
+              "referenceTime": "15:18",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:02",
+              "referenceTime": "17:03",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:14",
+              "referenceTime": "18:22",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.3,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:04",
+            "sunrise": "07:28",
+            "dhuhr": "12:13",
+            "asr": "15:18",
+            "maghrib": "17:03",
+            "isha": "18:22"
+          }
+        },
+        {
+          "regionId": "uz-tashkent-region",
+          "regionName": "Toshkent viloyati",
+          "cityId": "uz-tashkent-region-nurafshon",
+          "cityName": "Nurafshon",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 0,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:03",
+              "referenceTime": "06:01",
+              "diffMinutes": 2
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:27",
+              "referenceTime": "07:25",
+              "diffMinutes": 2
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:14",
+              "referenceTime": "12:09",
+              "diffMinutes": 5
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:14",
+              "referenceTime": "15:11",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "16:58",
+              "referenceTime": "16:56",
+              "diffMinutes": 2
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:11",
+              "referenceTime": "18:16",
+              "diffMinutes": -5
+            }
+          ],
+          "maxAbsDiffMinutes": 5,
+          "meanAbsDiffMinutes": 3.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 5 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:01",
+            "sunrise": "07:25",
+            "dhuhr": "12:09",
+            "asr": "15:11",
+            "maghrib": "16:56",
+            "isha": "18:16"
+          }
+        },
+        {
+          "regionId": "uz-khorezm",
+          "regionName": "Xorazm viloyati",
+          "cityId": "uz-khorezm-urgench",
+          "cityName": "Urganch",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 34,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:38",
+              "referenceTime": "06:38",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "08:03",
+              "referenceTime": "08:03",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "peshin",
+              "engineTime": "12:49",
+              "referenceTime": "12:46",
+              "diffMinutes": 3
+            },
+            {
+              "prayerKey": "asr",
+              "engineTime": "15:48",
+              "referenceTime": "15:47",
+              "diffMinutes": 1
+            },
+            {
+              "prayerKey": "shom",
+              "engineTime": "17:32",
+              "referenceTime": "17:33",
+              "diffMinutes": -1
+            },
+            {
+              "prayerKey": "xufton",
+              "engineTime": "18:45",
+              "referenceTime": "18:53",
+              "diffMinutes": -8
+            }
+          ],
+          "maxAbsDiffMinutes": 8,
+          "meanAbsDiffMinutes": 2.2,
+          "verified": true,
+          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
+          "referenceTimes": {
+            "fajr": "06:38",
+            "sunrise": "08:03",
+            "dhuhr": "12:46",
+            "asr": "15:47",
+            "maghrib": "17:33",
+            "isha": "18:53"
+          }
+        },
+        {
+          "regionId": "uz-tashkent-city",
+          "regionName": "Toshkent shahri",
+          "cityId": "uz-tashkent-city-main",
+          "cityName": "Toshkent",
+          "date": "2026-11-30",
+          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
+          "referenceAvailable": true,
+          "offsetMinFromTashkent": 0,
+          "comparisons": [
+            {
+              "prayerKey": "bomdod",
+              "engineTime": "06:04",
+              "referenceTime": "06:04",
+              "diffMinutes": 0
+            },
+            {
+              "prayerKey": "quyosh",
+              "engineTime": "07:28",
+              "referenceTime": "07:28",
               "diffMinutes": 0
             },
             {
@@ -1841,218 +2186,35 @@
             },
             {
               "prayerKey": "asr",
-              "engineTime": "15:20",
-              "referenceTime": "15:20",
+              "engineTime": "15:14",
+              "referenceTime": "15:14",
               "diffMinutes": 0
             },
             {
               "prayerKey": "shom",
-              "engineTime": "17:04",
-              "referenceTime": "17:05",
+              "engineTime": "16:58",
+              "referenceTime": "16:59",
               "diffMinutes": -1
             },
             {
               "prayerKey": "xufton",
-              "engineTime": "18:15",
-              "referenceTime": "18:24",
-              "diffMinutes": -9
-            }
-          ],
-          "maxAbsDiffMinutes": 9,
-          "meanAbsDiffMinutes": 2.2,
-          "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
-          "referenceTimes": {
-            "fajr": "06:00",
-            "sunrise": "07:22",
-            "dhuhr": "12:12",
-            "asr": "15:20",
-            "maghrib": "17:05",
-            "isha": "18:24"
-          }
-        },
-        {
-          "regionId": "uz-tashkent-region",
-          "regionName": "Toshkent viloyati",
-          "cityId": "uz-tashkent-region-nurafshon",
-          "cityName": "Nurafshon",
-          "date": "2026-11-25",
-          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
-          "referenceAvailable": true,
-          "offsetMinFromTashkent": 0,
-          "comparisons": [
-            {
-              "prayerKey": "bomdod",
-              "engineTime": "05:58",
-              "referenceTime": "05:56",
-              "diffMinutes": 2
-            },
-            {
-              "prayerKey": "quyosh",
-              "engineTime": "07:21",
-              "referenceTime": "07:20",
-              "diffMinutes": 1
-            },
-            {
-              "prayerKey": "peshin",
-              "engineTime": "12:12",
-              "referenceTime": "12:07",
-              "diffMinutes": 5
-            },
-            {
-              "prayerKey": "asr",
-              "engineTime": "15:16",
-              "referenceTime": "15:13",
-              "diffMinutes": 3
-            },
-            {
-              "prayerKey": "shom",
-              "engineTime": "17:00",
-              "referenceTime": "16:58",
-              "diffMinutes": 2
-            },
-            {
-              "prayerKey": "xufton",
-              "engineTime": "18:12",
-              "referenceTime": "18:18",
-              "diffMinutes": -6
-            }
-          ],
-          "maxAbsDiffMinutes": 6,
-          "meanAbsDiffMinutes": 3.2,
-          "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 6 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
-          "referenceTimes": {
-            "fajr": "05:56",
-            "sunrise": "07:20",
-            "dhuhr": "12:07",
-            "asr": "15:13",
-            "maghrib": "16:58",
-            "isha": "18:18"
-          }
-        },
-        {
-          "regionId": "uz-khorezm",
-          "regionName": "Xorazm viloyati",
-          "cityId": "uz-khorezm-urgench",
-          "cityName": "Urganch",
-          "date": "2026-11-25",
-          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
-          "referenceAvailable": true,
-          "offsetMinFromTashkent": 34,
-          "comparisons": [
-            {
-              "prayerKey": "bomdod",
-              "engineTime": "06:34",
-              "referenceTime": "06:34",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "quyosh",
-              "engineTime": "07:58",
-              "referenceTime": "07:58",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "peshin",
-              "engineTime": "12:47",
-              "referenceTime": "12:44",
-              "diffMinutes": 3
-            },
-            {
-              "prayerKey": "asr",
-              "engineTime": "15:50",
-              "referenceTime": "15:49",
-              "diffMinutes": 1
-            },
-            {
-              "prayerKey": "shom",
-              "engineTime": "17:34",
-              "referenceTime": "17:35",
-              "diffMinutes": -1
-            },
-            {
-              "prayerKey": "xufton",
-              "engineTime": "18:47",
-              "referenceTime": "18:55",
+              "engineTime": "18:11",
+              "referenceTime": "18:19",
               "diffMinutes": -8
             }
           ],
           "maxAbsDiffMinutes": 8,
-          "meanAbsDiffMinutes": 2.2,
+          "meanAbsDiffMinutes": 2,
           "verified": true,
           "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 8 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
+          "checkedAt": "2026-11-30T06:11:00.826Z",
           "referenceTimes": {
-            "fajr": "06:34",
-            "sunrise": "07:58",
-            "dhuhr": "12:44",
-            "asr": "15:49",
-            "maghrib": "17:35",
-            "isha": "18:55"
-          }
-        },
-        {
-          "regionId": "uz-tashkent-city",
-          "regionName": "Toshkent shahri",
-          "cityId": "uz-tashkent-city-main",
-          "cityName": "Toshkent",
-          "date": "2026-11-25",
-          "referenceSource": "Namoz-vaqti.uz (O‘MI taqvim JSON)",
-          "referenceAvailable": true,
-          "offsetMinFromTashkent": 0,
-          "comparisons": [
-            {
-              "prayerKey": "bomdod",
-              "engineTime": "05:59",
-              "referenceTime": "05:59",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "quyosh",
-              "engineTime": "07:23",
-              "referenceTime": "07:23",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "peshin",
-              "engineTime": "12:13",
-              "referenceTime": "12:10",
-              "diffMinutes": 3
-            },
-            {
-              "prayerKey": "asr",
-              "engineTime": "15:16",
-              "referenceTime": "15:16",
-              "diffMinutes": 0
-            },
-            {
-              "prayerKey": "shom",
-              "engineTime": "17:00",
-              "referenceTime": "17:01",
-              "diffMinutes": -1
-            },
-            {
-              "prayerKey": "xufton",
-              "engineTime": "18:12",
-              "referenceTime": "18:21",
-              "diffMinutes": -9
-            }
-          ],
-          "maxAbsDiffMinutes": 9,
-          "meanAbsDiffMinutes": 2.2,
-          "verified": true,
-          "statusNoteUz": "Rasmiy manba ulangan (astronomik formula bilan maksimal farq 9 daqiqa — O‘MI rasmiy jadval qiymatlari ustuvor ko‘rsatiladi va farq yashirilmaydi)",
-          "checkedAt": "2026-11-25T08:09:53.124Z",
-          "referenceTimes": {
-            "fajr": "05:59",
-            "sunrise": "07:23",
-            "dhuhr": "12:10",
-            "asr": "15:16",
-            "maghrib": "17:01",
-            "isha": "18:21"
+            "fajr": "06:04",
+            "sunrise": "07:28",
+            "dhuhr": "12:12",
+            "asr": "15:14",
+            "maghrib": "16:59",
+            "isha": "18:19"
           }
         }
       ],
@@ -2122,7 +2284,7 @@
         ]
       }
     },
-    "updatedAt": "2026-11-25T08:09:49.592Z",
+    "updatedAt": "2026-11-30T06:10:56.232Z",
     "updatedBy": "asakaziyo0@gmail.com"
   },
   "userLocationPrefs": {
@@ -2133,7 +2295,7 @@
       "customLocation": null,
       "syncAcrossDevices": true,
       "platformSource": "android",
-      "updatedAt": "2026-11-25T08:10:03.871Z"
+      "updatedAt": "2026-11-30T06:11:11.341Z"
     },
     "web-836ebnka": {
       "userId": "web-836ebnka",
@@ -2148,6 +2310,54 @@
     }
   },
   "auditLogs": [
+    {
+      "id": "aud-1796019069387-e4qkr",
+      "timestamp": "2026-11-30T06:11:09.387Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "UZBEKISTAN_AUTO",
+      "action": "VERIFICATION_AUDIT_RUN",
+      "details": "14 hudud tekshirildi: 14/14 tasdiqlangan (2026-11-30)"
+    },
+    {
+      "id": "aud-1796019056716-zdf2x",
+      "timestamp": "2026-11-30T06:10:56.716Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "ROLLBACK",
+      "details": "Asaka jadvali v22 (asaka-v22-1795594189975) versiyasiga qaytarildi"
+    },
+    {
+      "id": "aud-1796019056715-6c3m5",
+      "timestamp": "2026-11-30T06:10:56.715Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v26 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
+    {
+      "id": "aud-1796019056232-flvdz",
+      "timestamp": "2026-11-30T06:10:56.232Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1796019055863-xmv18",
+      "timestamp": "2026-11-30T06:10:55.863Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "GLOBAL_AUTO",
+      "action": "CONFIG_UPDATED",
+      "details": "Global AUTO sozlamalari yangilandi (Method: ISNA, Asr: STANDARD). Asaka MANUAL o‘zgarmadi."
+    },
+    {
+      "id": "aud-1796019055696-vtro3",
+      "timestamp": "2026-11-30T06:10:55.696Z",
+      "actor": "asakaziyo0@gmail.com",
+      "scope": "ASAKA_MANUAL",
+      "action": "SCHEDULE_PUBLISHED",
+      "details": "Asaka rasmiy jadvali v25 (2026-11-02) saqlandi va barcha platformalarga uzatildi"
+    },
     {
       "id": "aud-1795594201709-owesv",
       "timestamp": "2026-11-25T08:10:01.709Z",

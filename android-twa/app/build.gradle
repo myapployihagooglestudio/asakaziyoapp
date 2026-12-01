@@ -1,0 +1,140 @@
+plugins {
+    id 'com.android.application'
+}
+
+def keystoreProps = new Properties()
+def rootKeystoreFile = rootProject.file("../keystore.properties")
+def twaKeystoreFile = rootProject.file("keystore.properties")
+if (twaKeystoreFile.exists()) {
+    keystoreProps.load(new FileInputStream(twaKeystoreFile))
+} else if (rootKeystoreFile.exists()) {
+    keystoreProps.load(new FileInputStream(rootKeystoreFile))
+}
+
+def resolveSigningValue = { String propKey, String envKey ->
+    return keystoreProps.getProperty(propKey) ?: System.getenv(envKey)
+}
+
+def twaHost = (project.findProperty('ASAKA_TWA_HOST') ?: 'ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app').toString().trim()
+def twaSecondaryHost = (project.findProperty('ASAKA_TWA_SECONDARY_HOST') ?: 'asakaziyo.uz').toString().trim()
+def twaOrigin = "https://${twaHost}"
+
+android {
+    namespace 'uz.asakaziyo.app'
+    compileSdk rootProject.ext.compileSdkVersion
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        applicationId 'uz.asakaziyo.app'
+        minSdk rootProject.ext.minSdkVersion
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode 701
+        versionName '7.1.0'
+        base.archivesName = "ASAKA_ZIYO_TWA_v${versionName}"
+
+        resValue 'string', 'appName', 'ASAKA ZIYO'
+        resValue 'string', 'launcherName', 'ASAKA ZIYO'
+        resValue 'string', 'hostName', twaHost
+        resValue 'string', 'secondaryHostName', twaSecondaryHost
+        resValue 'string', 'launchUrl', "${twaOrigin}/"
+        resValue 'string', 'fullScopeUrl', "${twaOrigin}/"
+        resValue 'string', 'providerAuthority', "${applicationId}.fileprovider"
+        resValue 'string', 'assetStatements', """
+            [{
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                    "namespace": "web",
+                    "site": "${twaOrigin}"
+                }
+            }, {
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                    "namespace": "web",
+                    "site": "https://${twaSecondaryHost}"
+                }
+            }]
+        """.stripIndent().replaceAll(/\s+/, ' ').trim()
+
+        resValue 'color', 'colorPrimary', '#060B09'
+        resValue 'color', 'colorPrimaryDark', '#060B09'
+        resValue 'color', 'navigationColor', '#060B09'
+        resValue 'color', 'navigationColorDark', '#060B09'
+        resValue 'color', 'navigationDividerColor', '#060B09'
+        resValue 'color', 'navigationDividerColorDark', '#060B09'
+        resValue 'color', 'backgroundColor', '#060B09'
+
+        manifestPlaceholders = [
+            twaHost: twaHost,
+            twaSecondaryHost: twaSecondaryHost
+        ]
+    }
+
+    bundle {
+        abi {
+            enableSplit = true
+        }
+        density {
+            enableSplit = true
+        }
+        language {
+            enableSplit = true
+        }
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = resolveSigningValue('storeFile', 'ANDROID_KEYSTORE_PATH')
+            if (keystorePath != null && new File(keystorePath).exists()) {
+                storeFile file(keystorePath)
+                storePassword resolveSigningValue('storePassword', 'ANDROID_KEYSTORE_PASSWORD')
+                keyAlias resolveSigningValue('keyAlias', 'ANDROID_KEY_ALIAS') ?: 'asakaziyo'
+                keyPassword resolveSigningValue('keyPassword', 'ANDROID_KEY_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            debuggable false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+
+            def keystorePath = resolveSigningValue('storeFile', 'ANDROID_KEYSTORE_PATH')
+            if (keystorePath != null && new File(keystorePath).exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                // SECURITY: Never silently sign Play Store release bundles with a debug key
+                signingConfig null
+            }
+        }
+        debug {
+            applicationIdSuffix '.debug'
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+}

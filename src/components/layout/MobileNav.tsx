@@ -2,13 +2,13 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'motion/react';
 import { NavigationTab } from '../../types';
-import { Home, BookOpen, Clock, Bot, LayoutGrid } from 'lucide-react';
+import { Home, BookOpen, Newspaper, Clock, User } from 'lucide-react';
 import { triggerTactileHaptic } from '../../utils/motionSystem';
 
 interface MobileNavProps {
-  activeTab: NavigationTab;
+  activeTab: NavigationTab | 'not_found';
   onSelectTab: (tab: NavigationTab) => void;
-  onOpenMoreMenu: () => void;
+  onOpenMoreMenu?: () => void;
   unreadNotificationsCount?: number;
   unreadMessagesCount?: number;
 }
@@ -16,23 +16,41 @@ interface MobileNavProps {
 export const MobileNav: React.FC<MobileNavProps> = ({
   activeTab,
   onSelectTab,
-  onOpenMoreMenu,
+  unreadNotificationsCount = 0,
   unreadMessagesCount = 0,
 }) => {
   const { t } = useTranslation('navigation');
   const prefersReduced = useReducedMotion();
 
-  const items: { id: NavigationTab; labelKey: string; fallback: string; icon: React.ReactNode }[] = [
-    { id: 'home', labelKey: 'home', fallback: 'Asosiy', icon: <Home className="w-[19px] h-[19px]" /> },
-    { id: 'prayer', labelKey: 'prayer', fallback: 'Namoz', icon: <Clock className="w-[19px] h-[19px]" /> },
+  const items: { id: NavigationTab; labelKey: string; fallback: string; icon: React.ReactNode; badge?: number }[] = [
+    { id: 'home', labelKey: 'home', fallback: 'Bosh sahifa', icon: <Home className="w-[19px] h-[19px]" /> },
     { id: 'quran', labelKey: 'quran', fallback: 'Qurʼon', icon: <BookOpen className="w-[19px] h-[19px]" /> },
-    { id: 'ai_assistant', labelKey: 'ai_assistant', fallback: 'AI Ustoz', icon: <Bot className="w-[19px] h-[19px]" /> },
+    { id: 'media_center', labelKey: 'media_center', fallback: 'Medialar', icon: <Newspaper className="w-[19px] h-[19px]" /> },
+    { id: 'prayer', labelKey: 'prayer', fallback: 'Namoz', icon: <Clock className="w-[19px] h-[19px]" /> },
+    {
+      id: 'profile',
+      labelKey: 'profile',
+      fallback: 'Profil',
+      icon: <User className="w-[19px] h-[19px]" />,
+      badge: unreadNotificationsCount + unreadMessagesCount,
+    },
   ];
 
-  const isMoreSectionActive =
-    !items.some((item) => item.id === activeTab) &&
-    activeTab !== 'display' &&
-    activeTab !== 'masjid_tv';
+  const isTabHighlighted = (id: NavigationTab) => {
+    if (id === 'media_center') {
+      return ['media_center', 'articles', 'news', 'announcements', 'mosque_events'].includes(activeTab);
+    }
+    if (id === 'quran') {
+      return ['quran', 'hifz_istiqomat', 'academy', 'khatm_planner', 'quran_quiz'].includes(activeTab);
+    }
+    if (id === 'prayer') {
+      return ['prayer', 'reminder_dashboard', 'prayer_journal', 'calendar', 'fasting', 'mosques'].includes(activeTab);
+    }
+    if (id === 'profile') {
+      return ['profile', 'favorites', 'settings', 'notifications', 'messages', 'achievements', 'admin'].includes(activeTab);
+    }
+    return activeTab === id;
+  };
 
   return (
     <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3 pb-safe pt-2">
@@ -42,7 +60,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       >
         <div className="grid grid-cols-5 items-center gap-0.5">
           {items.map((item) => {
-            const isActive = activeTab === item.id;
+            const isActive = isTabHighlighted(item.id);
             return (
               <motion.button
                 key={item.id}
@@ -52,6 +70,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                   triggerTactileHaptic(8);
                   onSelectTab(item.id);
                 }}
+                aria-current={isActive ? 'page' : undefined}
                 className={`relative flex flex-col items-center justify-center min-h-[48px] px-1 rounded-full transition-colors cursor-pointer ${
                   isActive
                     ? 'text-[#F7F4EC] dark:text-[#050C09] font-bold'
@@ -69,36 +88,20 @@ export const MobileNav: React.FC<MobileNavProps> = ({
                     }
                   />
                 )}
-                <span className="relative z-10 mb-0.5">{item.icon}</span>
+                <span className="relative z-10 mb-0.5">
+                  {item.icon}
+                  {item.badge && item.badge > 0 ? (
+                    <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center leading-none tabular-nums">
+                      {item.badge > 9 ? '9+' : item.badge}
+                    </span>
+                  ) : null}
+                </span>
                 <span className="relative z-10 text-[10px] tracking-tight whitespace-nowrap truncate max-w-full leading-none">
                   {t(item.labelKey, item.fallback)}
                 </span>
               </motion.button>
             );
           })}
-
-          <button
-            type="button"
-            onClick={onOpenMoreMenu}
-            className={`relative flex flex-col items-center justify-center min-h-[48px] px-1 rounded-[20px] transition-colors cursor-pointer ${
-              isMoreSectionActive
-                ? 'bg-[#064E3B]/10 dark:bg-white/[0.1] text-[#064E3B] dark:text-[#C8A85E] font-bold'
-                : 'text-[#526B62] dark:text-[#8FA69D] hover:text-[#0B1B16] dark:hover:text-white'
-            }`}
-            aria-label={t('allSections', 'Boʻlimlar')}
-          >
-            <div className="relative mb-0.5">
-              <LayoutGrid className="w-[19px] h-[19px]" />
-              {unreadMessagesCount > 0 && (
-                <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center leading-none tabular-nums">
-                  {unreadMessagesCount}
-                </span>
-              )}
-            </div>
-            <span className="text-[10px] font-semibold tracking-tight whitespace-nowrap truncate max-w-full leading-none">
-              {t('allSections', 'Boʻlimlar')}
-            </span>
-          </button>
         </div>
       </nav>
     </div>

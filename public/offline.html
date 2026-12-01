@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="uz" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#060B09" />
+  <title>Oflayn Rejim — ASAKA ZIYO</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #0a2a21 0%, #060B09 65%);
+      color: #F7F4EC;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    main {
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 24px;
+      border-radius: 24px;
+      background: rgba(8, 28, 22, 0.92);
+      border: 1px solid rgba(200, 168, 94, 0.35);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(200, 168, 94, 0.16);
+      color: #E5C88B;
+      border: 1px solid rgba(200, 168, 94, 0.35);
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      line-height: 1.25;
+      color: #F7F4EC;
+    }
+    p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #B4C8C0;
+    }
+    .sub {
+      font-size: 12px;
+      color: #8CA69C;
+      margin-bottom: 24px;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    button, a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:active, a.btn:active { transform: scale(0.98); }
+    .primary {
+      background: #C8A85E;
+      color: #04120D;
+    }
+    .secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: #F7F4EC;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+  </style>
+</head>
+<body>
+  <main role="main">
+    <div class="badge">ASAKA ZIYO · OFFLINE</div>
+    <h1>Internet aloqasi uzilgan</h1>
+    <p>
+      Hozirda tarmoqqa ulanib boʻlmadi. Aloqa tiklanishi bilan sahifa avtomatik yangilanadi.
+      Oldindan saqlangan Qurʼon matnlari, namoz vaqtlari va zikrlar kesh orqali ochiladi.
+    </p>
+    <p class="sub">
+      Нет подключения к интернету · You are currently offline. Reconnect and tap retry.
+    </p>
+    <div class="actions">
+      <button type="button" class="primary" onclick="window.location.reload()">
+        Qayta urinish / Retry
+      </button>
+      <a href="/" class="btn secondary">
+        Bosh sahifaga qaytish
+      </a>
+    </div>
+  </main>
+  <script>
+    window.addEventListener('online', function() {
+      window.location.reload();
+    });
+  </script>
+</body>
+</html>

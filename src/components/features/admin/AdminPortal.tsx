@@ -24,6 +24,7 @@ import { PageHero } from '../../ui/PageHero';
 import { GeometricPattern, IslamicStarEmblem } from '../../ui/GeometricPattern';
 import { GlobalPrayerWeatherAdminPanel } from './GlobalPrayerWeatherAdminPanel';
 import { UltimateEcosystemAdminPanel } from './UltimateEcosystemAdminPanel';
+import { EditorialCmsAdminPanel } from './EditorialCmsAdminPanel';
 import {
   Shield,
   ShieldCheck,
@@ -233,7 +234,8 @@ type AdminTab =
   | 'localization'
   | 'audit_logs'
   | 'enterprise_workspace'
-  | 'ultimate_ecosystem';
+  | 'ultimate_ecosystem'
+  | 'editorial_cms';
 
 const TELEGRAM_CONFIG_KEY = 'asaka_ziyo_telegram_config';
 
@@ -2220,6 +2222,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-stone-200 dark:border-emerald-950">
         {[
           { id: 'dashboard', label: 'Boshqaruv Paneli', icon: Sliders, mod: 'dashboard' as EnterpriseModuleId },
+          { id: 'editorial_cms', label: 'Medialar & Maqolalar CMS', icon: FileText, mod: 'articles' as EnterpriseModuleId },
           { id: 'ultimate_ecosystem', label: 'Qurʼon Storage & Premium Markazi', icon: Sparkles, mod: 'quran_reciters_audio' as EnterpriseModuleId },
           { id: 'enterprise_workspace', label: 'Qurʼon 114 Audio & Azon Kutubxonasi', icon: Music, mod: 'quran_reciters_audio' as EnterpriseModuleId },
           { id: 'analytics', label: 'Analitika & Engagement', icon: BarChart3, mod: 'engagement_analytics' as EnterpriseModuleId },
@@ -2272,6 +2275,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             Sizning joriy rolingiz (<strong>{activeRole}</strong>) «{selectedEnterpriseModule}» modulini koʻrish yoki boshqarish huquqiga ega emas. Yuqoridagi RBAC rol tanlagich orqali vakolatli rolni tanlang yoki Bosh Maʼmurga murojaat qiling.
           </p>
         </Card>
+      ) : activeTab === 'editorial_cms' ? (
+        <EditorialCmsAdminPanel
+          onRecordAudit={(msg) => {
+            setSaveSuccessMsg(msg);
+            setTimeout(() => setSaveSuccessMsg(null), 3500);
+          }}
+        />
       ) : activeTab === 'ultimate_ecosystem' ? (
         <UltimateEcosystemAdminPanel />
       ) : activeTab === 'enterprise_workspace' ? (
