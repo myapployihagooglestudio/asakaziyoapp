@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import {
@@ -11,40 +11,26 @@ import {
   AnnouncementItem,
   NewsItem,
   FavoriteItem,
+  QuranReciter,
+  MosqueEventItem,
 } from '../../../types';
 import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
-import {
-  GeometricPattern,
-  IslamicStarEmblem,
-  ArabesqueCornerOrnaments,
-  RubElHizbBadge,
-  VolumetricGodRays,
-} from '../../ui/GeometricPattern';
+import { GeometricPattern } from '../../ui/GeometricPattern';
 import {
   AnimatedProgressRing,
   AudioWaveformBars,
-  BlurToSharpReveal,
-  HorizontalScrollDeck,
-  InteractiveCounter,
-  MagneticWrapper,
-  MaskedSplitText,
-  ParallaxLayer,
-  PerspectiveScrollPanel,
   ScrollReveal,
-  ScrollSvgPath,
-  ScrollZoomHero,
-  SpatialTiltCard,
-  StaggerGrid,
-  StaggerCard,
-  StickyPeelCard,
+  PREMIUM_EASE,
 } from '../../ui/MotionPrimitives';
-import { triggerTactileHaptic, useMotionCapability } from '../../../utils/motionSystem';
-
-const ThreeIslamicCanvas = lazy(() =>
-  import('../../ui/ThreeIslamicCanvas').then((m) => ({ default: m.ThreeIslamicCanvas })),
-);
+import {
+  InlineMeta,
+  ProgressTrack,
+  SectionHeader,
+  SegmentedControl,
+} from '../../ui/DesignSystemPrimitives';
+import { triggerTactileHaptic } from '../../../utils/motionSystem';
 import { resolveAsakaDateContext } from '../../../../telegram/services/dateCalendarService';
 import { toNewUzbekAlphabet } from '../../../utils/newUzbekAlphabet';
 import {
@@ -63,14 +49,7 @@ import {
   getStoredArticles,
   getStoredAnnouncements,
   getStoredNews,
-  getStoredHadiths,
-  getStoredDhikrs,
-  getStoredQuizQuestions,
   getStoredMosqueEvents,
-  getStoredDigitalBooks,
-  getStoredMediaPosts,
-  getStoredImamQuestions,
-  getStoredKhatmPlans,
   getStoredQuranProgress,
   subscribeToDatabase,
   isPubliclyPublished,
@@ -82,19 +61,9 @@ import {
 } from '../../../utils/notificationService';
 import {
   SURAHS_LIST,
-  QURAN_RECITERS,
   getActiveQuranReciters,
   getReciterSurahAudioUrl,
 } from '../../../data/quranData';
-import {
-  QuranReciter,
-  DhikrItem,
-  MosqueEventItem,
-  DigitalBookItem,
-  MediaPost,
-  ImamQuestionItem,
-  KhatmPlan,
-} from '../../../types';
 import {
   Clock,
   BookOpen,
@@ -104,10 +73,9 @@ import {
   Volume2,
   Calendar,
   Smartphone,
-  Download,
   Bell,
   History,
-  CheckCircle,
+  CheckCircle2,
   Compass,
   Play,
   Pause,
@@ -115,18 +83,13 @@ import {
   Megaphone,
   Newspaper,
   Bot,
-  GraduationCap,
-  Award,
-  MessageCircleQuestion,
   Tv,
-  Film,
-  HeartHandshake,
-  Library,
   MapPin,
-  Users,
-  Moon,
   Flame,
-  Trophy,
+  LayoutGrid,
+  RotateCcw,
+  CalendarDays,
+  ScrollText,
 } from 'lucide-react';
 
 interface HomeViewProps {
@@ -149,6 +112,17 @@ interface HomeViewProps {
   onOpenTvMode?: () => void;
 }
 
+type WisdomTab = 'ayah' | 'hadith' | 'dhikr';
+type CommunityTab = 'announcements' | 'news' | 'events' | 'favorites';
+
+const FIVE_PRAYERS: Array<{ key: 'bomdod' | 'peshin' | 'asr' | 'shom' | 'xufton'; label: string }> = [
+  { key: 'bomdod', label: 'Bomdod' },
+  { key: 'peshin', label: 'Peshin' },
+  { key: 'asr', label: 'Asr' },
+  { key: 'shom', label: 'Shom' },
+  { key: 'xufton', label: 'Xufton' },
+];
+
 export const HomeView: React.FC<HomeViewProps> = ({
   prayerSchedule,
   favorites = [],
@@ -160,121 +134,55 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const { t, i18n } = useTranslation(['home', 'common', 'prayer', 'quran', 'hadith']);
   const currentLocale = (i18n.language as SupportedLocale) || 'uz-Latn';
-  const motionCapability = useMotionCapability();
 
-  const [currentTime, setCurrentTime] = useState<string>('');
+  const formatLocalized = (text: string) =>
+    currentLocale === 'uz-Latn-new' ? toNewUzbekAlphabet(text) : text;
+
   const [currentDateStr, setCurrentDateStr] = useState<string>('');
-  const [clockHours, setClockHours] = useState('00');
-  const [clockMinutes, setClockMinutes] = useState('00');
-  const [clockSeconds, setClockSeconds] = useState('00');
+  const [clockDisplay, setClockDisplay] = useState<string>('--:--');
+  const [wisdomTab, setWisdomTab] = useState<WisdomTab>('ayah');
+  const [communityTab, setCommunityTab] = useState<CommunityTab>('announcements');
+  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
+
+  // Audio states
   const [playingAudio, setPlayingAudio] = useState(false);
   const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
-
-  // Featured Quran Recitation Mini-Studio State
-  const [availableReciters, setAvailableReciters] = useState<QuranReciter[]>(() => getActiveQuranReciters());
-  const [featuredReciterId, setFeaturedReciterId] = useState<string>('mishary');
+  const [availableReciters, setAvailableReciters] = useState<QuranReciter[]>(() =>
+    getActiveQuranReciters(),
+  );
+  const [featuredReciterId, setFeaturedReciterId] = useState<string>(
+    () => getActiveQuranReciters()[0]?.id || 'mishary',
+  );
   const [featuredSurahNum, setFeaturedSurahNum] = useState<number>(1);
   const [isRecitationPlaying, setIsRecitationPlaying] = useState(false);
   const [recitationAudioEl, setRecitationAudioEl] = useState<HTMLAudioElement | null>(null);
   const [isAdhanPreviewPlaying, setIsAdhanPreviewPlaying] = useState(false);
 
-  // Daily Islamic Bundle (Ayah, Hadith, Dhikr) deterministic for Tashkent date
+  // Live daily & prayer context
   const [dailyBundle, setDailyBundle] = useState<DailyIslamicBundle>(() => getActiveDailyBundle());
   const [liveDateContext, setLiveDateContext] = useState(() =>
     resolveAsakaDateContext(new Date(), currentLocale),
   );
-  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
-
-  // Live Next Prayer calculation
   const [nextPrayerInfo, setNextPrayerInfo] = useState(() =>
-    getNextPrayerCalculation(prayerSchedule.times)
+    getNextPrayerCalculation(prayerSchedule.times),
   );
 
-  // Latest notifications, articles, announcements, and news from Firestore/Database
+  // Real Firestore / database-synced content
   const [notifications, setNotifications] = useState(() => getStoredBroadcastNotifications());
   const [articles, setArticles] = useState<Article[]>(() => getStoredArticles());
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(() =>
-    getStoredAnnouncements().filter(isPubliclyPublished)
+    getStoredAnnouncements().filter(isPubliclyPublished),
   );
   const [newsList, setNewsList] = useState<NewsItem[]>(() =>
-    getStoredNews().filter(isPubliclyPublished)
+    getStoredNews().filter(isPubliclyPublished),
   );
-
-  // Full Platform Showcase live data states from Firestore / databaseService
-  const [hadithCollection, setHadithCollection] = useState<HadithItem[]>(() =>
-    getStoredHadiths().filter(isPubliclyPublished)
-  );
-  const [dhikrCollection, setDhikrCollection] = useState<DhikrItem[]>(() =>
-    getStoredDhikrs().filter(isPubliclyPublished)
-  );
-  const [quizQuestions, setQuizQuestions] = useState<any[]>(() => getStoredQuizQuestions());
   const [mosqueEvents, setMosqueEvents] = useState<MosqueEventItem[]>(() =>
-    getStoredMosqueEvents().filter((e) => e.isPublished !== false)
+    getStoredMosqueEvents().filter((e) => e.isPublished !== false),
   );
-  const [digitalBooks, setDigitalBooks] = useState<DigitalBookItem[]>(() =>
-    getStoredDigitalBooks().filter((b) => b.isPublished !== false)
-  );
-  const [mediaPosts, setMediaPosts] = useState<MediaPost[]>(() =>
-    getStoredMediaPosts().filter((m) => m.isPublished !== false)
-  );
-  const [imamQuestions, setImamQuestions] = useState<ImamQuestionItem[]>(() =>
-    getStoredImamQuestions().filter((q) => q.isPubliclyVisible || q.status === 'answered')
-  );
-  const [khatmPlans, setKhatmPlans] = useState<KhatmPlan[]>(() => getStoredKhatmPlans());
   const [quranProgress] = useState(() => getStoredQuranProgress());
   const [homeTasbihCount, setHomeTasbihCount] = useState<number>(0);
 
-  useEffect(() => {
-    const refreshShowcaseData = () => {
-      setHadithCollection(getStoredHadiths().filter(isPubliclyPublished));
-      setDhikrCollection(getStoredDhikrs().filter(isPubliclyPublished));
-      setQuizQuestions(getStoredQuizQuestions());
-      setMosqueEvents(getStoredMosqueEvents().filter((e) => e.isPublished !== false));
-      setDigitalBooks(getStoredDigitalBooks().filter((b) => b.isPublished !== false));
-      setMediaPosts(getStoredMediaPosts().filter((m) => m.isPublished !== false));
-      setImamQuestions(
-        getStoredImamQuestions().filter((q) => q.isPubliclyVisible || q.status === 'answered')
-      );
-      setKhatmPlans(getStoredKhatmPlans());
-    };
-
-    const unsubscribe = subscribeToDatabase((event) => {
-      if (event.type === 'ARTICLES_UPDATED') {
-        setArticles(getStoredArticles());
-      }
-      if (event.type === 'NOTIFICATIONS_UPDATED') {
-        setNotifications(getStoredBroadcastNotifications());
-      }
-      if (event.type === 'ANNOUNCEMENTS_UPDATED') {
-        setAnnouncements(getStoredAnnouncements().filter(isPubliclyPublished));
-      }
-      if (event.type === 'NEWS_UPDATED') {
-        setNewsList(getStoredNews().filter(isPubliclyPublished));
-      }
-      if (event.type === 'QURAN_RECITERS_UPDATED' || event.type === 'QURAN_AUDIO_UPDATED') {
-        setAvailableReciters(getActiveQuranReciters());
-      }
-      refreshShowcaseData();
-    });
-
-    window.addEventListener('asaka_ziyo_db_updated', refreshShowcaseData);
-
-    const unsubAdhan = subscribeToAdhanPlayerState((state) => {
-      setIsAdhanPreviewPlaying(state.isPlaying);
-    });
-
-    return () => {
-      unsubscribe();
-      unsubAdhan();
-      window.removeEventListener('asaka_ziyo_db_updated', refreshShowcaseData);
-    };
-  }, []);
-
-  const unreadNotifs = notifications.filter((n) => !n.read);
-  const publishedArticles = articles.filter((a) => isPubliclyPublished(a));
-  const featuredArticle =
-    publishedArticles.find((a) => a.isFeatured) || publishedArticles[0];
-
+  // 5-Prayer daily completion tracker
   const [completedPrayers, setCompletedPrayers] = useState<Record<string, boolean>>(() => {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
@@ -285,7 +193,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         }
       }
     } catch {
-      // fallback
+      // ignore
     }
     return { bomdod: false, peshin: false, asr: false, shom: false, xufton: false };
   });
@@ -295,7 +203,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       if (typeof window !== 'undefined' && window.localStorage) {
         localStorage.setItem(
           'asaka_ziyo_completed_prayers_date',
-          JSON.stringify({ prayers: completedPrayers })
+          JSON.stringify({ prayers: completedPrayers }),
         );
       }
     } catch {
@@ -303,75 +211,103 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
   }, [completedPrayers]);
 
-  const togglePrayerCompleted = (key: string) => {
-    setCompletedPrayers((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const completedCount = Object.values(completedPrayers).filter(Boolean).length;
-  const completionPercent = Math.round((completedCount / 5) * 100);
-
-  // Dynamic Date, Clock & Next-Prayer Countdown ticker in Asia/Tashkent
   useEffect(() => {
-    const updateClockAndDate = () => {
+    const refreshLiveContent = () => {
+      setArticles(getStoredArticles());
+      setNotifications(getStoredBroadcastNotifications());
+      setAnnouncements(getStoredAnnouncements().filter(isPubliclyPublished));
+      setNewsList(getStoredNews().filter(isPubliclyPublished));
+      setMosqueEvents(getStoredMosqueEvents().filter((e) => e.isPublished !== false));
+      setAvailableReciters(getActiveQuranReciters());
+    };
+
+    const unsubscribe = subscribeToDatabase(() => {
+      refreshLiveContent();
+    });
+
+    window.addEventListener('asaka_ziyo_db_updated', refreshLiveContent);
+    const unsubAdhan = subscribeToAdhanPlayerState((state) => {
+      setIsAdhanPreviewPlaying(state.isPlaying);
+    });
+
+    return () => {
+      unsubscribe();
+      unsubAdhan();
+      window.removeEventListener('asaka_ziyo_db_updated', refreshLiveContent);
+    };
+  }, []);
+
+  // Cleanup inline audio elements on unmount
+  useEffect(() => {
+    return () => {
+      try {
+        audioElement?.pause();
+        recitationAudioEl?.pause();
+      } catch {
+        // ignore
+      }
+    };
+  }, [audioElement, recitationAudioEl]);
+
+  // Live Tashkent clock + prayer countdown
+  useEffect(() => {
+    const tick = () => {
       try {
         const now = new Date();
         const tashkentDateKey = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
-
         if (tashkentDateKey !== currentDateStr) {
           setCurrentDateStr(tashkentDateKey);
           setDailyBundle(getDailyBundleForDate(tashkentDateKey));
         }
         setLiveDateContext(resolveAsakaDateContext(now, currentLocale));
-
-        const timeStr = now.toLocaleTimeString('uz-UZ', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          timeZone: 'Asia/Tashkent',
-          hour12: false,
-        });
-        setCurrentTime(timeStr);
-
-        const parts = timeStr.split(':');
-        if (parts.length >= 3) {
-          setClockHours(parts[0]);
-          setClockMinutes(parts[1]);
-          setClockSeconds(parts[2]);
-        }
-
+        setClockDisplay(
+          now.toLocaleTimeString('uz-UZ', {
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: 'Asia/Tashkent',
+            hour12: false,
+          }),
+        );
         setNextPrayerInfo(getNextPrayerCalculation(prayerSchedule.times));
       } catch {
-        const now = new Date();
-        const timeStr = now.toTimeString().slice(0, 8);
-        setCurrentTime(timeStr);
+        setClockDisplay(new Date().toTimeString().slice(0, 5));
       }
     };
-
-    updateClockAndDate();
-    const interval = setInterval(updateClockAndDate, 1000);
-    return () => clearInterval(interval);
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
   }, [currentDateStr, currentLocale, prayerSchedule.times]);
 
-  // Circular countdown progress calculation
-  let prayerRingPercent = 68;
+  // Prayer countdown ring percent
+  let prayerRingPercent = 65;
   try {
     const { totalSeconds } = getCurrentTashkentSeconds();
     if (nextPrayerInfo.currentPrayer && nextPrayerInfo.nextPrayer) {
       const curSec = timeStringToSeconds(nextPrayerInfo.currentPrayer.time);
       const nxtSec = timeStringToSeconds(nextPrayerInfo.nextPrayer.time);
       if (nxtSec > curSec) {
-        const total = nxtSec - curSec;
-        const elapsed = totalSeconds - curSec;
-        prayerRingPercent = Math.min(100, Math.max(8, (elapsed / total) * 100));
+        prayerRingPercent = Math.min(100, Math.max(8, ((totalSeconds - curSec) / (nxtSec - curSec)) * 100));
       }
     }
   } catch {
     // fallback
   }
 
-  // Progress ring percentage passed directly to AnimatedProgressRing
+  const unreadNotifs = notifications.filter((n) => !n.read);
+  const publishedArticles = articles.filter((a) => isPubliclyPublished(a));
+  const leadArticle = publishedArticles.find((a) => a.isFeatured) || publishedArticles[0];
+  const secondaryArticles = publishedArticles
+    .filter((a) => a.id !== leadArticle?.id)
+    .slice(0, 2);
 
-  const handlePlayAudio = (url?: string) => {
+  const completedCount = FIVE_PRAYERS.filter((p) => Boolean(completedPrayers[p.key])).length;
+
+  const togglePrayerCompleted = (key: string) => {
+    triggerTactileHaptic(8);
+    setCompletedPrayers((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handlePlayAyahAudio = (url?: string) => {
     if (!url) return;
     if (playingAudio && audioElement) {
       try {
@@ -395,6 +331,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   const handleToggleFeaturedRecitation = () => {
+    triggerTactileHaptic(8);
     if (isRecitationPlaying && recitationAudioEl) {
       try {
         recitationAudioEl.pause();
@@ -419,1950 +356,991 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const ayahTranslation =
     dailyBundle.ayah.translations?.[currentLocale]?.text ||
-    (currentLocale === 'uz-Latn-new'
-      ? toNewUzbekAlphabet(dailyBundle.ayah.translationUz)
-      : dailyBundle.ayah.translationUz);
+    formatLocalized(dailyBundle.ayah.translationUz);
+  const hadithTranslation = formatLocalized(dailyBundle.hadith.translationUz);
+  const dhikrTranslation = formatLocalized(dailyBundle.dhikr.translationUz);
 
-  const hadithTranslation =
-    currentLocale === 'uz-Latn-new'
-      ? toNewUzbekAlphabet(dailyBundle.hadith.translationUz)
-      : dailyBundle.hadith.translationUz;
+  const activeReciter =
+    availableReciters.find((r) => r.id === featuredReciterId) || availableReciters[0];
+  const activeSurah = SURAHS_LIST.find((s) => s.number === featuredSurahNum) || SURAHS_LIST[0];
+  const lastReadSurah =
+    SURAHS_LIST.find((s) => s.number === (quranProgress?.lastReadSurah || 1)) || SURAHS_LIST[0];
 
-  const dhikrTranslation =
-    currentLocale === 'uz-Latn-new'
-      ? toNewUzbekAlphabet(dailyBundle.dhikr.translationUz)
-      : dailyBundle.dhikr.translationUz;
+  const tasbihCycle = homeTasbihCount % 33;
+  const tasbihRingPct = tasbihCycle === 0 && homeTasbihCount > 0 ? 100 : (tasbihCycle / 33) * 100;
 
   return (
-    <div className="space-y-12 pb-16 max-w-7xl mx-auto">
-      {/* 1. UNREAD BROADCAST NOTIFICATIONS RIBBON */}
+    <div className="space-y-8 sm:space-y-10 pb-8 max-w-7xl mx-auto">
+      {/* 1. UNREAD BROADCAST RIBBON (Conditional) */}
       {unreadNotifs.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
+        <motion.button
+          type="button"
+          initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: PREMIUM_EASE }}
           onClick={() => {
             triggerTactileHaptic(6);
             onNavigate('notifications');
           }}
-          className="p-3.5 sm:p-4 rounded-2xl az-liquid-glass border border-[#C8A85E]/40 text-[#091813] dark:text-[#F7F4EC] flex items-center justify-between gap-3 cursor-pointer hover:border-[#C8A85E] transition-all group"
+          className="w-full p-3.5 sm:px-5 rounded-2xl az-surface-elevated border border-[#C8A85E]/38 text-left flex items-center justify-between gap-3 cursor-pointer hover:border-[#C8A85E] transition-colors group"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#064E3B] dark:bg-[#C8A85E]/20 flex items-center justify-center text-[#F7F4EC] dark:text-[#DCC58C] shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#064E3B] dark:bg-[#C8A85E]/20 flex items-center justify-center text-[#F7F4EC] dark:text-[#DFC37E] shrink-0">
               <Bell className="w-4 h-4" />
             </div>
             <div className="text-xs sm:text-sm truncate">
-              <span className="font-bold text-[#064E3B] dark:text-[#C8A85E] tabular-nums">
-                {unreadNotifs.length} ta yangi bildirishnoma:{' '}
+              <span className="font-bold text-[#064E3B] dark:text-[#DFC37E] tabular-nums">
+                {unreadNotifs.length} ta yangi xabar:{' '}
               </span>
-              <span className="text-[#2D4A41] dark:text-[#D4CFC3]">{unreadNotifs[0].title}</span>
+              <span className="text-[#2D4A41] dark:text-[#D4DDD8]">{unreadNotifs[0].title}</span>
             </div>
           </div>
-          <span className="text-xs text-[#064E3B] dark:text-[#DCC58C] font-bold group-hover:translate-x-0.5 transition-transform shrink-0 whitespace-nowrap">
+          <span className="text-xs text-[#064E3B] dark:text-[#DFC37E] font-bold group-hover:translate-x-0.5 transition-transform shrink-0">
             Koʻrish →
           </span>
-        </motion.div>
+        </motion.button>
       )}
 
-      {/* 2. NEO 2026 SPATIAL SANCTUARY HERO WITH LAZY 3D WEBGL ASTROLABE & SCROLL ZOOM */}
-      <ScrollZoomHero>
-        <section className="relative rounded-[28px] overflow-hidden border border-white/[0.12] bg-[#040B08] text-[#F7F4EC] shadow-[0_32px_84px_-24px_rgba(0,0,0,0.75)]">
-          {/* Lightweight CSS Aurora Fallback + Architectural Photo Depth Layer */}
-          <img
-            src="/images/asaka_islamic_architecture_1793634657962.jpg"
-            alt="Asaka Islamic Architecture"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] mix-blend-luminosity scale-[1.03]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-[#030706]/95 via-[#061812]/88 to-[#0B2A20]/76" />
-          <div className="absolute inset-0 az-aurora-waves opacity-55 pointer-events-none" />
+      {/* 2. SPIRITUAL SANCTUARY HERO (Zero WebGL bloat — Instant LCP) */}
+      <section className="relative rounded-[28px] overflow-hidden border border-white/[0.12] bg-[#04110D] text-[#F7F4EC] shadow-[0_26px_70px_-24px_rgba(2,10,7,0.75)]">
+        <img
+          src="/images/asaka_islamic_architecture_1793634657962.jpg"
+          alt="Asaka «MuhammadSolih Hoji» Jomeʼ Masjidi"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.16] mix-blend-luminosity scale-[1.02] pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#030A07]/96 via-[#061B14]/88 to-[#0B2D22]/78 pointer-events-none"
+        />
+        <GeometricPattern opacity={0.035} />
 
-          {/* Real-Time Lazy WebGL 3D Scene (Hardware-gated for desktop/capable devices) */}
-          {motionCapability.allow3D && (
-            <Suspense fallback={null}>
-              <ThreeIslamicCanvas
-                intensity="hero"
-                className="opacity-85 pointer-events-none"
-              />
-            </Suspense>
-          )}
+        <div className="relative z-10 px-5 sm:px-8 lg:px-10 py-7 sm:py-9 lg:py-11 grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-center">
+          {/* Left 7 Columns: Context, Headline, Primary Actions */}
+          <div className="lg:col-span-7 space-y-5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[#A5BDB4]">
+              <span className="inline-flex items-center gap-2 text-[#F7F4EC] font-semibold">
+                <img
+                  src="/assets/aistudio/IMG_20261114_084331_924_8f6ccba1.jpg"
+                  alt="ASAKA ZIYO"
+                  className="w-5 h-5 rounded-full object-cover ring-1 ring-white/25"
+                />
+                <span>«MuhammadSolih Hoji» Jomeʼ Masjidi</span>
+              </span>
+              <span aria-hidden="true" className="opacity-35">·</span>
+              <span>{liveDateContext.gregorian.formatted}</span>
+              <span aria-hidden="true" className="opacity-35">·</span>
+              <span className="text-[#DFC37E] font-medium">{liveDateContext.hijri.formatted}</span>
+            </div>
 
-          <GeometricPattern opacity={0.035} />
+            <div className="space-y-2.5">
+              <h1 className="az-type-hero text-[#F7F4EC]">
+                {t('home:heroTitle', 'Ilm, Zikr va Ibodat Maskani')}
+              </h1>
+              <p className="az-type-body text-[#BBD0C8] max-w-xl">
+                {t(
+                  'home:heroSubtitle',
+                  'Asaka shahri namoz vaqtlari, Qurʼoni Karim mushafi va 114 sura tilovatlari, sahih hadislar hamda masjid hayoti bir ilovada.',
+                )}
+              </p>
+            </div>
 
-          <div className="relative z-10 px-5 sm:px-9 lg:px-12 py-8 sm:py-11 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left 7 Columns: Kinetic Typography, Telemetry & Magnetic CTAs */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-4 border-b border-white/[0.1] text-xs text-[#9CAFA7]">
-                <div className="inline-flex items-center gap-2 text-[#F7F4EC] font-semibold">
-                  <img
-                    src="/assets/aistudio/IMG_20261114_084331_924_8f6ccba1.jpg"
-                    alt="MuhammadSolih Hoji Jome Masjidi"
-                    referrerPolicy="no-referrer"
-                    className="w-6 h-6 rounded-full object-cover ring-1 ring-white/25"
-                  />
-                  <span>«MuhammadSolih Hoji» Jomeʼ Masjidi</span>
-                </div>
-                <span aria-hidden="true" className="text-white/25">·</span>
-                <span>{liveDateContext.gregorian.formatted}</span>
-                <span aria-hidden="true" className="text-white/25">·</span>
-                <span className="font-mono-numbers text-[#C8A85E] font-medium">
-                  {liveDateContext.hijri.formatted}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Button
+                variant="champagne"
+                size="md"
+                onClick={() => onNavigate('quran')}
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>{t('common:quran', 'Qurʼoni Karim')}</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="md"
+                onClick={() => onNavigate('prayer')}
+                className="!border-white/20 !text-[#F7F4EC] hover:!bg-white/10"
+              >
+                <Clock className="w-4 h-4 text-[#DFC37E]" />
+                <span>Namoz vaqtlari</span>
+              </Button>
+              <button
+                type="button"
+                onClick={() => onNavigate('mosques')}
+                className="min-h-[44px] px-3.5 rounded-2xl text-xs font-semibold text-[#BBD0C8] hover:text-[#F7F4EC] hover:bg-white/[0.08] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Compass className="w-4 h-4 text-[#DFC37E]" />
+                <span className="font-mono-numbers">
+                  Qibla {prayerSchedule.qiblaAngleDeg || 241}°
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right 5 Columns: Live Next-Prayer Countdown Sanctuary Panel */}
+          <div className="lg:col-span-5">
+            <div className="rounded-[24px] bg-[#040E0A]/78 backdrop-blur-xl border border-white/[0.12] p-5 sm:p-6 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] space-y-4">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[#9AB3AA]">
+                <span className="uppercase tracking-[0.12em] font-semibold text-emerald-300">
+                  Asaka · Keyingi namoz
+                </span>
+                <span className="font-mono-numbers text-[#DFC37E] font-semibold">
+                  {clockDisplay} · UTC+5
                 </span>
               </div>
 
-              <div className="space-y-3.5">
-                <p className="text-xs sm:text-sm font-medium text-[#34D399]">
-                  Assalomu alaykum wa rahmatullohi wa barakatuh · {t('common:location', 'Asaka')}
-                </p>
-
-                <MaskedSplitText
-                  as="h1"
-                  text={t('home:heroTitle')}
-                  className="az-type-hero text-[#F7F4EC] text-balance max-w-2xl"
-                />
-
-                <p className="text-sm sm:text-[15px] text-[#C8D6D0] leading-relaxed max-w-xl">
-                  {t('home:heroSubtitle')}
-                </p>
-              </div>
-
-              {/* Clean Architectural Telemetry Strip */}
-              <div className="flex flex-wrap items-center gap-6 pt-1">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-[#10B981] shrink-0">
-                    <Clock className="w-4 h-4" />
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="text-2xl sm:text-3xl font-display font-extrabold text-[#F7F4EC] tracking-tight truncate">
+                    {nextPrayerInfo.nextPrayer
+                      ? t(`prayer:${nextPrayerInfo.nextPrayer.key}`, nextPrayerInfo.nextPrayer.nameUz)
+                      : 'Bomdod'}
                   </div>
-                  <div>
-                    <span className="text-[11px] text-[#8EA39B] block">
-                      Toshkent / Asaka vaqti
+                  <div className="font-mono-numbers text-2xl sm:text-3xl font-bold text-[#DFC37E] tabular-nums">
+                    {nextPrayerInfo.countdownText}
+                  </div>
+                  <div className="text-xs text-[#9AB3AA]">
+                    Azon vaqti:{' '}
+                    <span className="font-mono-numbers font-bold text-[#F7F4EC]">
+                      {nextPrayerInfo.nextPrayer?.time || '--:--'}
                     </span>
-                    <div className="text-lg font-mono-numbers font-bold text-[#F7F4EC] tabular-nums tracking-tight">
-                      {clockHours}:{clockMinutes}:<span className="text-[#C8A85E]">{clockSeconds}</span>
-                    </div>
                   </div>
                 </div>
 
-                <div className="h-8 w-px bg-white/[0.1] hidden sm:block" aria-hidden="true" />
-
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-[#C8A85E] shrink-0">
-                    <Compass className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] text-[#8EA39B] block">
-                      Qibla yoʻnalishi
+                <div className="shrink-0">
+                  <AnimatedProgressRing
+                    progress={prayerRingPercent}
+                    size={84}
+                    strokeWidth={6}
+                    trackClassName="stroke-white/15"
+                    strokeColor="#DFC37E"
+                  >
+                    <span className="font-mono-numbers text-xs font-bold text-[#F7F4EC]">
+                      {Math.round(prayerRingPercent)}%
                     </span>
-                    <div className="text-sm font-mono-numbers font-semibold text-[#F7F4EC] tabular-nums">
-                      {prayerSchedule.qiblaAngleDeg || 241}° Gʻarb-Janubi-Gʻarb
-                    </div>
-                  </div>
+                  </AnimatedProgressRing>
                 </div>
               </div>
 
-              {/* Focused Hero Actions with Magnetic Micro-Interaction */}
-              <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                <MagneticWrapper strength={6}>
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={() => onNavigate('prayer')}
-                    className="gap-2"
-                  >
-                    <Clock className="w-4 h-4" />
-                    <span>{t('home:heroPrayerCta')}</span>
-                  </Button>
-                </MagneticWrapper>
-                <MagneticWrapper strength={5}>
-                  <Button
-                    variant="ghost"
-                    size="md"
-                    onClick={() => onNavigate('quran')}
-                    className="gap-2 bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.14] text-[#F7F4EC]"
-                  >
-                    <BookOpen className="w-4 h-4 text-[#C8A85E]" />
-                    <span>{t('home:heroQuranCta')}</span>
-                  </Button>
-                </MagneticWrapper>
+              <div className="pt-3 border-t border-white/[0.09] flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     triggerTactileHaptic(8);
-                    onNavigate('quran_quiz');
+                    const defaultTrack = ADHAN_TRACKS[0];
+                    if (defaultTrack) {
+                      toggleAdhanAudio(defaultTrack.id);
+                    }
                   }}
-                  className="min-h-[44px] px-3.5 rounded-xl text-xs font-medium text-[#C8D6D0] hover:text-[#F7F4EC] hover:bg-white/[0.07] transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-semibold text-[#F7F4EC] inline-flex items-center gap-2 transition-colors cursor-pointer"
                 >
-                  <Film className="w-3.5 h-3.5 text-[#10B981]" />
-                  <span>Qurʼon Viktorinasi</span>
+                  <Volume2 className="w-3.5 h-3.5 text-[#DFC37E]" />
+                  <span>{isAdhanPreviewPlaying ? 'Azonni toʻxtatish' : 'Azon tinglash'}</span>
                 </button>
-                {onOpenTvMode && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerTactileHaptic(8);
-                      onOpenTvMode();
-                    }}
-                    className="min-h-[44px] px-3.5 rounded-xl text-xs font-medium text-[#C8D6D0] hover:text-[#F7F4EC] hover:bg-white/[0.07] transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <Tv className="w-3.5 h-3.5 text-[#C8A85E]" />
-                    <span>Masjid TV</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Right 5 Columns: Parallax Depth Translucent Obsidian Next-Prayer Countdown Card */}
-            <ParallaxLayer offsetY={16} className="lg:col-span-5">
-              <div className="relative rounded-3xl bg-[#07110D]/82 border border-white/[0.14] p-6 sm:p-7 backdrop-blur-2xl shadow-[0_28px_68px_-16px_rgba(0,0,0,0.75)]">
-                <div className="flex items-start justify-between gap-3 pb-5 border-b border-white/[0.09]">
-                  <div>
-                    <span className="text-xs font-medium text-[#8EA39B] block">
-                      Navbatdagi namoz vaqti
-                    </span>
-                    <h2 className="text-xl sm:text-2xl font-display font-bold text-[#F7F4EC] mt-1 tracking-tight flex items-baseline gap-2">
-                      <span>
-                        {nextPrayerInfo.nextPrayer
-                          ? t(`prayer:${nextPrayerInfo.nextPrayer.key}`, nextPrayerInfo.nextPrayer.nameUz)
-                          : 'Bomdod'}
-                      </span>
-                      <span className="font-arabic text-lg text-[#C8A85E] font-normal">
-                        {nextPrayerInfo.nextPrayer?.nameAr || 'الفجر'}
-                      </span>
-                    </h2>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs text-[#8EA39B] block">
-                      Azon vaqti
-                    </span>
-                    <span className="text-2xl font-mono-numbers font-bold text-[#34D399] tabular-nums">
-                      {nextPrayerInfo.nextPrayer?.time || '05:14'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Circular Animated Progress Ring */}
-                <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-6">
-                  <AnimatedProgressRing
-                    progress={prayerRingPercent}
-                    size={156}
-                    strokeWidth={7.5}
-                    trackClassName="stroke-white/10"
-                    strokeColor="#10B981"
-                    secondaryStrokeColor="#C8A85E"
-                    className="shrink-0"
-                  >
-                    <span className="text-[11px] text-[#8EA39B] font-medium">
-                      Qolgan vaqt
-                    </span>
-                    <span className="text-xl sm:text-2xl font-mono-numbers font-bold text-[#F7F4EC] tracking-tight mt-0.5 tabular-nums">
-                      {nextPrayerInfo.countdownText}
-                    </span>
-                    {nextPrayerInfo.currentPrayer && (
-                      <span className="text-[11px] text-[#34D399] font-medium mt-1">
-                        Hozir: {t(`prayer:${nextPrayerInfo.currentPrayer.key}`, nextPrayerInfo.currentPrayer.nameUz)}
-                      </span>
-                    )}
-                  </AnimatedProgressRing>
-
-                  {/* Quick Adhan Preview & Iqamah Details */}
-                  <div className="space-y-3 w-full sm:flex-1">
-                    <div className="p-3.5 rounded-2xl bg-white/[0.05] border border-white/[0.1]">
-                      <div className="text-xs text-[#8EA39B]">
-                        Jamoat (Iqomat) vaqti
-                      </div>
-                      <div className="text-lg font-mono-numbers font-bold text-[#F7F4EC] tabular-nums mt-0.5">
-                        {nextPrayerInfo.nextPrayer?.iqamahTime || nextPrayerInfo.nextPrayer?.time || '05:40'}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerTactileHaptic(10);
-                        toggleAdhanAudio(ADHAN_TRACKS[0]?.id || 'mishary-alafasy-standard');
-                      }}
-                      className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-[#10B981] text-[#F7F4EC] hover:text-[#030706] border border-white/[0.14] hover:border-[#10B981] text-xs font-semibold flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer"
-                    >
-                      {isAdhanPreviewPlaying ? (
-                        <>
-                          <Pause className="w-4 h-4 shrink-0" />
-                          <span>Azonni toʻxtatish</span>
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="w-4 h-4 shrink-0" />
-                          <span>Mishariy Azonini tinglash</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </ParallaxLayer>
-          </div>
-        </section>
-      </ScrollZoomHero>
-
-      <ScrollSvgPath className="opacity-85" />
-
-      {/* 3. TODAY'S 8 PRAYER TIMES ARCHITECTURAL RIBBON & 5-PRAYER COMPLETION TRACKER */}
-      <section className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-[#4B635B] dark:text-[#8EA39B] font-medium mb-1">
-              <span>{t('navigation:prayer')}</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono-numbers tabular-nums">{currentTime} ({t('common:tashkentTime')})</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#0B1B16] dark:text-[#F7F5F0]">
-              {t('home:todayPrayers')}
-            </h2>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onNavigate('prayer')}
-            className="self-start sm:self-auto"
-          >
-            <span>{t('home:fullScheduleAndQibla')}</span>
-            <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </div>
-
-        {/* 8-Time Prayer Architectural Cards */}
-        <StaggerGrid className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3" staggerDelay={0.03}>
-          {prayerSchedule.times.map((p) => {
-            const isNext = nextPrayerInfo.nextPrayer?.key === p.key;
-            const isCurrent = nextPrayerInfo.currentPrayer?.key === p.key;
-            const translatedName = t(`prayer:${p.key}`, p.nameUz);
-
-            return (
-              <StaggerCard key={p.id}>
-              <Card
-                variant={isNext ? 'emerald' : 'elevated'}
-                interactive
-                onClick={() => onNavigate('prayer')}
-                className={`p-4 transition-all h-full ${
-                  isNext
-                    ? 'ring-1 ring-[#10B981]/60 shadow-lg'
-                    : isCurrent
-                    ? 'border-[#064E3B]/40 dark:border-[#10B981]/40'
-                    : ''
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span
-                    className={`font-semibold ${
-                      isNext ? 'text-[#A7F3D0]' : 'text-[#4B635B] dark:text-[#9CAFA7]'
-                    }`}
-                  >
-                    {translatedName}
-                  </span>
-                  <span className="font-arabic text-sm text-[#C6A45C]">{p.nameAr}</span>
-                </div>
-                <div
-                  className={`text-2xl font-bold font-mono-numbers tracking-tight my-1 ${
-                    isNext ? 'text-[#F8F5EC]' : 'text-[#042B25] dark:text-[#F8F5EC]'
-                  }`}
-                >
-                  {p.time}
-                </div>
-                {p.iqamahTime ? (
-                  <div
-                    className={`text-[11px] ${
-                      isNext ? 'text-[#F1EBDD]/85' : 'text-[#5C746C] dark:text-[#8FA69E]'
-                    }`}
-                  >
-                    {t('prayer:iqamahTime')}:{' '}
-                    <span className="font-mono-numbers font-semibold">{p.iqamahTime}</span>
-                  </div>
-                ) : (
-                  <div
-                    className={`text-[11px] italic ${
-                      isNext ? 'text-[#DCC58C]' : 'text-[#5C746C] dark:text-[#8FA69E]'
-                    }`}
-                  >
-                    {t('prayer:entryTime')}
-                  </div>
-                )}
-              </Card>
-              </StaggerCard>
-            );
-          })}
-        </StaggerGrid>
-
-        {/* Daily 5-Prayer Completion Tracker Bar — Neumorphism 2.0 Tactile Switches */}
-        <Card elevated className="p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 text-xs font-semibold text-[#064E3B] dark:text-[#D6B974] tracking-wide">
-              <CheckCircle className="w-4 h-4 text-[#10B981] shrink-0" />
-              <span>Bugungi 5 Vaqt Farz Namozlari Hisoblagichi</span>
-            </div>
-            <span className="az-type-numeric text-xs font-bold text-[#064E3B] dark:text-[#10B981]">
-              {completedCount} / 5 ado etildi ({completionPercent}%)
-            </span>
-          </div>
-
-          <div className="w-full h-2.5 rounded-full az-neumorphic-inset overflow-hidden p-0.5">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#064E3B] via-[#10B981] to-[#C8A85E] transition-all duration-500 ease-out"
-              style={{ width: `${completionPercent}%` }}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-1">
-            {[
-              { key: 'bomdod', label: 'Bomdod' },
-              { key: 'peshin', label: 'Peshin' },
-              { key: 'asr', label: 'Asr' },
-              { key: 'shom', label: 'Shom' },
-              { key: 'xufton', label: 'Xufton' },
-            ].map((item) => {
-              const isDone = completedPrayers[item.key];
-              return (
-                <motion.button
-                  key={item.key}
+                <button
                   type="button"
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => togglePrayerCompleted(item.key)}
-                  aria-pressed={isDone}
-                  className={`px-3.5 min-h-[46px] rounded-2xl text-xs font-semibold transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                    isDone
-                      ? 'bg-[#064E3B] dark:bg-[#10B981]/20 text-[#F7F5F0] dark:text-emerald-200 border border-[#10B981]/60 shadow-[0_8px_22px_-8px_rgba(16,185,129,0.45)]'
-                      : 'az-neumorphic-raised text-[#253C35] dark:text-[#D4DDD8] hover:border-[#10B981]/40'
+                  onClick={() => onNavigate('prayer')}
+                  className="min-h-[40px] px-3 rounded-xl text-xs font-semibold text-[#DFC37E] hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <span>Toʻliq jadval</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. ULTRA-READABLE PRAYER STRIP + 5-PRAYER DAILY TRACKER */}
+      <ScrollReveal>
+        <Card className="p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="az-type-h4 text-[#091813] dark:text-[#F7F4EC]">
+                Bugungi namoz vaqtlari
+              </h2>
+              <InlineMeta
+                items={[
+                  prayerSchedule.location || 'Asaka',
+                  `${completedCount}/5 namoz belgilandi`,
+                ]}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('prayer_journal')}
+              className="min-h-[40px] px-3 rounded-xl text-xs font-semibold text-[#064E3B] dark:text-[#34D399] hover:bg-[#064E3B]/6 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+            >
+              Namoz kundaligi →
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {prayerSchedule.times.slice(0, 6).map((slot) => {
+              const isNext = nextPrayerInfo.nextPrayer?.key === slot.key;
+              const isTrackable = FIVE_PRAYERS.some((p) => p.key === slot.key);
+              const isDone = Boolean(completedPrayers[slot.key]);
+
+              return (
+                <div
+                  key={slot.key}
+                  className={`rounded-2xl p-3.5 border transition-colors ${
+                    isNext
+                      ? 'bg-[#064E3B] text-[#F7F4EC] border-[#064E3B] dark:bg-[#102B22] dark:border-[#C8A85E]/55'
+                      : 'bg-[#FAF8F2] dark:bg-[#0B1512] border-[#064E3B]/10 dark:border-white/[0.07]'
                   }`}
                 >
-                  <span>{item.label}</span>
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] transition-colors ${
-                      isDone
-                        ? 'bg-[#10B981] text-[#04140F] font-extrabold'
-                        : 'border border-[#5F776F]/50 dark:border-white/20'
+                  <div className="flex items-center justify-between gap-1">
+                    <span
+                      className={`text-xs font-semibold truncate ${
+                        isNext ? 'text-emerald-200' : 'text-[#4B665D] dark:text-[#9AB0A7]'
+                      }`}
+                    >
+                      {t(`prayer:${slot.key}`, slot.nameUz)}
+                    </span>
+                    {isTrackable && (
+                      <button
+                        type="button"
+                        onClick={() => togglePrayerCompleted(slot.key)}
+                        aria-label={`${slot.nameUz} namozini belgilash`}
+                        aria-pressed={isDone}
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                          isDone
+                            ? 'bg-emerald-500 text-white'
+                            : isNext
+                            ? 'bg-white/12 text-white/75 hover:bg-white/20'
+                            : 'bg-[#064E3B]/8 dark:bg-white/[0.06] text-[#5F776F] hover:text-[#064E3B] dark:hover:text-emerald-300'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                  <div
+                    className={`mt-1.5 font-mono-numbers text-xl font-bold tabular-nums ${
+                      isNext ? 'text-[#DFC37E]' : 'text-[#091813] dark:text-[#F7F4EC]'
                     }`}
                   >
-                    {isDone ? '✓' : ''}
-                  </span>
-                </motion.button>
+                    {slot.time}
+                  </div>
+                </div>
               );
             })}
           </div>
         </Card>
-      </section>
-
-      {/* 4. ADAPTIVE BENTO GRID 2.0 — ASYMMETRIC SUPER APP ARCHITECTURE */}
-      <ScrollReveal className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div className="space-y-1">
-            <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-              ASAKA ZIYO · Ekotizim Boʻlimlari
-            </span>
-            <h2 className="az-type-page text-[#0B1B16] dark:text-[#F7F5F0]">
-              Tezkor Boʻlimlar va Ilmiy Manbalar
-            </h2>
-          </div>
-          <span className="az-type-caption text-[#5F776F] dark:text-[#8FA69D]">
-            8 asosiy xizmat · Bitta uygʻun interfeysda
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
-          {/* Featured Large Tile 1: Qur'oni Karim Mushaf Studio (6 cols) */}
-          <div className="sm:col-span-2 lg:col-span-6">
-            <SpatialTiltCard
-              onClick={() => onNavigate('quran')}
-              glowColor="rgba(16, 185, 129, 0.22)"
-              className="rounded-[24px] az-aurora-surface p-6 sm:p-7 flex flex-col justify-between gap-6 cursor-pointer group min-h-[208px]"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-white/[0.08] border border-white/[0.12] flex items-center justify-center text-[#10B981] group-hover:scale-105 transition-transform">
-                  <BookOpen className="w-6 h-6" />
-                </div>
-                <span className="az-type-overline text-[#C8A85E]">
-                  114 Sura · 8 Qori · Tafsiri Hilol
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="az-type-section text-[#F7F5F0] group-hover:text-emerald-300 transition-colors">
-                  Qurʼoni Karim Mushaf Studiyasi
-                </h3>
-                <p className="az-type-body text-[#C2D1CB] max-w-md">
-                  Tajvid rangli arabcha matn, Shayx Muhammad Sodiq Muhammad Yusuf tafsiri va oyatma-oyat audio tilovat.
-                </p>
-              </div>
-            </SpatialTiltCard>
-          </div>
-
-          {/* Featured Large Tile 2: Islomiy AI Yordamchi (6 cols) */}
-          <div className="sm:col-span-2 lg:col-span-6">
-            <SpatialTiltCard
-              onClick={() => onNavigate('ai_assistant')}
-              glowColor="rgba(200, 168, 94, 0.2)"
-              className="rounded-[24px] bg-white dark:bg-[#0B1411] border border-[#064E3B]/[0.1] dark:border-white/[0.09] shadow-[var(--shadow-card)] hover:border-[#10B981]/45 p-6 sm:p-7 flex flex-col justify-between gap-6 cursor-pointer group min-h-[208px] transition-colors"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[#064E3B]/10 dark:bg-[#10B981]/15 border border-[#064E3B]/15 dark:border-[#10B981]/25 flex items-center justify-center text-[#064E3B] dark:text-[#10B981] group-hover:scale-105 transition-transform">
-                  <Bot className="w-6 h-6" />
-                </div>
-                <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E]">
-                  Manbali Jonli AI Suhbat
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="az-type-section text-[#0B1B16] dark:text-[#F7F5F0] group-hover:text-[#064E3B] dark:group-hover:text-emerald-300 transition-colors">
-                  Islomiy AI Ilmiy Yordamchi
-                </h3>
-                <p className="az-type-body text-[#4B635B] dark:text-[#9CAFA7] max-w-md">
-                  Qurʼon, sahih hadislar va Asaka namoz taqvimiga tayangan tezkor, tushunarli savol-javob maydoni.
-                </p>
-              </div>
-            </SpatialTiltCard>
-          </div>
-
-          {/* Secondary Modular Bento Tiles (6 balanced 4-col tiles on desktop) */}
-          {[
-            {
-              tab: 'hadith' as NavigationTab,
-              title: 'Sahih Hadislar',
-              subtitle: 'Buxoriy, Muslim va Imom Navaviy toʻplamlari',
-              meta: 'Sunnat',
-              icon: <Sparkles className="w-5 h-5" />,
-            },
-            {
-              tab: 'dhikr' as NavigationTab,
-              title: 'Zikr va Raqamli Tasbeh',
-              subtitle: 'Tonggi-kechki zikrlar va taktil tasbeh hisoblagichi',
-              meta: 'Tasbeh',
-              icon: <Award className="w-5 h-5" />,
-            },
-            {
-              tab: 'khatm_planner' as NavigationTab,
-              title: 'Qurʼon Xatmi Rejasi',
-              subtitle: 'Kunlik juz, sahifa va shaxsiy mutolaa nazorati',
-              meta: 'Reja',
-              icon: <Calendar className="w-5 h-5" />,
-            },
-            {
-              tab: 'library' as NavigationTab,
-              title: 'Raqamli Kutubxona',
-              subtitle: 'Moʻtabar kitoblar va ilmiy-maʼrifiy asarlar',
-              meta: 'Mutolaa',
-              icon: <Library className="w-5 h-5" />,
-            },
-            {
-              tab: 'ask_imam' as NavigationTab,
-              title: 'Imomga Savol',
-              subtitle: 'Asaka masjidi imomlaridan rasmiy ilmiy javoblar',
-              meta: 'Ilmiy Javob',
-              icon: <MessageCircleQuestion className="w-5 h-5" />,
-            },
-            {
-              tab: 'quiz' as NavigationTab,
-              title: 'Kunlik Viktorina',
-              subtitle: '10 ta sinov savoli, ballar va haftalik reyting',
-              meta: 'Sinov',
-              icon: <CheckCircle className="w-5 h-5" />,
-            },
-          ].map((card) => (
-            <div key={card.tab} className="lg:col-span-4">
-              <Card
-                variant="elevated"
-                interactive
-                onClick={() => onNavigate(card.tab)}
-                className="p-5 sm:p-6 h-full flex flex-col justify-between gap-4 group"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#F2EFE9] dark:bg-[#14241E] border border-[#064E3B]/[0.08] dark:border-white/[0.08] text-[#064E3B] dark:text-[#C8A85E] flex items-center justify-center group-hover:bg-[#064E3B] group-hover:text-white dark:group-hover:bg-[#10B981] dark:group-hover:text-[#04140F] transition-colors">
-                    {card.icon}
-                  </div>
-                  <span className="az-type-overline text-[#5F776F] dark:text-[#8FA69D]">
-                    {card.meta}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="az-type-card text-[#0B1B16] dark:text-[#F7F5F0] group-hover:text-[#064E3B] dark:group-hover:text-emerald-300 transition-colors">
-                    {card.title}
-                  </h3>
-                  <p className="az-type-caption text-[#5F776F] dark:text-[#8FA69D] mt-1">
-                    {card.subtitle}
-                  </p>
-                </div>
-              </Card>
-            </div>
-          ))}
-        </div>
       </ScrollReveal>
 
-      {/* 5. FEATURED AUDIO & QURAN RECITATION STUDIO SHOWCASE — LIQUID GLASS 2026 */}
+      {/* 4. ADAPTIVE 12-COLUMN BENTO GRID — DAILY WISDOM, QURAN & TASBIH */}
       <ScrollReveal>
-        <div className="rounded-[28px] az-aurora-surface p-6 sm:p-8 relative overflow-hidden">
-          <GeometricPattern opacity={0.045} />
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div className="lg:col-span-7 space-y-3.5">
-              <div className="flex items-center gap-2.5 az-type-overline text-[#C8A85E]">
-                <Headphones className="w-4 h-4 text-[#10B981]" />
-                <span>Audio va Qurʼon Tilovati Studiyasi</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left 7 cols: Progressive-Disclosure Daily Wisdom (Ayah / Hadith / Dhikr) */}
+          <Card ornamental className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <SegmentedControl<WisdomTab>
+                  activeId={wisdomTab}
+                  onChange={setWisdomTab}
+                  ariaLabel="Kunlik ilm tanlovi"
+                  options={[
+                    { id: 'ayah', label: 'Kun oyati', icon: <BookOpen className="w-3.5 h-3.5" /> },
+                    { id: 'hadith', label: 'Kun hadisi', icon: <ScrollText className="w-3.5 h-3.5" /> },
+                    { id: 'dhikr', label: 'Kun zikri', icon: <Sparkles className="w-3.5 h-3.5" /> },
+                  ]}
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsArchiveModalOpen(true)}
+                  className="min-h-[40px] px-3 rounded-xl text-xs font-semibold text-[#4B665D] dark:text-[#9AB0A7] hover:text-[#064E3B] dark:hover:text-[#F7F4EC] hover:bg-[#064E3B]/6 dark:hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>Arxiv</span>
+                </button>
               </div>
-              <h2 className="az-type-page text-[#F7F5F0]">
-                114 Sura Doimiy Qiroat va Azon Tinglash
-              </h2>
-              <p className="az-type-body text-[#C2D1CB] max-w-xl">
-                Jahonning yetakchi qorilari — Shayx Mishariy al-Afosiy, Shayx Ayman Rushdiy Suvayd va Shayx Mahmud Xalil al-Husariy ijrosidagi tilovatlarni yuqori sifatda tinglang.
-              </p>
 
-              <div className="flex flex-wrap gap-2 pt-1">
-                {availableReciters.slice(0, 8).map((reciter) => (
-                  <button
-                    key={reciter.id}
-                    type="button"
-                    onClick={() => {
-                      setFeaturedReciterId(reciter.id);
-                      if (isRecitationPlaying && recitationAudioEl) {
-                        recitationAudioEl.pause();
-                        setIsRecitationPlaying(false);
-                      }
-                    }}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                      featuredReciterId === reciter.id
-                        ? 'bg-[#10B981] text-[#04140F] border-emerald-300/60 font-bold shadow-[0_8px_20px_-6px_rgba(16,185,129,0.5)]'
-                        : 'bg-white/[0.06] text-[#EEF3F1] border-white/[0.12] hover:bg-white/[0.12]'
-                    }`}
+              {wisdomTab === 'ayah' && (
+                <div className="space-y-4">
+                  <div
+                    dir="rtl"
+                    className="font-arabic text-2xl sm:text-[28px] text-right text-[#091813] dark:text-[#F7F4EC] leading-[2.25] p-4 sm:p-5 rounded-2xl bg-[#FAF8F2] dark:bg-[#071410] border border-[#064E3B]/10 dark:border-white/[0.07]"
                   >
-                    {reciter.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 az-liquid-glass-elevated !bg-[#081612]/78 border border-white/[0.14] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <AudioWaveformBars
-                      isPlaying={isRecitationPlaying}
-                      className="h-3.5"
-                      barClassName="bg-emerald-400"
-                    />
-                    <span className="az-type-overline text-[#C8A85E]">
-                      Tanlangan sura
-                    </span>
+                    {dailyBundle.ayah.textAr}
                   </div>
-                  <select
-                    value={featuredSurahNum}
-                    onChange={(e) => {
-                      setFeaturedSurahNum(Number(e.target.value));
-                      if (isRecitationPlaying && recitationAudioEl) {
-                        recitationAudioEl.pause();
-                        setIsRecitationPlaying(false);
-                      }
-                    }}
-                    className="w-full mt-1 bg-[#0B1F19] text-[#F7F5F0] text-xs font-semibold px-3 py-2.5 rounded-xl border border-white/[0.14] focus:outline-none focus:border-[#10B981]"
-                  >
-                    <option value={1}>1. Al-Fotiha surasi</option>
-                    <option value={36}>36. Yosin surasi</option>
-                    <option value={55}>55. Ar-Rahmon surasi</option>
-                    <option value={67}>67. Al-Mulk surasi</option>
-                    <option value={112}>112. Al-Ixlos surasi</option>
-                    <option value={114}>114. An-Nos surasi</option>
-                  </select>
-                </div>
-
-                <MagneticWrapper strength={5}>
-                  <button
-                    type="button"
-                    onClick={handleToggleFeaturedRecitation}
-                    className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#D6B974] to-[#B59143] text-[#05120E] flex items-center justify-center shadow-[0_12px_28px_rgba(200,168,94,0.34)] hover:brightness-110 active:scale-95 transition-all cursor-pointer shrink-0"
-                    title={isRecitationPlaying ? 'Toʻxtatish' : 'Tilovatni tinglash'}
-                    aria-label={isRecitationPlaying ? 'Tilovatni toʻxtatish' : 'Tilovatni tinglash'}
-                  >
-                    {isRecitationPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-                  </button>
-                </MagneticWrapper>
-              </div>
-
-              <div className="flex items-center justify-between text-xs text-[#C2D1CB] pt-3 border-t border-white/[0.1]">
-                <span className="truncate pr-2">
-                  Qori:{' '}
-                  <strong className="text-[#F7F5F0]">
-                    {(availableReciters.find((r) => r.id === featuredReciterId) || QURAN_RECITERS[0])?.name}
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('quran')}
-                  className="text-emerald-300 font-semibold hover:text-emerald-200 transition-colors shrink-0 cursor-pointer"
-                >
-                  Toʻliq Mushaf →
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('quran_quiz')}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/[0.12] text-[#F7F5F0] text-xs font-semibold flex items-center justify-between transition-all cursor-pointer"
-              >
-                <span>Kunlik Qurʼon Viktorinasi (9:16 Audio Shorts)</span>
-                <span className="text-[#C8A85E]">Boshlash →</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </ScrollReveal>
-
-      {/* 6. ASYMMETRIC DAILY ISLAMIC WISDOM SUITE (KUN OYATI, KUN HADISI, KUN ZIKRI) */}
-      <ScrollReveal className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#064E3B]/[0.1] dark:border-white/[0.08] pb-3.5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 az-type-overline text-[#064E3B] dark:text-[#10B981]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Har Kunlik Islomiy Maʼrifat</span>
-              <span aria-hidden="true">·</span>
-              <span className="az-type-numeric text-[#5F776F] dark:text-[#C8A85E]">{dailyBundle.formattedDateUz}</span>
-            </div>
-            <h2 className="az-type-page text-[#0B1B16] dark:text-[#F7F5F0]">
-              Kun Oyati, Sahih Hadisi va Zikri
-            </h2>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsArchiveModalOpen(true)}
-            className="text-xs self-start sm:self-auto"
-          >
-            <History className="w-3.5 h-3.5 mr-1.5" />
-            <span>Kunlik Arxivni Ochish</span>
-          </Button>
-        </div>
-
-        {/* Asymmetric Layout: Left 7 Cols Illuminated Kun Oyati (pure Arabic clarity), Right 5 Cols Stacked Hadith & Dhikr */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* Kun Oyati (7 Cols) */}
-          <Card
-            elevated
-            className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden space-y-6"
-          >
-            <div className="relative z-10 space-y-5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#064E3B] dark:text-[#C8A85E]">
-                  <IslamicStarEmblem size={12} />
-                  <span>Kun Oyati · {dailyBundle.ayah.surahNameUz} surasi, {dailyBundle.ayah.numberInSurah}-oyat</span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handlePlayAudio(dailyBundle.ayah.audioUrl)}
-                    className={`min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
-                      playingAudio
-                        ? 'bg-[#064E3B] dark:bg-[#10B981] text-white dark:text-[#04140F] border-transparent'
-                        : 'text-[#064E3B] dark:text-[#D6B974] border-[#064E3B]/15 dark:border-white/[0.12] hover:border-[#10B981]'
-                    }`}
-                    title="Qiroatni tinglash"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onToggleFavorite({
-                        id: dailyBundle.ayah.id,
-                        type: 'ayah',
-                        title: `${dailyBundle.ayah.surahNameUz}, ${dailyBundle.ayah.numberInSurah}`,
-                        subtitle: 'Kun Oyati',
-                        snippet: ayahTranslation,
-                        routeTab: 'quran',
-                        routeId: dailyBundle.ayah.id,
-                      })
-                    }
-                    className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl border text-[#064E3B] dark:text-[#D6B974] border-[#064E3B]/15 dark:border-white/[0.12] hover:border-[#10B981] transition-colors cursor-pointer"
-                    title="Saqlash"
-                  >
-                    <Bookmark
-                      className={`w-4 h-4 ${
-                        isFavorited(dailyBundle.ayah.id) ? 'fill-[#C8A85E] text-[#C8A85E]' : ''
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-
-              {/* Clean, distraction-free Arabic Mushaf reading surface (zero effects over text) */}
-              <div className="p-5 sm:p-7 rounded-2xl bg-[#F7F5F0] dark:bg-[#07110E] border border-[#064E3B]/[0.08] dark:border-white/[0.08]">
-                <p
-                  dir="rtl"
-                  className="font-arabic text-2xl sm:text-3xl text-[#0B1B16] dark:text-[#F7F5F0] leading-[2.35] text-right"
-                >
-                  {dailyBundle.ayah.textAr}
-                </p>
-              </div>
-
-              <p className="az-type-body-lg text-[#1F3A32] dark:text-[#DCE4E0]">
-                «{ayahTranslation}»
-              </p>
-            </div>
-
-            <div className="relative z-10 pt-4 border-t border-[#064E3B]/[0.08] dark:border-white/[0.08] text-xs text-[#5F776F] dark:text-[#8FA69D] flex items-center justify-between gap-2">
-              <span className="truncate">Tafsiri Hilol · Shayx Muhammad Sodiq Muhammad Yusuf</span>
-              <button
-                type="button"
-                onClick={() => onNavigate('quran')}
-                className="text-[#064E3B] dark:text-[#10B981] font-semibold hover:underline shrink-0 cursor-pointer"
-              >
-                Qurʼoni Karimga oʻtish →
-              </button>
-            </div>
-          </Card>
-
-          {/* Right 5 Cols: Stacked Kun Hadisi & Kun Zikri */}
-          <div className="lg:col-span-5 flex flex-col gap-5">
-            {/* Kun Hadisi */}
-            <Card elevated className="p-6 flex-1 flex flex-col justify-between space-y-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[#064E3B] dark:text-[#C8A85E]">
-                    Kun Hadisi · {dailyBundle.hadith.collectionNameUz}
-                  </span>
-                  <span className="az-type-overline text-emerald-700 dark:text-emerald-400">
-                    {dailyBundle.hadith.grade}
-                  </span>
-                </div>
-
-                <p
-                  dir="rtl"
-                  className="font-arabic text-xl text-[#0B1B16] dark:text-[#F7F5F0] leading-relaxed text-right"
-                >
-                  {dailyBundle.hadith.textAr}
-                </p>
-
-                <p className="az-type-body text-[#334F46] dark:text-[#D4DDD8]">
-                  «{hadithTranslation}»
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-[#064E3B]/[0.08] dark:border-white/[0.08] text-xs text-[#5F776F] dark:text-[#8FA69D] flex items-center justify-between">
-                <span>Roviy: {dailyBundle.hadith.narratorUz}</span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('hadith')}
-                  className="text-[#064E3B] dark:text-[#10B981] font-semibold hover:underline cursor-pointer"
-                >
-                  Hadislar →
-                </button>
-              </div>
-            </Card>
-
-            {/* Kun Zikri */}
-            <Card elevated className="p-6 flex-1 flex flex-col justify-between space-y-4">
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-[#064E3B] dark:text-[#C8A85E]">
-                    Kun Zikri · {dailyBundle.dhikr.titleUz}
-                  </span>
-                  <span className="az-type-numeric font-bold text-[#064E3B] dark:text-[#10B981]">
-                    {dailyBundle.dhikr.targetCount} marta
-                  </span>
-                </div>
-
-                <p
-                  dir="rtl"
-                  className="font-arabic text-xl text-[#0B1B16] dark:text-[#F7F5F0] leading-relaxed text-right"
-                >
-                  {dailyBundle.dhikr.textAr}
-                </p>
-
-                <p className="az-type-body text-[#334F46] dark:text-[#D4DDD8]">
-                  «{dhikrTranslation}»
-                </p>
-              </div>
-
-              <div className="pt-3 border-t border-[#064E3B]/[0.08] dark:border-white/[0.08] text-xs text-[#5F776F] dark:text-[#8FA69D] flex items-center justify-between">
-                <span>{dailyBundle.dhikr.source}</span>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('dhikr')}
-                  className="text-[#064E3B] dark:text-[#10B981] font-semibold hover:underline cursor-pointer"
-                >
-                  Raqamli Tasbeh →
-                </button>
-              </div>
-            </Card>
-          </div>
-        </div>
-      </ScrollReveal>
-
-      <ScrollSvgPath className="opacity-75" />
-
-      {/* 7. EDITORIAL MAGAZINE SPLIT: FEATURED ARTICLES (LEFT) & ANNOUNCEMENTS + NEWS (RIGHT) */}
-      <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left 7 Cols: Featured Islamic Articles */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#064E3B]/10 dark:border-white/[0.08] pb-3">
-            <div>
-              <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-                Ilmiy-Maʼrifiy Maqolalar
-              </span>
-              <h2 className="az-type-section text-[#091813] dark:text-[#F7F4EC]">
-                Tanlangan Maqolalar va Nashrlar
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('articles')}
-              className="text-xs font-bold text-[#064E3B] dark:text-[#C8A85E] hover:underline cursor-pointer"
-            >
-              Barchasi ({publishedArticles.length}) →
-            </button>
-          </div>
-
-          {featuredArticle && (
-            <Card
-              variant="editorial"
-              interactive
-              onClick={() => onNavigate('articles')}
-              className="overflow-hidden group"
-            >
-              {featuredArticle.featuredImage && (
-                <div className="aspect-[16/8] w-full overflow-hidden bg-[#061812]">
-                  <img
-                    src={featuredArticle.featuredImage}
-                    alt={featuredArticle.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  <p className="az-type-body-lg text-[#1F3A32] dark:text-[#D9E2DE]">
+                    «{ayahTranslation}»
+                  </p>
+                  <InlineMeta
+                    items={[
+                      `${dailyBundle.ayah.surahNameUz} surasi`,
+                      `${dailyBundle.ayah.numberInSurah}-oyat`,
+                    ]}
                   />
                 </div>
               )}
-              <div className="p-6 space-y-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs text-[#5F776F] dark:text-[#8FA69D]">
-                  <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E]">
-                    {featuredArticle.category}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-numbers tabular-nums">{featuredArticle.publishedDate}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{featuredArticle.author}</span>
+
+              {wisdomTab === 'hadith' && (
+                <div className="space-y-4">
+                  {dailyBundle.hadith.textAr && (
+                    <div
+                      dir="rtl"
+                      className="font-arabic text-xl sm:text-2xl text-right text-[#091813] dark:text-[#F7F4EC] leading-[2.2] p-4 sm:p-5 rounded-2xl bg-[#FAF8F2] dark:bg-[#071410] border border-[#064E3B]/10 dark:border-white/[0.07]"
+                    >
+                      {dailyBundle.hadith.textAr}
+                    </div>
+                  )}
+                  <p className="az-type-body-lg text-[#1F3A32] dark:text-[#D9E2DE]">
+                    «{hadithTranslation}»
+                  </p>
+                  <InlineMeta
+                    items={[dailyBundle.hadith.narratorUz, dailyBundle.hadith.reference]}
+                  />
                 </div>
+              )}
 
-                <h3 className="text-xl sm:text-2xl font-editorial font-bold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#10B981] transition-colors">
-                  {featuredArticle.title}
-                </h3>
+              {wisdomTab === 'dhikr' && (
+                <div className="space-y-4">
+                  <div
+                    dir="rtl"
+                    className="font-arabic text-2xl sm:text-[28px] text-right text-[#091813] dark:text-[#F7F4EC] leading-[2.25] p-4 sm:p-5 rounded-2xl bg-[#FAF8F2] dark:bg-[#071410] border border-[#064E3B]/10 dark:border-white/[0.07]"
+                  >
+                    {dailyBundle.dhikr.textAr}
+                  </div>
+                  {dailyBundle.dhikr.transliterationUz && (
+                    <p className="text-sm font-semibold text-[#064E3B] dark:text-[#34D399]">
+                      {dailyBundle.dhikr.transliterationUz}
+                    </p>
+                  )}
+                  <p className="az-type-body text-[#2D4A41] dark:text-[#C4D6CF]">
+                    {dhikrTranslation}
+                  </p>
+                </div>
+              )}
+            </div>
 
-                <p className="az-type-body text-[#2D4A41] dark:text-[#C5D4CE] line-clamp-2">
-                  {featuredArticle.excerpt || featuredArticle.subtitle}
-                </p>
+            {/* Action footer */}
+            <div className="pt-4 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {wisdomTab === 'ayah' && dailyBundle.ayah.audioUrl && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => handlePlayAyahAudio(dailyBundle.ayah.audioUrl)}
+                  >
+                    {playingAudio ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>{playingAudio ? 'Toʻxtatish' : 'Tinglash'}</span>
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    if (wisdomTab === 'ayah') {
+                      onToggleFavorite({
+                        id: dailyBundle.ayah.id,
+                        type: 'ayah',
+                        title: `${dailyBundle.ayah.surahNameUz} (${dailyBundle.ayah.numberInSurah}-oyat)`,
+                        subtitle: 'Kun oyati',
+                        snippet: ayahTranslation,
+                        routeTab: 'quran',
+                        routeId: String(dailyBundle.ayah.surahNumber),
+                      });
+                    } else if (wisdomTab === 'hadith') {
+                      onToggleFavorite({
+                        id: dailyBundle.hadith.id,
+                        type: 'hadith',
+                        title: dailyBundle.hadith.reference,
+                        subtitle: dailyBundle.hadith.narratorUz,
+                        snippet: hadithTranslation,
+                        routeTab: 'hadith',
+                        routeId: dailyBundle.hadith.id,
+                      });
+                    } else {
+                      onToggleFavorite({
+                        id: dailyBundle.dhikr.id,
+                        type: 'dhikr',
+                        title: dailyBundle.dhikr.titleUz || 'Kun zikri',
+                        subtitle: 'Zikr va duolar',
+                        snippet: dhikrTranslation,
+                        routeTab: 'dhikr',
+                        routeId: dailyBundle.dhikr.id,
+                      });
+                    }
+                  }}
+                >
+                  <Bookmark
+                    className={`w-3.5 h-3.5 ${
+                      isFavorited(
+                        wisdomTab === 'ayah'
+                          ? dailyBundle.ayah.id
+                          : wisdomTab === 'hadith'
+                          ? dailyBundle.hadith.id
+                          : dailyBundle.dhikr.id,
+                      )
+                        ? 'fill-[#C8A85E] text-[#C8A85E]'
+                        : ''
+                    }`}
+                  />
+                  <span>Saqlash</span>
+                </Button>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigate(
+                    wisdomTab === 'ayah' ? 'quran' : wisdomTab === 'hadith' ? 'hadith' : 'dhikr',
+                  )
+                }
+                className="min-h-[40px] px-3 rounded-xl text-xs font-bold text-[#064E3B] dark:text-[#DFC37E] hover:bg-[#064E3B]/6 dark:hover:bg-white/[0.06] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>
+                  {wisdomTab === 'ayah'
+                    ? 'Mushafni ochish'
+                    : wisdomTab === 'hadith'
+                    ? 'Barcha hadislar'
+                    : 'Zikrlar boʻlimi'}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </Card>
+
+          {/* Right 5 cols: Quran Continuation + Interactive Tactile Tasbih */}
+          <div className="lg:col-span-5 flex flex-col gap-5">
+            {/* Quran Continuation */}
+            <Card className="p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="az-type-overline text-[#064E3B] dark:text-[#34D399] uppercase">
+                    Qurʼon mutolaasi
+                  </div>
+                  <h3 className="az-type-h3 text-[#091813] dark:text-[#F7F4EC] truncate">
+                    {lastReadSurah.number}. {lastReadSurah.nameUz}
+                  </h3>
+                  <InlineMeta
+                    items={[
+                      `${lastReadSurah.numberOfAyahs} oyat`,
+                      quranProgress?.lastReadAyah
+                        ? `${quranProgress.lastReadAyah}-oyatda toʻxtagansiz`
+                        : 'Oʻqishni boshlang',
+                    ]}
+                  />
+                </div>
+                <div className="font-arabic text-2xl text-[#C8A85E] shrink-0" dir="rtl">
+                  {lastReadSurah.nameAr}
+                </div>
+              </div>
+
+              <ProgressTrack
+                value={quranProgress?.lastReadAyah || 1}
+                max={lastReadSurah.numberOfAyahs || 7}
+                label="Sura oʻqish jarayoni"
+                accent="emerald"
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="primary" size="sm" onClick={() => onNavigate('quran')}>
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>Davom ettirish</span>
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => onNavigate('hifz_istiqomat')}>
+                  <Flame className="w-3.5 h-3.5 text-[#C8A85E]" />
+                  <span>Hifz & Murojaʼa</span>
+                </Button>
               </div>
             </Card>
-          )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {publishedArticles.slice(1, 3).map((art) => (
-              <Card
-                key={art.id}
-                elevated
-                interactive
-                onClick={() => onNavigate('articles')}
-                className="p-5 flex flex-col justify-between gap-3"
-              >
-                <div className="space-y-2">
-                  <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E] block">
-                    {art.category} · {art.publishedDate}
-                  </span>
-                  <h4 className="az-type-card text-[#091813] dark:text-[#F7F4EC] line-clamp-2">
-                    {art.title}
-                  </h4>
-                  <p className="az-type-caption text-[#5F776F] dark:text-[#8FA69D] line-clamp-2">
-                    {art.excerpt || art.subtitle}
-                  </p>
+            {/* Tactile Digital Tasbih */}
+            <Card className="p-5 flex-1 flex flex-col justify-between gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="az-type-overline text-[#8A6B2D] dark:text-[#DFC37E] uppercase">
+                    Tezkor tasbeh
+                  </div>
+                  <h3 className="az-type-h4 text-[#091813] dark:text-[#F7F4EC]">
+                    Subhanalloh · Alhamdulillah
+                  </h3>
                 </div>
-                <span className="text-xs font-bold text-[#064E3B] dark:text-[#10B981]">
-                  Oʻqish →
-                </span>
-              </Card>
-            ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerTactileHaptic(6);
+                    setHomeTasbihCount(0);
+                  }}
+                  aria-label="Tasbehni nolga qaytarish"
+                  className="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-[#546D65] hover:text-[#091813] dark:text-[#9AB0A7] dark:hover:text-white hover:bg-[#064E3B]/6 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerTactileHaptic(12);
+                    setHomeTasbihCount((c) => c + 1);
+                  }}
+                  className="flex-1 min-h-[68px] rounded-2xl bg-[#064E3B] hover:bg-[#053E2F] dark:bg-[#102B22] dark:hover:bg-[#15372C] border border-emerald-400/25 text-[#F7F4EC] px-5 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform cursor-pointer"
+                >
+                  <div className="text-left">
+                    <div className="text-xs text-emerald-200/85">Bosing · Zikr sanash</div>
+                    <div className="font-mono-numbers text-2xl font-extrabold tabular-nums">
+                      {homeTasbihCount}
+                    </div>
+                  </div>
+                  <AnimatedProgressRing
+                    progress={tasbihRingPct}
+                    size={50}
+                    strokeWidth={4.5}
+                    trackClassName="stroke-white/20"
+                    strokeColor="#DFC37E"
+                  >
+                    <span className="font-mono-numbers text-[11px] font-bold text-[#DFC37E]">
+                      {tasbihCycle}/33
+                    </span>
+                  </AnimatedProgressRing>
+                </button>
+              </div>
+            </Card>
           </div>
-        </div>
-
-        {/* Right 5 Cols: Mosque Announcements & Regional News Feed (Sticky Scrollytelling Rail) */}
-        <div className="lg:col-span-5 space-y-6">
-          <StickyPeelCard index={0} className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-[#C8A85E]" />
-                <h3 className="text-lg font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-                  Masjid Eʼlonlari
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('announcements')}
-                className="text-xs font-bold text-[#064E3B] dark:text-[#C8A85E] hover:underline cursor-pointer"
-              >
-                Barcha eʼlonlar →
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              {announcements.slice(0, 2).map((ann) => (
-                <Card
-                  key={ann.id}
-                  elevated
-                  interactive
-                  onClick={() => onNavigate('announcements')}
-                  className="p-4 space-y-2"
-                >
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E]">
-                      {ann.typeLabelUz}
-                    </span>
-                    <span className="font-mono-numbers text-[#5F776F] dark:text-[#8FA69D]">
-                      {ann.date}
-                    </span>
-                  </div>
-                  <h4 className="text-sm font-bold text-[#091813] dark:text-[#F7F4EC]">
-                    {ann.title}
-                  </h4>
-                  <p className="text-xs text-[#2D4A41] dark:text-[#C5D4CE] line-clamp-2">
-                    {ann.description}
-                  </p>
-                </Card>
-              ))}
-            </div>
-          </StickyPeelCard>
-
-          <StickyPeelCard index={1} className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Newspaper className="w-4 h-4 text-[#C8A85E]" />
-                <h3 className="text-lg font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-                  Soʻnggi Yangiliklar
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('news')}
-                className="text-xs font-bold text-[#064E3B] dark:text-[#C8A85E] hover:underline cursor-pointer"
-              >
-                Yangiliklar →
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              {newsList.slice(0, 2).map((news) => (
-                <Card
-                  key={news.id}
-                  elevated
-                  interactive
-                  onClick={() => onNavigate('news')}
-                  className="p-4 flex items-center justify-between gap-4"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-                      {news.category} · {news.publishedDate}
-                    </span>
-                    <h4 className="text-sm font-bold text-[#091813] dark:text-[#F7F4EC] truncate">
-                      {news.title}
-                    </h4>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-[#C8A85E] shrink-0" />
-                </Card>
-              ))}
-            </div>
-          </StickyPeelCard>
         </div>
       </ScrollReveal>
 
-      {/* 8. SAVED FAVORITES & APK MOBILE INSTALLATION SHELF */}
-      <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <Card elevated className="lg:col-span-5 p-6 flex flex-col justify-between space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bookmark className="w-4 h-4 text-[#C8A85E]" />
-              <h3 className="text-base font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-                Saqlangan Sevimlilar (<InteractiveCounter value={favorites.length} />)
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('favorites')}
-              className="text-xs font-bold text-[#064E3B] dark:text-[#10B981] hover:underline cursor-pointer"
-            >
-              Ochish →
-            </button>
-          </div>
-
-          {favorites.length > 0 ? (
-            <div className="space-y-2">
-              {favorites.slice(0, 2).map((fav) => (
-                <div
-                  key={fav.id}
-                  onClick={() => onNavigate(fav.routeTab)}
-                  className="p-3 rounded-xl bg-[#F2EFE7] dark:bg-[#0B1612] border border-[#064E3B]/10 dark:border-white/[0.08] cursor-pointer hover:border-[#10B981]/50 transition-all"
-                >
-                  <div className="text-xs font-bold text-[#091813] dark:text-[#F7F4EC] truncate">
-                    {fav.title}
-                  </div>
-                  <div className="text-[11px] text-[#5F776F] dark:text-[#8FA69D] truncate">
-                    {fav.snippet}
-                  </div>
+      {/* 5. BENTO ROW 2 — QURAN AUDIO MINI-STUDIO + QUICK SERVICES */}
+      <ScrollReveal>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Audio Studio (7 cols) */}
+          <Card variant="emerald" className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <div className="az-type-overline text-[#DFC37E] uppercase">
+                  Qurʼon Audio Studiya · 114 sura
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-[#5F776F] dark:text-[#8FA69D] leading-relaxed">
-              Oyatlar, sahih hadislar, zikrlar yoki maqolalarni xatchoʻp belgisini bosib saqlab qoʻyishingiz mumkin.
-            </p>
-          )}
-        </Card>
-
-        <Card
-          variant="emerald"
-          className="lg:col-span-7 p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5"
-        >
-          <GeometricPattern opacity={0.05} />
-          <div className="relative z-10 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl overflow-hidden bg-white border border-[#C8A85E]/70 flex items-center justify-center shrink-0 shadow-md">
-              <img
-                src="/assets/aistudio/IMG_20261114_084331_924_8f6ccba1.jpg"
-                alt="ASAKA ZIYO Mobil Ilovasi Rasmiy Logosi"
-                className="w-full h-full object-cover"
+                <h2 className="az-type-h3 text-[#F7F4EC]">
+                  {activeSurah.number}. {activeSurah.nameUz}
+                </h2>
+                <div className="text-xs text-[#9BB4AB]">
+                  {activeReciter?.name || 'Mashhur Qori'} · MP3 Tilovat
+                </div>
+              </div>
+              <AudioWaveformBars
+                isPlaying={isRecitationPlaying}
+                barCount={5}
+                className="h-5"
+                barClassName="bg-[#DFC37E]"
               />
             </div>
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-base font-display font-bold text-[#F7F4EC]">
-                  ASAKA ZIYO Mobil Ilovasi
-                </span>
-                <span className="text-[11px] font-mono-numbers text-[#C8A85E] font-bold">
-                  · APK v5.0.0 / PWA
-                </span>
-              </div>
-              <p className="text-xs text-[#C8D6D0] leading-relaxed max-w-md">
-                Oflayn Qurʼoni Karim, Asaka namoz vaqtlari, Telegram uslubidagi Heads-up eslatmalar va azon bildirishnomalarini smartfoningizga oʻrnating.
-              </p>
-            </div>
-          </div>
 
-          <MagneticWrapper strength={6} className="relative z-10 w-full sm:w-auto">
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onOpenInstallModal}
-              className="w-full sm:w-auto justify-center"
-            >
-              <Download className="w-4 h-4 mr-1.5" />
-              <span>Oʻrnatish</span>
-            </Button>
-          </MagneticWrapper>
-        </Card>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <select
+                value={featuredReciterId}
+                onChange={(e) => {
+                  setFeaturedReciterId(e.target.value);
+                  if (isRecitationPlaying && recitationAudioEl) {
+                    recitationAudioEl.pause();
+                    setIsRecitationPlaying(false);
+                  }
+                }}
+                aria-label="Qori tanlash"
+                className="min-h-[44px] px-3.5 rounded-xl bg-white/[0.08] border border-white/[0.14] text-xs font-semibold text-[#F7F4EC] focus:outline-none focus:border-[#DFC37E] cursor-pointer"
+              >
+                {availableReciters.map((reciter) => (
+                  <option key={reciter.id} value={reciter.id} className="bg-[#061510] text-white">
+                    {reciter.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={featuredSurahNum}
+                onChange={(e) => {
+                  setFeaturedSurahNum(Number(e.target.value));
+                  if (isRecitationPlaying && recitationAudioEl) {
+                    recitationAudioEl.pause();
+                    setIsRecitationPlaying(false);
+                  }
+                }}
+                aria-label="Sura tanlash"
+                className="min-h-[44px] px-3.5 rounded-xl bg-white/[0.08] border border-white/[0.14] text-xs font-semibold text-[#F7F4EC] focus:outline-none focus:border-[#DFC37E] cursor-pointer"
+              >
+                {SURAHS_LIST.map((surah) => (
+                  <option key={surah.number} value={surah.number} className="bg-[#061510] text-white">
+                    {surah.number}. {surah.nameUz}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <Button variant="champagne" size="sm" onClick={handleToggleFeaturedRecitation}>
+                {isRecitationPlaying ? (
+                  <Pause className="w-4 h-4 fill-current" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current" />
+                )}
+                <span>{isRecitationPlaying ? 'Toʻxtatish' : 'Tilovatni tinglash'}</span>
+              </Button>
+              <button
+                type="button"
+                onClick={() => onNavigate('quran')}
+                className="min-h-[40px] px-3 rounded-xl text-xs font-semibold text-[#DFC37E] hover:bg-white/[0.08] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Headphones className="w-3.5 h-3.5" />
+                <span>Toʻliq audio kutubxona →</span>
+              </button>
+            </div>
+          </Card>
+
+          {/* Smart Services Cluster (5 cols) */}
+          <Card className="lg:col-span-5 p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div className="az-type-overline text-[#064E3B] dark:text-[#34D399] uppercase">
+                Tezkor xizmatlar
+              </div>
+              <h3 className="az-type-h4 text-[#091813] dark:text-[#F7F4EC] mt-0.5">
+                Kundalik yordamchilar
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                {
+                  tab: 'ai_assistant' as NavigationTab,
+                  title: 'AI Ustoz',
+                  desc: 'Savol-javob va ilm',
+                  icon: <Bot className="w-4 h-4" />,
+                },
+                {
+                  tab: 'mosques' as NavigationTab,
+                  title: 'Masjid & Qibla',
+                  desc: 'Kompas va xarita',
+                  icon: <MapPin className="w-4 h-4" />,
+                },
+                {
+                  tab: 'calendar' as NavigationTab,
+                  title: 'Hijriy taqvim',
+                  desc: 'Muborak kunlar',
+                  icon: <Calendar className="w-4 h-4" />,
+                },
+                {
+                  tab: 'all_sections' as NavigationTab,
+                  title: 'Barchasi',
+                  desc: '30+ boʻlimlar',
+                  icon: <LayoutGrid className="w-4 h-4" />,
+                },
+              ].map((tile) => (
+                <button
+                  key={tile.tab}
+                  type="button"
+                  onClick={() => {
+                    triggerTactileHaptic(6);
+                    onNavigate(tile.tab);
+                  }}
+                  className="group p-3.5 rounded-2xl bg-[#FAF8F2] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.08] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/40 text-left transition-colors cursor-pointer space-y-2"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#064E3B]/10 dark:bg-emerald-500/12 text-[#064E3B] dark:text-[#34D399] group-hover:bg-[#064E3B] group-hover:text-white dark:group-hover:bg-[#C8A85E] dark:group-hover:text-[#040B08] flex items-center justify-center transition-colors">
+                    {tile.icon}
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-[#091813] dark:text-[#F7F4EC]">
+                      {tile.title}
+                    </div>
+                    <div className="text-[11px] text-[#546D65] dark:text-[#8FA69D] truncate">
+                      {tile.desc}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </Card>
+        </div>
       </ScrollReveal>
 
-      {/* 9. QUR'ONI KARIM HORIZONTAL DECK & 9:16 PERSPECTIVE 3D QUIZ STUDIO */}
-      <section className="space-y-6 pt-2">
-        <HorizontalScrollDeck
-          title="Qurʼoni Karim Mushafi va 114 Sura"
-          subtitle="Kalomulloh Xazinasi · Shayx Muhammad Sodiq Muhammad Yusuf «Tafsiri Hilol»"
-          action={
-            <Button variant="outline" size="sm" onClick={() => onNavigate('quran')}>
-              <span>114 Sura Mushaf</span>
-              <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          }
-        >
-          {SURAHS_LIST.filter((s) => [1, 2, 18, 36, 55, 67, 78, 112].includes(s.number)).map((surah) => (
-            <div key={surah.number} className="min-w-[235px] sm:min-w-[260px]">
-              <SpatialTiltCard
-                onClick={() => onNavigate('quran')}
-                glowColor="rgba(16, 185, 129, 0.2)"
-                className="p-5 rounded-2xl az-liquid-glass-elevated cursor-pointer group flex flex-col justify-between gap-4 h-full"
-              >
-                <div className="flex items-center justify-between">
-                  <RubElHizbBadge size="sm">{surah.number}</RubElHizbBadge>
-                  <span className="font-arabic text-xl text-[#064E3B] dark:text-[#C8A85E]">
-                    {surah.nameAr}
-                  </span>
-                </div>
-                <div>
-                  <div className="text-base font-display font-bold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#10B981] transition-colors">
-                    {surah.nameUz} surasi
-                  </div>
-                  <div className="text-xs text-[#5F776F] dark:text-[#8FA69D] mt-0.5">
-                    {surah.meaningUz} · {surah.numberOfAyahs} oyat
-                  </div>
-                </div>
-              </SpatialTiltCard>
-            </div>
-          ))}
-        </HorizontalScrollDeck>
+      {/* 6. EDITORIAL MAGAZINE & COMMUNITY STREAM (Progressive Disclosure) */}
+      <ScrollReveal>
+        <div className="space-y-4">
+          <SectionHeader
+            kicker="Medialar va jamoat"
+            title="Ilmiy maqolalar va masjid hayoti"
+            actionLabel="Media markaz"
+            onAction={() => onNavigate('media_center')}
+          />
 
-        <PerspectiveScrollPanel>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            <Card elevated className="lg:col-span-6 p-6 sm:p-7 flex flex-col justify-between gap-4">
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="az-type-overline text-[#064E3B] dark:text-[#10B981]">
-                    Shaxsiy Mutolaa Nazorati
-                  </span>
-                  <span className="text-xs font-mono-numbers text-[#5F776F] dark:text-[#C8A85E]">
-                    Oxirgi oʻqilgan: {quranProgress.lastReadSurah}-sura, {quranProgress.lastReadAyah}-oyat
-                  </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Editorial Articles (7 cols) */}
+            <Card className="lg:col-span-7 p-5 sm:p-6 space-y-4">
+              {leadArticle ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('articles')}
+                    className="group w-full text-left space-y-3 cursor-pointer"
+                  >
+                    {leadArticle.featuredImage && (
+                      <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden bg-[#071913]">
+                        <img
+                          src={leadArticle.featuredImage}
+                          alt={leadArticle.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+                        />
+                      </div>
+                    )}
+                    <InlineMeta
+                      items={[
+                        leadArticle.category || 'Ilmiy maqola',
+                        leadArticle.author,
+                        leadArticle.readTimeMinutes ? `${leadArticle.readTimeMinutes} daq` : undefined,
+                      ]}
+                    />
+                    <h3 className="az-type-h3 text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#DFC37E] transition-colors">
+                      {formatLocalized(leadArticle.title)}
+                    </h3>
+                    <p className="az-type-body-sm text-[#4B665D] dark:text-[#9AB0A7] line-clamp-2">
+                      {formatLocalized(leadArticle.excerpt)}
+                    </p>
+                  </button>
+
+                  {secondaryArticles.length > 0 && (
+                    <div className="pt-4 border-t border-[#064E3B]/10 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      {secondaryArticles.map((art) => (
+                        <button
+                          key={art.id}
+                          type="button"
+                          onClick={() => onNavigate('articles')}
+                          className="text-left p-3.5 rounded-2xl bg-[#FAF8F2] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.07] hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1.5"
+                        >
+                          <InlineMeta items={[art.category || 'Maqola', art.author]} />
+                          <div className="text-sm font-bold text-[#091813] dark:text-[#F7F4EC] line-clamp-2">
+                            {formatLocalized(art.title)}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="py-10 text-center space-y-2">
+                  <p className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC]">
+                    Maqolalar boʻlimini koʻring
+                  </p>
+                  <Button variant="secondary" size="sm" onClick={() => onNavigate('articles')}>
+                    Maqolalarga oʻtish
+                  </Button>
                 </div>
-                <h3 className="az-type-section text-[#091813] dark:text-[#F7F4EC]">
-                  Distraksiyasiz Mushaf va Oyatma-oyat Audio
-                </h3>
-                <p className="az-type-body text-[#334F46] dark:text-[#C5D4CE]">
-                  30 pora, 114 sura va 6236 oyat — aniq arabcha xat, Shayx Muhammad Sodiq Muhammad Yusuf tafsiri va tajvid qoidalari bilan.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2.5 pt-2">
-                <Button variant="primary" size="sm" onClick={() => onNavigate('quran')}>
-                  <span>Mushafni davom ettirish</span>
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => onNavigate('quran_quiz')}>
-                  <Film className="w-4 h-4 mr-1.5" />
-                  <span>9:16 Viktorina</span>
-                </Button>
-              </div>
+              )}
             </Card>
 
-            {/* Right 6 Cols: Luxury Sacred Cinema 9:16 Quran Quiz Live Preview */}
-            <div
-              onClick={() => {
-                triggerTactileHaptic(8);
-                onNavigate('quran_quiz');
-              }}
-              className="lg:col-span-6 relative rounded-3xl qz-stage p-6 border border-[#C8A85E]/55 shadow-[0_24px_70px_rgba(0,0,0,0.68)] flex flex-col justify-between gap-4 cursor-pointer group overflow-hidden"
-            >
-              <VolumetricGodRays />
-              <ArabesqueCornerOrnaments size={22} />
+            {/* Community Progressive-Disclosure Stream (5 cols) */}
+            <Card className="lg:col-span-5 p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-4">
+                <SegmentedControl<CommunityTab>
+                  activeId={communityTab}
+                  onChange={setCommunityTab}
+                  ariaLabel="Jamoat boʻlimlari"
+                  options={[
+                    { id: 'announcements', label: 'Eʼlonlar', count: announcements.length },
+                    { id: 'news', label: 'Yangiliklar', count: newsList.length },
+                    { id: 'events', label: 'Tadbirlar', count: mosqueEvents.length },
+                    { id: 'favorites', label: 'Saqlangan', count: favorites.length },
+                  ]}
+                />
 
-              <div className="relative z-10 flex items-center justify-between gap-2 text-xs">
-                <span className="az-type-overline text-[#DCC58C]">
-                  9:16 Sacred Cinema Shorts
-                </span>
-                <span className="font-mono-numbers font-bold text-[#34D399]">
-                  10 ta savol · MP4 Video
-                </span>
+                <div className="space-y-2.5">
+                  {communityTab === 'announcements' &&
+                    (announcements.length > 0 ? (
+                      announcements.slice(0, 4).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onNavigate('announcements')}
+                          className="w-full text-left p-3.5 rounded-2xl bg-[#FAF8F2] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.07] hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
+                        >
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#091813] dark:text-[#F7F4EC]">
+                            <Megaphone className="w-3.5 h-3.5 text-[#C8A85E] shrink-0" />
+                            <span className="truncate">{formatLocalized(item.title)}</span>
+                          </div>
+                          <p className="text-xs text-[#4B665D] dark:text-[#9AB0A7] line-clamp-2">
+                            {formatLocalized(item.description)}
+                          </p>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-[#546D65] dark:text-[#91A9A0] py-6 text-center">
+                        Hozircha faol eʼlonlar yoʻq.
+                      </p>
+                    ))}
+
+                  {communityTab === 'news' &&
+                    (newsList.length > 0 ? (
+                      newsList.slice(0, 4).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => onNavigate('news')}
+                          className="w-full text-left p-3.5 rounded-2xl bg-[#FAF8F2] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.07] hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
+                        >
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#091813] dark:text-[#F7F4EC]">
+                            <Newspaper className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            <span className="truncate">{formatLocalized(item.title)}</span>
+                          </div>
+                          <p className="text-xs text-[#4B665D] dark:text-[#9AB0A7] line-clamp-2">
+                            {formatLocalized(item.summary)}
+                          </p>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-[#546D65] dark:text-[#91A9A0] py-6 text-center">
+                        Hozircha yangiliklar yoʻq.
+                      </p>
+                    ))}
+
+                  {communityTab === 'events' &&
+                    (mosqueEvents.length > 0 ? (
+                      mosqueEvents.slice(0, 4).map((ev) => (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          onClick={() => onNavigate('mosque_events')}
+                          className="w-full text-left p-3.5 rounded-2xl bg-[#FAF8F2] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.07] hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
+                        >
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#091813] dark:text-[#F7F4EC]">
+                            <CalendarDays className="w-3.5 h-3.5 text-[#C8A85E] shrink-0" />
+                            <span className="truncate">{formatLocalized(ev.title)}</span>
+                          </div>
+                          <InlineMeta items={[ev.date, ev.time, ev.location]} />
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-[#546D65] dark:text-[#91A9A0] py-6 text-center">
+                        Rejalashtirilgan tadbirlar hozircha yoʻq.
+                      </p>
+                    ))}
+
+                  {communityTab === 'favorites' &&
+                    (favorites.length > 0 ? (
+                      favorites.slice(0, 4).map((fav) => (
+                        <button
+                          key={fav.id}
+                          type="button"
+                          onClick={() => onNavigate(fav.routeTab)}
+                          className="w-full text-left p-3.5 rounded-2xl bg-[#FAF8F2] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.07] hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
+                        >
+                          <div className="text-xs font-bold text-[#091813] dark:text-[#F7F4EC] truncate">
+                            {fav.title}
+                          </div>
+                          <p className="text-xs text-[#4B665D] dark:text-[#9AB0A7] line-clamp-1">
+                            {fav.snippet}
+                          </p>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-[#546D65] dark:text-[#91A9A0] py-6 text-center">
+                        Hozircha saqlangan materiallar yoʻq.
+                      </p>
+                    ))}
+                </div>
               </div>
 
-              <div className="relative z-10 p-4 rounded-2xl qz-obsidian-card border border-[#C8A85E]/40 space-y-2.5 text-center">
-                <div className="text-[11px] font-bold text-[#C8A85E] uppercase tracking-widest">
-                  Ar-Rahmon surasi · 13-oyat
-                </div>
-                <p dir="rtl" className="font-arabic text-2xl text-[#F7F4EC] leading-relaxed">
-                  فَبِأَيِّ آلَاءِ رَبِّكُمَا <span className="qz-hidden-word-capsule mx-1">[ ؟ ]</span>
-                </p>
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  {['تُكَذِّبَانِ', 'تَعْلَمُونَ', 'تَشْكُرُونَ', 'تُؤْمِنُونَ'].map((opt, idx) => (
-                    <div
-                      key={opt}
-                      className={`px-3 py-2 rounded-xl border text-sm font-arabic flex items-center justify-between ${
-                        idx === 0
-                          ? 'bg-emerald-600/35 border-emerald-400 text-[#F7F4EC]'
-                          : 'bg-[#061812]/85 border-[#C8A85E]/30 text-[#F7F4EC]/85'
-                      }`}
-                    >
-                      <span className="text-xs font-bold text-[#C8A85E]">
-                        {['١', '٢', '٣', '٤'][idx]}
-                      </span>
-                      <span dir="rtl">{opt}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="relative z-10 flex items-center justify-between text-xs text-[#F7F4EC]/90 pt-1">
-                <span>Qori tilovati + 3.5s taymer + Tafsiri Hilol</span>
-                <span className="font-extrabold text-[#C8A85E] group-hover:translate-x-1 transition-transform">
-                  Viktorinani boshlash →
-                </span>
-              </div>
-            </div>
-          </div>
-        </PerspectiveScrollPanel>
-      </section>
-
-      {/* 10. SAHIH HADISLAR VA SUNNAT XAZINASI (`hadith`) */}
-      <ScrollReveal className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#064E3B]/10 dark:border-white/[0.08] pb-3">
-          <div>
-            <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-              Paygʻambarimiz ﷺ Sunnatlari
-            </span>
-            <h2 className="az-type-page text-[#091813] dark:text-[#F7F4EC]">
-              Sahih Hadislar Toʻplami
-            </h2>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => onNavigate('hadith')}>
-            <span>Barcha Hadislar ({hadithCollection.length})</span>
-            <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </div>
-
-        <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {hadithCollection.slice(0, 3).map((item) => (
-            <StaggerCard key={item.id}>
-              <Card
-                variant="editorial"
-                interactive
-                onClick={() => onNavigate('hadith')}
-                className="p-6 h-full flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <RubElHizbBadge size="sm">{item.number}</RubElHizbBadge>
-                      <span className="font-bold text-[#064E3B] dark:text-[#C8A85E]">
-                        {item.collectionNameUz}
-                      </span>
-                    </div>
-                    <span className="az-type-overline text-[#064E3B] dark:text-[#34D399]">
-                      {item.grade}
-                    </span>
-                  </div>
-
-                  <p
-                    dir="rtl"
-                    className="font-arabic text-xl text-[#091813] dark:text-[#F7F4EC] leading-relaxed text-right line-clamp-2"
-                  >
-                    {item.textAr}
-                  </p>
-
-                  <p className="text-xs sm:text-sm text-[#2D4A41] dark:text-[#D4DDD8] leading-relaxed line-clamp-3 font-editorial italic">
-                    «{item.translationUz}»
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex items-center justify-between text-xs text-[#5F776F] dark:text-[#8FA69D]">
-                  <span className="truncate">Roviy: {item.narratorUz}</span>
-                  <span className="font-bold text-[#064E3B] dark:text-[#10B981] shrink-0">
-                    Oʻqish →
-                  </span>
-                </div>
-              </Card>
-            </StaggerCard>
-          ))}
-        </StaggerGrid>
-      </ScrollReveal>
-
-      {/* 11. ZIKR VA DUOLAR HAMDA NEUMORPHISM 2.0 RAQAMLI TASBEH (`dhikr`) */}
-      <ScrollReveal className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#064E3B]/10 dark:border-white/[0.08] pb-3">
-          <div>
-            <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-              Qalb Xotirjamligi va Kunlik Vazifalar
-            </span>
-            <h2 className="az-type-page text-[#091813] dark:text-[#F7F4EC]">
-              Zikrlar, Duolar va Taktil Tasbeh
-            </h2>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => onNavigate('dhikr')}>
-            <span>Zikrlar va Tasbeh ({dhikrCollection.length})</span>
-            <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {dhikrCollection.slice(0, 2).map((dhikr) => (
-              <Card
-                key={dhikr.id}
-                elevated
-                interactive
-                onClick={() => onNavigate('dhikr')}
-                className="p-6 flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E]">
-                      {dhikr.categoryTitleUz}
-                    </span>
-                    <span className="font-mono-numbers font-extrabold text-[#064E3B] dark:text-[#10B981]">
-                      {dhikr.targetCount} marta
-                    </span>
-                  </div>
-                  <h3 className="az-type-card text-[#091813] dark:text-[#F7F4EC]">
-                    {dhikr.titleUz}
-                  </h3>
-                  <p
-                    dir="rtl"
-                    className="font-arabic text-xl text-[#091813] dark:text-[#F7F4EC] leading-relaxed text-right line-clamp-2"
-                  >
-                    {dhikr.textAr}
-                  </p>
-                  <p className="text-xs text-[#2D4A41] dark:text-[#C5D4CE] line-clamp-2 leading-relaxed">
-                    «{dhikr.translationUz}»
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex items-center justify-between text-xs">
-                  <span className="text-[#5F776F] dark:text-[#8FA69D] truncate">
-                    {dhikr.source}
-                  </span>
-                  <span className="font-bold text-[#064E3B] dark:text-[#10B981] shrink-0">
-                    Zikr qilish →
-                  </span>
-                </div>
-              </Card>
-            ))}
-          </div>
-
-          {/* Right 4 Cols: Tactile Neumorphism 2.0 Digital Tasbih Ring */}
-          <Card
-            variant="emerald"
-            className="lg:col-span-4 p-6 flex flex-col items-center justify-between text-center gap-4 relative overflow-hidden"
-          >
-            <div className="space-y-1">
-              <span className="az-type-overline text-[#C8A85E] block">
-                Tezkor Raqamli Tasbeh
-              </span>
-              <div className="font-arabic text-2xl text-[#F7F4EC]">سُبْحَانَ اللَّهِ وَبِحَمْدِهِ</div>
-              <div className="text-xs text-[#C2D1CB]">Subhanallohi va bihamdihi</div>
-            </div>
-
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.94 }}
-              onClick={() => {
-                triggerTactileHaptic(10);
-                setHomeTasbihCount((c) => c + 1);
-              }}
-              className="rounded-full p-2 az-neumorphic-raised cursor-pointer"
-              aria-label="Tasbeh sanash"
-            >
-              <AnimatedProgressRing
-                progress={((homeTasbihCount % 33) / 33) * 100 || (homeTasbihCount > 0 ? 100 : 0)}
-                size={122}
-                strokeWidth={7}
-                trackClassName="stroke-white/10"
-                strokeColor="#10B981"
-                secondaryStrokeColor="#C8A85E"
-              >
-                <span className="text-3xl font-mono-numbers tabular-nums font-extrabold text-[#F7F4EC]">
-                  {homeTasbihCount}
-                </span>
-                <span className="text-[10px] uppercase tracking-widest text-[#C8A85E] mt-0.5">
-                  Bosing · / 33
-                </span>
-              </AnimatedProgressRing>
-            </motion.button>
-
-            <div className="w-full flex items-center justify-between gap-2 pt-2 border-t border-white/[0.1] text-xs">
               <button
                 type="button"
-                onClick={() => {
-                  triggerTactileHaptic(6);
-                  setHomeTasbihCount(0);
-                }}
-                className="text-[#9CAFA7] hover:text-white cursor-pointer"
+                onClick={() =>
+                  onNavigate(
+                    communityTab === 'announcements'
+                      ? 'announcements'
+                      : communityTab === 'news'
+                      ? 'news'
+                      : communityTab === 'events'
+                      ? 'mosque_events'
+                      : 'favorites',
+                  )
+                }
+                className="w-full min-h-[42px] rounded-xl bg-[#EFECE3] dark:bg-white/[0.06] hover:bg-[#E7E3D7] dark:hover:bg-white/[0.1] text-xs font-bold text-[#064E3B] dark:text-[#DFC37E] transition-colors cursor-pointer"
               >
-                Nollash
+                Barchasini koʻrish →
               </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('dhikr')}
-                className="font-bold text-[#C8A85E] hover:underline cursor-pointer"
-              >
-                Toʻliq Tasbeh Studiyasi →
-              </button>
-            </div>
-          </Card>
-        </div>
-      </ScrollReveal>
-
-      <ScrollSvgPath className="opacity-70" />
-
-      {/* 12. RASMIY BREND IDENTIFIKATSIYASI VA MASJID JAMOAT TADBIRLARI */}
-      <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#064E3B]/10 dark:border-white/[0.08] pb-3">
-            <div>
-              <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-                Oʻzbekiston Musulmonlari Idorasi · Andijon Viloyati, Asaka Tumani
-              </span>
-              <h2 className="az-type-section text-[#091813] dark:text-[#F7F4EC]">
-                «MuhammadSolih Hoji» Jomeʼ Masjidi Rasmiy Ramzlari
-              </h2>
-            </div>
-            <a
-              href="https://t.me/Asaka_Ziyo"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs font-bold text-[#064E3B] dark:text-[#C8A85E] hover:underline shrink-0"
-            >
-              @Asaka_Ziyo →
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <SpatialTiltCard
-              glowColor="rgba(200, 168, 94, 0.22)"
-              className="rounded-3xl az-aurora-surface p-6 flex flex-col items-center text-center justify-between gap-4"
-            >
-              <div className="w-32 h-32 rounded-full overflow-hidden border border-[#C8A85E]/70 shadow-[0_12px_32px_rgba(0,0,0,0.55)] bg-white p-1">
-                <img
-                  src="/assets/aistudio/IMG_20261114_084331_924_8f6ccba1.jpg"
-                  alt="MuhammadSolih Hoji Jome Masjidi Rasmiy Muhr Logosi"
-                  className="w-full h-full rounded-full object-cover"
-                />
-              </div>
-              <div className="space-y-1">
-                <span className="az-type-overline text-[#C8A85E] block">
-                  Rasmiy Masjid Nishoni
-                </span>
-                <h3 className="text-base font-display font-bold text-[#F7F4EC]">
-                  «MuhammadSolih Hoji» Jomeʼ Masjidi
-                </h3>
-                <p className="text-xs text-[#C2D1CB] leading-relaxed">
-                  Andijon viloyati, Asaka tumani bosh jomeʼ masjidi rasmiy ilmiy-maʼrifiy ramzi.
-                </p>
-              </div>
-            </SpatialTiltCard>
-
-            <SpatialTiltCard
-              glowColor="rgba(16, 185, 129, 0.22)"
-              className="rounded-3xl az-aurora-surface p-6 flex flex-col items-center text-center justify-between gap-4"
-            >
-              <div className="w-32 h-32 rounded-full overflow-hidden border border-[#10B981]/60 shadow-[0_12px_32px_rgba(0,0,0,0.55)] bg-white p-1">
-                <img
-                  src="/assets/aistudio/IMG_20261114_084331_924_8f6ccba1.jpg"
-                  alt="ASAKA ZIYO Rasmiy Brend Logotipi"
-                  className="w-full h-full rounded-full object-cover"
-                />
-              </div>
-              <div className="space-y-1">
-                <span className="az-type-overline text-[#34D399] block">
-                  Raqamli Ekotizim va Kanal
-                </span>
-                <h3 className="text-base font-display font-bold text-[#F7F4EC]">
-                  ASAKA ZIYO Platformasi
-                </h3>
-                <p className="text-xs text-[#C2D1CB] leading-relaxed">
-                  Universal Islomiy Super App, Android mobil ilovasi (v5.0.0) va @Asaka_Ziyo Telegram kanali.
-                </p>
-              </div>
-            </SpatialTiltCard>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#064E3B]/10 dark:border-white/[0.08] pb-3">
-            <div>
-              <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-                Juma Suhbatlari va Majlislar
-              </span>
-              <h2 className="az-type-section text-[#091813] dark:text-[#F7F4EC]">
-                Jamoat Tadbirlari
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('mosque_events')}
-              className="text-xs font-bold text-[#064E3B] dark:text-[#C8A85E] hover:underline cursor-pointer"
-            >
-              Tadbirlar →
-            </button>
-          </div>
-
-          <div className="space-y-3.5">
-            {mosqueEvents.slice(0, 3).map((ev) => (
-              <Card
-                key={ev.id}
-                elevated
-                interactive
-                onClick={() => onNavigate('mosque_events')}
-                className="p-5 space-y-2.5"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono-numbers font-bold text-[#064E3B] dark:text-[#34D399]">
-                    {ev.date} · {ev.time}
-                  </span>
-                  <span className="text-[11px] text-[#5F776F] dark:text-[#C8A85E] font-semibold flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5" />
-                    <span>{ev.registeredUserIds?.length || 0} ishtirokchi</span>
-                  </span>
-                </div>
-                <h3 className="text-base font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-                  {ev.title}
-                </h3>
-                <p className="text-xs text-[#2D4A41] dark:text-[#C5D4CE] line-clamp-2">
-                  {ev.description}
-                </p>
-                <div className="flex items-center justify-between text-[11px] text-[#5F776F] dark:text-[#8FA69D] pt-1">
-                  <span className="flex items-center gap-1 truncate">
-                    <MapPin className="w-3.5 h-3.5 text-[#C8A85E] shrink-0" />
-                    <span>{ev.location}</span>
-                  </span>
-                  <span className="font-bold text-[#064E3B] dark:text-[#10B981] shrink-0">
-                    Roʻyxatdan oʻtish →
-                  </span>
-                </div>
-              </Card>
-            ))}
+            </Card>
           </div>
         </div>
       </ScrollReveal>
 
-      {/* 13. RAQAMLI KUTUBXONA VA MEDIA LAVHALAR (`library` & `media_center`) */}
-      <ScrollReveal className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#064E3B]/10 dark:border-white/[0.08] pb-3">
-          <div>
-            <span className="az-type-overline text-[#064E3B] dark:text-[#10B981] block">
-              Moʻtabar Kitoblar va Audio/Video Maʼruzalar
-            </span>
-            <h2 className="az-type-page text-[#091813] dark:text-[#F7F4EC]">
-              Raqamli Islomiy Kutubxona va Media Lavhalar
-            </h2>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => onNavigate('library')}>
-            <Library className="w-4 h-4 mr-1.5" />
-            <span>Kutubxonaga oʻtish ({digitalBooks.length} kitob)</span>
-          </Button>
-        </div>
-
-        <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {digitalBooks.slice(0, 3).map((book) => (
-            <StaggerCard key={book.id}>
+      {/* 7. COMPACT PWA & MASJID TV PLATFORM BAR */}
+      {(onOpenInstallModal || onOpenTvMode) && (
+        <ScrollReveal>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {onOpenInstallModal && (
               <Card
-                variant="editorial"
                 interactive
-                onClick={() => onNavigate('library')}
-                className="p-6 h-full flex flex-col justify-between gap-4"
+                onClick={onOpenInstallModal}
+                className="p-4 sm:p-5 flex items-center justify-between gap-4"
               >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E]">
-                      {book.categoryTitleUz}
-                    </span>
-                    <span className="font-mono-numbers text-[#5F776F] dark:text-[#8FA69D]">
-                      {book.pagesCount} bet
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-                    {book.title}
-                  </h3>
-                  <div className="text-xs font-semibold text-[#064E3B] dark:text-[#10B981]">
-                    Muallif: {book.author}
-                  </div>
-                  <p className="text-xs text-[#2D4A41] dark:text-[#C5D4CE] line-clamp-2 leading-relaxed">
-                    {book.description}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex items-center justify-between text-xs">
-                  <span className="text-[#5F776F] dark:text-[#8FA69D]">
-                    {book.publisher} · {book.year}
-                  </span>
-                  <span className="font-bold text-[#064E3B] dark:text-[#10B981]">
-                    Mutolaa qilish →
-                  </span>
-                </div>
-              </Card>
-            </StaggerCard>
-          ))}
-        </StaggerGrid>
-
-        {mediaPosts.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-            {mediaPosts.slice(0, 3).map((post) => (
-              <Card
-                key={post.id}
-                elevated
-                interactive
-                onClick={() => onNavigate('media_center')}
-                className="p-4 flex items-center justify-between gap-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#064E3B] dark:bg-[#10B981]/20 flex items-center justify-center text-[#F7F4EC] dark:text-[#34D399] shrink-0">
-                    <Play className="w-4 h-4 fill-current" />
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-[#064E3B] text-[#F7F4EC] dark:bg-[#C8A85E] dark:text-[#050C09] flex items-center justify-center shrink-0">
+                    <Smartphone className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="az-type-overline text-[#064E3B] dark:text-[#C8A85E]">
-                      {post.category} · {post.type.toUpperCase()}
-                    </div>
                     <div className="text-sm font-bold text-[#091813] dark:text-[#F7F4EC] truncate">
-                      {post.title}
+                      ASAKA ZIYO Ilovasini Oʻrnatish (PWA)
+                    </div>
+                    <div className="text-xs text-[#4B665D] dark:text-[#9AB0A7] truncate">
+                      Oflayn namoz vaqtlari, Qurʼon matnlari va tezkor kirish
                     </div>
                   </div>
                 </div>
-                <ArrowRight className="w-4 h-4 text-[#C8A85E] shrink-0" />
+                <ArrowRight className="w-4 h-4 text-[#064E3B] dark:text-[#DFC37E] shrink-0" />
               </Card>
-            ))}
-          </div>
-        )}
-      </ScrollReveal>
+            )}
 
-      {/* 14. UMUMIY VIKTORINA VA SHAXSIY IBODAT REJALARI */}
-      <BlurToSharpReveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <Card
-          elevated
-          interactive
-          onClick={() => onNavigate('quiz')}
-          className="lg:col-span-6 p-6 flex flex-col justify-between gap-4"
-        >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E] inline-flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5" />
-                <span>Ilmiy Viktorina</span>
-              </span>
-              <span className="font-mono-numbers font-bold text-[#064E3B] dark:text-[#10B981]">
-                {quizQuestions.length || 10}+ savol
-              </span>
-            </div>
-            <h3 className="text-xl font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-              Aqida, Fiqh, Siyrat va Hadis Bilim Sinovi
-            </h3>
-            <p className="text-xs text-[#2D4A41] dark:text-[#C5D4CE] leading-relaxed">
-              Moʻtabar manbalar asosida tuzilgan kunlik 10 talik test savollarini yeching va ilmiy darajangizni oshiring.
-            </p>
-          </div>
-          <div className="pt-3 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex items-center justify-between text-xs font-bold text-[#064E3B] dark:text-[#10B981]">
-            <span>Manbali izohlar bilan</span>
-            <span>Sinovni boshlash →</span>
-          </div>
-        </Card>
-
-        <Card elevated className="lg:col-span-6 p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-3">
-            <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E] inline-flex items-center gap-1.5">
-              <Moon className="w-3.5 h-3.5" />
-              <span>Shaxsiy Ibodat Rejalari</span>
-            </span>
-            <h3 className="text-xl font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-              Xatm Rejasi, Roʻza Kundaligi va Hijriy Taqvim
-            </h3>
-            <div className="grid grid-cols-1 gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate('khatm_planner')}
-                className="p-3 rounded-xl bg-[#F2EFE7] dark:bg-[#0B1612] border border-[#064E3B]/12 dark:border-white/[0.08] hover:border-[#10B981]/50 flex items-center justify-between text-xs font-bold text-[#091813] dark:text-[#F7F4EC] cursor-pointer transition-colors"
-              >
-                <span>Qurʼon Xatmi ({khatmPlans[0]?.completedPages || 0}/604 bet)</span>
-                <span className="text-[#064E3B] dark:text-[#10B981]">Ochish →</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('fasting')}
-                className="p-3 rounded-xl bg-[#F2EFE7] dark:bg-[#0B1612] border border-[#064E3B]/12 dark:border-white/[0.08] hover:border-[#10B981]/50 flex items-center justify-between text-xs font-bold text-[#091813] dark:text-[#F7F4EC] cursor-pointer transition-colors"
-              >
-                <span>Roʻza va Saharlik/Iftorlik Duolari</span>
-                <span className="text-[#064E3B] dark:text-[#10B981]">Ochish →</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('calendar')}
-                className="p-3 rounded-xl bg-[#F2EFE7] dark:bg-[#0B1612] border border-[#064E3B]/12 dark:border-white/[0.08] hover:border-[#10B981]/50 flex items-center justify-between text-xs font-bold text-[#091813] dark:text-[#F7F4EC] cursor-pointer transition-colors"
-              >
-                <span>Hijriy-Milodiy Islomiy Taqvim</span>
-                <span className="text-[#064E3B] dark:text-[#10B981]">Ochish →</span>
-              </button>
-            </div>
-          </div>
-        </Card>
-      </BlurToSharpReveal>
-
-      {/* 14B. ASAKA ZIYO SUPER APP — HIFZ, AKADEMIYA, ULAMOLAR, MASJIDLAR, MEDIA */}
-      <ScrollReveal className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E] block">
-              ASAKA ZIYO · Super Ekotizim Modullari
-            </span>
-            <h2 className="az-type-section text-[#091813] dark:text-[#F7F4EC]">
-              Taʼlim, Hifz, Ulamolar Merosi va Masjidlar Xizmati
-            </h2>
-          </div>
-          <span className="text-xs text-[#5F776F] dark:text-[#8FA69D]">
-            5 asosiy qoʻshimcha yoʻnalish
-          </span>
-        </div>
-
-        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {[
-            {
-              id: 'hifz_istiqomat' as NavigationTab,
-              title: 'Hifz va Istiqomat',
-              subtitle: '1/3/7/16/35-kunlik Murojaʼa va 114 sura yodlash tizimi',
-              badge: 'Murojaʼa',
-              icon: <Flame className="w-5 h-5" />,
-            },
-            {
-              id: 'academy' as NavigationTab,
-              title: 'Qurʼon Akademiyasi',
-              subtitle: 'Arab alifbosi, Maxraj, rangli Tajvid, Muallimi Soniy va Bolalar',
-              badge: 'Taʼlim',
-              icon: <GraduationCap className="w-5 h-5" />,
-            },
-            {
-              id: 'scholars' as NavigationTab,
-              title: 'Ulamolar va Meros',
-              subtitle: 'Shayx MSMY, Hasanxon va Husaynxon domla, Shayx Alijon qori asarlari',
-              badge: 'Ilmiy meros',
-              icon: <Users className="w-5 h-5" />,
-            },
-            {
-              id: 'mosques' as NavigationTab,
-              title: 'Masjidlar va Qibla',
-              subtitle: 'Asaka va Andijon masjidlari xaritasi hamda jonli Qibla kompasi',
-              badge: 'Xarita · 241°',
-              icon: <MapPin className="w-5 h-5" />,
-            },
-            {
-              id: 'media_center' as NavigationTab,
-              title: 'Media Markazi',
-              subtitle: 'Audio suhbatlar, tilovatlar, video maʼruzalar va uyqu taymeri',
-              badge: 'Audio · Video',
-              icon: <Headphones className="w-5 h-5" />,
-            },
-          ].map((mod) => (
-            <StaggerCard key={mod.id}>
+            {onOpenTvMode && (
               <Card
-                elevated
                 interactive
-                onClick={() => onNavigate(mod.id)}
-                className="p-4 h-full flex flex-col justify-between gap-3"
+                onClick={onOpenTvMode}
+                className="p-4 sm:p-5 flex items-center justify-between gap-4"
               >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-[#064E3B] dark:bg-[#10B981]/20 text-[#F7F4EC] dark:text-[#34D399] flex items-center justify-center shrink-0">
-                      {mod.icon}
-                    </div>
-                    <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E]">
-                      {mod.badge}
-                    </span>
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-[#071913] text-[#DFC37E] border border-[#C8A85E]/30 flex items-center justify-center shrink-0">
+                    <Tv className="w-5 h-5" />
                   </div>
-                  <h3 className="text-base font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-                    {mod.title}
-                  </h3>
-                  <p className="text-xs text-[#2D4A41] dark:text-[#C5D4CE] leading-relaxed line-clamp-3">
-                    {mod.subtitle}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-[#091813] dark:text-[#F7F4EC] truncate">
+                      Masjid Jamoat Ekrani (Smart TV)
+                    </div>
+                    <div className="text-xs text-[#4B665D] dark:text-[#9AB0A7] truncate">
+                      Katta ekranlar va masjid tablolari uchun 24/7 rejim
+                    </div>
+                  </div>
                 </div>
-                <div className="pt-2 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex items-center justify-between text-xs font-bold text-[#064E3B] dark:text-[#10B981]">
-                  <span>Ochish</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </div>
+                <ArrowRight className="w-4 h-4 text-[#064E3B] dark:text-[#DFC37E] shrink-0" />
               </Card>
-            </StaggerCard>
-          ))}
-        </StaggerGrid>
-      </ScrollReveal>
+            )}
+          </div>
+        </ScrollReveal>
+      )}
 
-      {/* 15. IMOMGA SAVOL VA ISLOMIY AI YORDAMCHI SHOWCASE */}
-      <PerspectiveScrollPanel>
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <Card
-            elevated
-            interactive
-            onClick={() => onNavigate('ask_imam')}
-            className="lg:col-span-6 p-6 sm:p-7 flex flex-col justify-between gap-4"
-          >
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="az-type-overline text-[#064E3B] dark:text-[#C8A85E] inline-flex items-center gap-1.5">
-                  <MessageCircleQuestion className="w-4 h-4" />
-                  <span>Imomga Savol · Ilmiy Javoblar</span>
-                </span>
-                <span className="font-mono-numbers text-[#5F776F] dark:text-[#10B981] font-semibold">
-                  {imamQuestions.length} ta javob
-                </span>
-              </div>
-              <h3 className="text-xl font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
-                {imamQuestions[0]?.title || 'Ibodat, Fiqh va Oila Masalalari Boʻyicha Savol Yoʻllang'}
-              </h3>
-              <p className="text-xs sm:text-sm text-[#2D4A41] dark:text-[#C5D4CE] line-clamp-2 leading-relaxed">
-                {imamQuestions[0]?.answerText ||
-                  'Ahli sunna val jamoa — Hanafiy mazhabi moʻtabar manbalari asosida ilmiy javoblar oling.'}
-              </p>
-            </div>
-            <div className="pt-3 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex items-center justify-between text-xs font-bold text-[#064E3B] dark:text-[#10B981]">
-              <span>{imamQuestions[0]?.assignedScholarName || 'Asaka Jome Masjidi Ilmiy Hayʼati'}</span>
-              <span>Savol berish va javoblar →</span>
-            </div>
-          </Card>
-
-          <Card
-            variant="emerald"
-            interactive
-            onClick={() => onNavigate('ai_assistant')}
-            className="lg:col-span-6 p-6 sm:p-7 flex flex-col justify-between gap-4 relative overflow-hidden"
-          >
-            <div className="space-y-3 relative z-10">
-              <div className="flex items-center justify-between text-xs">
-                <span className="az-type-overline text-[#C8A85E] inline-flex items-center gap-1.5">
-                  <Bot className="w-4 h-4" />
-                  <span>ASAKA ZIYO · Ilmiy AI Yordamchi</span>
-                </span>
-                <span className="font-mono-numbers text-[#34D399] font-bold">
-                  24/7 Manbali Yordam
-                </span>
-              </div>
-              <h3 className="text-xl font-display font-bold text-[#F7F4EC]">
-                Qurʼon Oyatlarini Qidirish, Hadis va Zikrlar Boʻyicha Aqlli Yordamchi
-              </h3>
-              <p className="text-xs sm:text-sm text-[#C2D1CB] leading-relaxed">
-                Tafsiri Hilol, Sahihul Buxoriy va Hanafiy fiqhi manbalariga tayangan holda tezkor maʼrifiy maʼlumot oling.
-              </p>
-            </div>
-            <div className="relative z-10 pt-3 border-t border-white/[0.1] flex items-center justify-between text-xs font-bold text-[#C8A85E]">
-              <span>Oyat, hadis va duo qidiruvi</span>
-              <span>AI Yordamchini ochish →</span>
-            </div>
-          </Card>
-        </section>
-      </PerspectiveScrollPanel>
-
-      {/* KUNLIK ARXIV MODAL */}
+      {/* DAILY CONTENT ARCHIVE MODAL */}
       <Modal
         isOpen={isArchiveModalOpen}
         onClose={() => setIsArchiveModalOpen(false)}
-        title="Kunlik Islomiy Maʼlumotlar Arxivi"
-        subtitle="Oʻtgan va kelgusi kunlar oyat, hadis va zikrlari"
+        title="Kunlik ilm arxivi"
+        subtitle="Soʻnggi kunlarning oyat, hadis va zikrlari"
         maxWidth="lg"
       >
-        <div className="space-y-4">
-          <p className="text-xs text-[#5C746C] dark:text-[#8FA69E]">
-            Kun tanlang. Maʼlumotlar har kuni Toshkent vaqti bilan soat 00:00 da avtomatik yangilanadi.
-          </p>
-
-          <div className="space-y-2.5 max-h-96 overflow-y-auto">
-            {getDailyArchiveBundles().map((bundle) => {
-              const isCurrent = bundle.dateKey === dailyBundle.dateKey;
-              return (
-                <div
-                  key={bundle.id}
-                  onClick={() => {
-                    setDailyBundle(bundle);
-                    setIsArchiveModalOpen(false);
-                  }}
-                  className={`p-4 rounded-xl border text-left cursor-pointer transition-all flex items-center justify-between ${
-                    isCurrent
-                      ? 'border-[#C6A45C] bg-[#C6A45C]/15'
-                      : 'border-[#063D32]/15 dark:border-[#C6A45C]/20 hover:bg-[#F1EBDD] dark:hover:bg-white/5'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-[#042B25] dark:text-[#F8F5EC]">
-                        {bundle.formattedDateUz}
-                      </span>
-                      <span className="text-[11px] text-[#C6A45C] font-mono-numbers">
-                        ({bundle.hijriDateUz})
-                      </span>
-                    </div>
-                    <div className="text-xs text-[#5C746C] dark:text-[#8FA69E] space-x-2">
-                      <span>Oyat: {bundle.ayah.surahNameUz} ({bundle.ayah.numberInSurah})</span>
-                      <span>·</span>
-                      <span>Hadis: {bundle.hadith.collectionNameUz} (№{bundle.hadith.number})</span>
-                    </div>
-                  </div>
-
-                  <span className="text-xs text-[#063D32] dark:text-[#C6A45C] font-bold">Tanlash →</span>
-                </div>
-              );
-            })}
-          </div>
+        <div className="space-y-3">
+          {getDailyArchiveBundles().slice(0, 7).map((entry) => (
+            <div
+              key={entry.dateKey}
+              className="p-4 rounded-2xl bg-[#FAF8F2] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.08] space-y-2"
+            >
+              <div className="text-xs font-mono-numbers font-bold text-[#064E3B] dark:text-[#DFC37E]">
+                {entry.dateKey}
+              </div>
+              <div className="text-xs font-semibold text-[#091813] dark:text-[#F7F4EC]">
+                {entry.ayah.surahNameUz} ({entry.ayah.numberInSurah}-oyat): «
+                {formatLocalized(entry.ayah.translationUz)}»
+              </div>
+              <div className="text-xs text-[#4B665D] dark:text-[#9AB0A7]">
+                Hadis: {formatLocalized(entry.hadith.translationUz)}
+              </div>
+            </div>
+          ))}
         </div>
       </Modal>
     </div>

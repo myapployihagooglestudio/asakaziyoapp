@@ -27,6 +27,9 @@ import {
   X,
   History,
   ShieldCheck,
+  AlertTriangle,
+  Database,
+  HardDrive,
 } from 'lucide-react';
 import { SupportedLocale } from '../../../types';
 import {
@@ -43,12 +46,13 @@ import {
   EditorialEventItem,
   EditorialGalleryItem,
   EditorialNewsItem,
+  EditorialPersistenceDiagnostics,
   EditorialReelItem,
   EditorialWorkflowStatus,
   MediaLibraryAsset,
 } from '../../../types/editorial';
 import { editorialApi, formatEditorialDateTime, notifyEditorialUpdated } from '../../../utils/editorialClient';
-import { getActiveAdminToken } from '../../../utils/firebaseClient';
+import { getActiveAdminToken, getActiveFirebaseIdToken } from '../../../utils/firebaseClient';
 
 type CmsTab =
   | 'articles'
@@ -122,6 +126,8 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
   const [authors, setAuthors] = useState<EditorialAuthor[]>([]);
   const [mediaLibrary, setMediaLibrary] = useState<MediaLibraryAsset[]>([]);
   const [analytics, setAnalytics] = useState<EditorialAnalyticsSummary | null>(null);
+  const [diagnostics, setDiagnostics] = useState<EditorialPersistenceDiagnostics | null>(null);
+  const [reconciling, setReconciling] = useState(false);
 
   // Article Editor State
   const [editingArticle, setEditingArticle] = useState<Partial<EditorialArticle> | null>(null);
@@ -166,7 +172,11 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
     }
     setLoading(true);
     try {
-      const data = await editorialApi.adminOverview(token);
+      const fbToken = await getActiveFirebaseIdToken().catch(() => null);
+      const [data, diagRes] = await Promise.all([
+        editorialApi.adminOverview(token),
+        editorialApi.adminDiagnostics(token, fbToken || undefined).catch(() => null),
+      ]);
       setArticles(data.articles || []);
       setNewsList(data.news || []);
       setAudioList(data.audio || []);
@@ -178,12 +188,35 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
       setAuthors(data.authors || []);
       setMediaLibrary(data.mediaLibrary || []);
       setAnalytics(data.analytics || null);
+      if (diagRes?.diagnostics) setDiagnostics(diagRes.diagnostics);
     } catch (err) {
       flash('err', err instanceof Error ? err.message : 'CMS maʼlumotlarini yuklab boʻlmadi.');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const handleReconcileEditorial = async () => {
+    const token = getActiveAdminToken();
+    if (!token) return flash('err', 'Admin sessiya tokeni topilmadi.');
+    setReconciling(true);
+    try {
+      const res = await editorialApi.adminReconcile(token);
+      if (res.diagnostics) setDiagnostics(res.diagnostics);
+      if (res.remaining > 0 || res.backfill.failed > 0) {
+        flash(
+          'err',
+          `Sinxronlash qisman bajarildi: ${res.reconciled + res.backfill.synced} yozildi, ${res.remaining + res.backfill.failed} xato qoldi.`
+        );
+      } else {
+        flash('ok', `Firestore bilan toʻliq sinxronlandi (${res.reconciled + res.backfill.synced} hujjat tasdiqlandi).`);
+      }
+    } catch (err) {
+      flash('err', err instanceof Error ? err.message : 'Qayta sinxronlashda xatolik.');
+    } finally {
+      setReconciling(false);
+    }
+  };
 
   useEffect(() => {
     loadOverview();
@@ -333,6 +366,7 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
       setSaving(true);
       setUploadProgress(20);
       try {
+        const fbToken = await getActiveFirebaseIdToken().catch(() => null);
         const res = await editorialApi.adminUploadMedia(
           token,
           {
@@ -345,14 +379,19 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
             autoPublish: autoPublishOnUpload,
             publishTitle: mediaMeta.altText || file.name.replace(/\.[^.]+$/, ''),
           },
-          (pct) => setUploadProgress(pct)
+          (pct) => setUploadProgress(pct),
+          fbToken || undefined
         );
         setMediaMeta({ altText: '', caption: '', credit: '' });
         notifyEditorialUpdated({ kind: 'media' });
         const pubInfo = res.publishedItem
           ? ` va Medialar boʻlimiga chop etildi (/media/${res.publishedItem.kind === 'gallery' ? 'gallery' : res.publishedItem.kind === 'audio' ? 'audio' : 'reels'}/${res.publishedItem.slug})`
           : '';
-        flash('ok', `Fayl yuklandi${pubInfo}: ${res.asset.url}`);
+        if (res.firestoreSynced === false) {
+          flash('err', `Fayl Storage ga saqlandi, lekin Firestore sinxronlashda xatolik: ${res.firestoreError || 'navbatga qoʻyildi'}`);
+        } else {
+          flash('ok', `Doimiy bulutga yuklandi${pubInfo}: ${res.asset.url}`);
+        }
         onRecordAudit?.(`Media yuklandi: ${res.asset.fileName}${pubInfo}`);
         await loadOverview();
       } catch (err) {
@@ -416,6 +455,93 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
           <span>Yangilash</span>
         </button>
       </div>
+
+      {/* Live Firestore & Cloud Storage Diagnostics Strip */}
+      {diagnostics && (
+        <div className="rounded-2xl border border-[#064E3B]/15 dark:border-white/10 bg-white/80 dark:bg-[#0A1714] p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <div className="inline-flex items-center gap-1.5 font-semibold">
+                <Database className="w-4 h-4 text-[#064E3B] dark:text-[#C8A85E]" />
+                <span>Firestore:</span>
+                <span
+                  className={
+                    diagnostics.pendingReconciliationCount === 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }
+                >
+                  {diagnostics.pendingReconciliationCount > 0
+                    ? `${diagnostics.pendingReconciliationCount} kutilmoqda`
+                    : 'Sinxronlangan'}
+                </span>
+              </div>
+              <span className="text-stone-400">|</span>
+              <div className="inline-flex items-center gap-1.5 font-semibold">
+                <HardDrive className="w-4 h-4 text-[#064E3B] dark:text-[#C8A85E]" />
+                <span>Cloud Storage ({diagnostics.storageHealth?.bucketName || 'N/A'}):</span>
+                <span
+                  className={
+                    diagnostics.storageHealth?.healthy && diagnostics.storageHealth?.writable
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }
+                >
+                  {diagnostics.storageHealth?.healthy && diagnostics.storageHealth?.writable
+                    ? 'TAYYOR'
+                    : diagnostics.storageHealth?.statusCode === 'bucket_not_found'
+                    ? 'BUCKET TOPILMADI (404)'
+                    : 'XATOLIK / SOZLANMAGAN'}
+                </span>
+              </div>
+              {diagnostics.brokenLegacyMediaCount > 0 && (
+                <>
+                  <span className="text-stone-400">|</span>
+                  <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 font-semibold">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>{diagnostics.brokenLegacyMediaCount} ta eski /uploads/ fayl yoʻqolgan</span>
+                  </span>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleReconcileEditorial}
+              disabled={reconciling}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410] text-xs font-semibold cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${reconciling ? 'animate-spin' : ''}`} />
+              <span>Qayta sinxronlash</span>
+            </button>
+          </div>
+
+          {diagnostics.storageHealth && !(diagnostics.storageHealth.healthy && diagnostics.storageHealth.writable) && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Cloud Storage yuklash toʻxtatilgan (vaqtinchalik diskka saqlanmaydi): </span>
+                <span>{diagnostics.storageHealth.messageUz}</span>
+              </div>
+            </div>
+          )}
+
+          {diagnostics.brokenLegacyMediaCount > 0 && (
+            <details className="text-xs text-amber-800 dark:text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+              <summary className="cursor-pointer font-semibold">
+                Eski vaqtinchalik diskda yoʻqolgan media havolalar ({diagnostics.brokenLegacyMediaCount} ta) — qayta yuklash tavsiya etiladi
+              </summary>
+              <ul className="mt-2 space-y-1 font-mono text-[11px]">
+                {diagnostics.brokenLegacyMediaItems.slice(0, 10).map((b, i) => (
+                  <li key={`${b.id}_${i}`}>
+                    [{b.kind}] {b.title} — {b.missingUrl}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
 
       {notice && (
         <div

@@ -1,14 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { NavigationTab } from '../../types';
 import { LanguageSelector } from '../ui/LanguageSelector';
 import { PREMIUM_EASE } from '../ui/MotionPrimitives';
+import { isAdminAuthenticated } from '../../utils/firebaseClient';
 import {
   Shield,
   Bookmark,
   Settings as SettingsIcon,
-  Download,
   Smartphone,
   MessageSquare,
   Bell,
@@ -22,6 +22,7 @@ import {
   Sparkles,
   Grid2x2,
   X,
+  ChevronRight,
 } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
@@ -42,6 +43,7 @@ interface HeaderProps {
 
 const SECTION_META: Partial<Record<NavigationTab, { labelKey: string; fallback: string }>> = {
   home: { labelKey: 'home', fallback: 'Bosh sahifa' },
+  all_sections: { labelKey: 'all_sections', fallback: 'Barchasi' },
   prayer: { labelKey: 'prayer', fallback: 'Namoz vaqtlari' },
   quran: { labelKey: 'quran', fallback: 'Qurʼoni Karim' },
   hadith: { labelKey: 'hadith', fallback: 'Hadislar' },
@@ -49,12 +51,23 @@ const SECTION_META: Partial<Record<NavigationTab, { labelKey: string; fallback: 
   ai_assistant: { labelKey: 'ai_assistant', fallback: 'AI Ustoz' },
   hifz_istiqomat: { labelKey: 'hifz_istiqomat', fallback: 'Hifz va Istiqomat' },
   academy: { labelKey: 'academy', fallback: 'Qurʼon Akademiyasi' },
+  khatm_planner: { labelKey: 'khatm_planner', fallback: 'Xatm Rejasi' },
   articles: { labelKey: 'articles', fallback: 'Maqolalar' },
+  news: { labelKey: 'news', fallback: 'Yangiliklar' },
+  announcements: { labelKey: 'announcements', fallback: 'Eʼlonlar' },
+  mosque_events: { labelKey: 'mosque_events', fallback: 'Tadbirlar' },
   library: { labelKey: 'library', fallback: 'Kutubxona' },
   scholars: { labelKey: 'scholars', fallback: 'Ulamolar' },
-  mosques: { labelKey: 'mosques', fallback: 'Masjidlar' },
+  mosques: { labelKey: 'mosques', fallback: 'Masjidlar va Qibla' },
   media_center: { labelKey: 'media_center', fallback: 'Media Markaz' },
   calendar: { labelKey: 'calendar', fallback: 'Hijriy Taqvim' },
+  fasting: { labelKey: 'fasting', fallback: 'Roʻza Yordamchisi' },
+  ask_imam: { labelKey: 'ask_imam', fallback: 'Imomga Savol' },
+  quiz: { labelKey: 'quiz', fallback: 'Viktorina' },
+  quran_quiz: { labelKey: 'quran_quiz', fallback: 'Qurʼon Viktorinasi' },
+  favorites: { labelKey: 'favorites', fallback: 'Sevimlilar' },
+  notifications: { labelKey: 'notifications', fallback: 'Bildirishnomalar' },
+  messages: { labelKey: 'messages', fallback: 'Xabarlar' },
   admin: { labelKey: 'admin', fallback: 'Admin Konsol' },
   settings: { labelKey: 'settings', fallback: 'Sozlamalar' },
   profile: { labelKey: 'profile', fallback: 'Profil' },
@@ -77,9 +90,21 @@ export const Header: React.FC<HeaderProps> = ({
   const { t } = useTranslation(['navigation', 'common']);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminAuthenticated());
   const { isInstallable, isInstalled, isIOS, promptInstall } = usePWAInstall();
 
-  React.useEffect(() => {
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncAdmin = () => setIsAdmin(isAdminAuthenticated());
+    window.addEventListener('storage', syncAdmin);
+    window.addEventListener('asaka-admin-auth-changed', syncAdmin);
+    return () => {
+      window.removeEventListener('storage', syncAdmin);
+      window.removeEventListener('asaka-admin-auth-changed', syncAdmin);
+    };
+  }, []);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const onScroll = () => {
       const scrolled = window.scrollY > 24;
@@ -103,6 +128,45 @@ export const Header: React.FC<HeaderProps> = ({
     return <Moon className="w-[17px] h-[17px] text-[#C8A85E]" />;
   };
 
+  const popoverItems: Array<{
+    id: NavigationTab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }> = [
+    {
+      id: 'messages',
+      label: 'Rasmiy Xabarlar kanali',
+      icon: <MessageSquareText className="w-4 h-4" />,
+      badge: unreadMessagesCount,
+    },
+    {
+      id: 'favorites',
+      label: t('navigation:favorites', 'Sevimlilar'),
+      icon: <Bookmark className="w-4 h-4" />,
+      badge: favoritesCount,
+    },
+    {
+      id: 'profile',
+      label: 'Shaxsiy profil',
+      icon: <User className="w-4 h-4" />,
+    },
+    {
+      id: 'settings',
+      label: t('navigation:settings', 'Sozlamalar'),
+      icon: <SettingsIcon className="w-4 h-4" />,
+    },
+    ...(isAdmin
+      ? [
+          {
+            id: 'admin' as NavigationTab,
+            label: t('navigation:admin', 'Maʼmuriyat konsoli'),
+            icon: <Shield className="w-4 h-4 text-[#C8A85E]" />,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <header
       className={`sticky top-0 z-40 w-full az-liquid-glass border-x-0 border-t-0 rounded-none pt-safe transition-all duration-300 ${
@@ -111,12 +175,12 @@ export const Header: React.FC<HeaderProps> = ({
     >
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-2.5 sm:gap-4 h-16">
-          {/* Zone 1: Minimalist Brand Identity + Live Active Section Context */}
-          <div className="flex items-center gap-3 min-w-0">
+          {/* Zone 1: Minimalist Brand Mark + Interactive Breadcrumb Trail */}
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => handleNavClick('home')}
-              className="group flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
+              className="group flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
             >
               <div className="relative w-9 h-9 rounded-2xl overflow-hidden bg-white ring-1 ring-[#064E3B]/15 dark:ring-white/15 shadow-xs transition-transform duration-200 group-hover:scale-[1.03]">
                 <img
@@ -125,50 +189,56 @@ export const Header: React.FC<HeaderProps> = ({
                   className="w-full h-full object-cover"
                 />
               </div>
-              <div className="flex flex-col">
-                <span className="font-display text-[15px] font-extrabold tracking-[-0.02em] text-[#0B1B16] dark:text-[#F7F5F0] leading-none">
-                  {t('common:appName', 'ASAKA ZIYO')}
-                </span>
-                <span className="hidden sm:inline-block text-[10px] tracking-[0.06em] text-[#5F776F] dark:text-[#8FA69D] mt-1 font-medium">
-                  Asaka · Islomiy Ekotizim
-                </span>
-              </div>
+              <span className="font-display text-[15px] font-extrabold tracking-[-0.02em] text-[#0B1B16] dark:text-[#F7F5F0] leading-none">
+                {t('common:appName', 'ASAKA ZIYO')}
+              </span>
             </button>
 
             {activeSection && activeTab !== 'home' && (
-              <div className="hidden md:flex items-center gap-2.5 pl-3 border-l border-[#064E3B]/12 dark:border-white/[0.1] min-w-0">
-                <span className="text-xs font-semibold text-[#334F46] dark:text-[#C5D4CE] truncate">
+              <nav
+                aria-label="Sahifa yoʻnalishi"
+                className="hidden md:flex items-center gap-1.5 pl-2.5 border-l border-[#064E3B]/12 dark:border-white/[0.1] min-w-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('home')}
+                  className="text-xs font-medium text-[#5F776F] dark:text-[#8FA69D] hover:text-[#064E3B] dark:hover:text-[#F7F4EC] transition-colors cursor-pointer shrink-0"
+                >
+                  {t('navigation:home', 'Bosh sahifa')}
+                </button>
+                <ChevronRight className="w-3.5 h-3.5 text-[#7C938B] dark:text-[#6B8279] shrink-0" aria-hidden="true" />
+                <span className="text-xs font-semibold text-[#0B1B16] dark:text-[#F7F4EC] truncate">
                   {t(`navigation:${activeSection.labelKey}`, activeSection.fallback)}
                 </span>
-              </div>
+              </nav>
             )}
           </div>
 
-          {/* Zone 2: Center Interactive Command Bar (2026 Apple/Linear/Raycast UX) */}
+          {/* Zone 2: Center Interactive Command Bar */}
           {onOpenSearch && (
             <button
               type="button"
               onClick={onOpenSearch}
-              className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-4 rounded-full az-liquid-glass-pill hover:border-[#064E3B]/28 dark:hover:border-white/[0.24] text-left transition-all cursor-pointer group"
+              className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-4 rounded-full bg-[#EFECE3]/80 dark:bg-white/[0.06] border border-[#064E3B]/12 dark:border-white/[0.1] hover:border-[#064E3B]/28 dark:hover:border-white/[0.24] text-left transition-colors cursor-pointer group"
               aria-label="Global Qidiruv (Ctrl+K)"
             >
-              <span className="flex items-center gap-2.5 text-xs text-[#5F776F] dark:text-[#8FA69D] group-hover:text-[#0B1B16] dark:group-hover:text-[#E8E4DA] truncate">
+              <span className="flex items-center gap-2.5 text-xs text-[#546D65] dark:text-[#91A9A0] group-hover:text-[#0B1B16] dark:group-hover:text-[#F7F4EC] truncate">
                 <Search className="w-3.5 h-3.5 shrink-0 text-[#064E3B] dark:text-emerald-400" />
                 <span className="truncate">Qurʼon, hadis, namoz yoki boʻlim qidirish...</span>
               </span>
-              <kbd className="hidden lg:inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[#F2EFE9] dark:bg-white/[0.07] border border-[#064E3B]/10 dark:border-white/[0.08] text-[10px] font-mono-numbers font-semibold text-[#5F776F] dark:text-[#9AB0A7] shrink-0">
+              <kbd className="hidden lg:inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[#FAF8F2] dark:bg-white/[0.07] border border-[#064E3B]/10 dark:border-white/[0.08] text-[10px] font-mono-numbers font-semibold text-[#5F776F] dark:text-[#9AB0A7] shrink-0">
                 ⌘K
               </kbd>
             </button>
           )}
 
-          {/* Zone 3: Calm, High-Craft Utility Cluster */}
+          {/* Zone 3: Calm Utility Cluster (WCAG 44px touch targets, zero decorative dots) */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {onOpenSearch && (
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="md:hidden min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[#334F46] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#334F46] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
                 aria-label="Global Qidiruv"
               >
                 <Search className="w-[18px] h-[18px]" />
@@ -177,23 +247,10 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               type="button"
-              onClick={() => handleNavClick('media_center')}
-              className={`hidden sm:inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                activeTab === 'media_center'
-                  ? 'bg-[#064E3B] text-[#F7F5F0] dark:bg-[#C8A85E] dark:text-[#071410]'
-                  : 'bg-[#064E3B]/8 text-[#064E3B] hover:bg-[#064E3B]/14 dark:bg-white/[0.06] dark:text-[#EAE6DB] dark:hover:bg-white/[0.12]'
-              }`}
-              title="ASAKA ZIYO Medialar Portali"
-            >
-              <span>Medialar</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => handleNavClick('ai_assistant')}
-              className={`hidden md:inline-flex items-center gap-1.5 px-3 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`hidden md:inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 activeTab === 'ai_assistant'
-                  ? 'bg-[#064E3B] text-[#F7F5F0] dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/30'
+                  ? 'bg-[#064E3B] text-[#F7F4EC] dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-500/30'
                   : 'bg-[#064E3B]/8 text-[#064E3B] hover:bg-[#064E3B]/14 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/18'
               }`}
               title="ASAKA ZIYO AI Ustoz"
@@ -208,7 +265,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onToggleTheme}
-                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border border-[#064E3B]/10 dark:border-white/[0.09] bg-white/75 dark:bg-white/[0.04] hover:border-[#064E3B]/25 dark:hover:border-white/[0.2] transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-[#064E3B]/10 dark:border-white/[0.09] bg-[#FAF8F2]/80 dark:bg-white/[0.05] hover:border-[#064E3B]/25 dark:hover:border-white/[0.2] transition-colors cursor-pointer"
                 title={
                   theme === 'dark'
                     ? 'Mavzu: Qorongʻi'
@@ -226,7 +283,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => handleNavClick('notifications')}
-              className={`relative min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
+              className={`relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 activeTab === 'notifications'
                   ? 'bg-[#064E3B]/10 text-[#064E3B] dark:bg-white/[0.1] dark:text-white'
                   : 'text-[#334F46] dark:text-[#C5D4CE] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.07]'
@@ -236,8 +293,8 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Bell className="w-[18px] h-[18px]" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center leading-none tabular-nums">
-                  {unreadNotificationsCount}
+                <span className="absolute top-2 right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center leading-none tabular-nums">
+                  {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                 </span>
               )}
             </button>
@@ -247,18 +304,16 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setToolsOpen((prev) => !prev)}
-                className={`relative min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                className={`relative min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                   toolsOpen
                     ? 'bg-[#064E3B] text-white border-[#064E3B] dark:bg-white/15 dark:border-white/25'
-                    : 'border-[#064E3B]/10 dark:border-white/[0.09] bg-white/75 dark:bg-white/[0.04] text-[#334F46] dark:text-[#D4DDD8] hover:border-[#064E3B]/25 dark:hover:border-white/[0.2]'
+                    : 'border-[#064E3B]/10 dark:border-white/[0.09] bg-[#FAF8F2]/80 dark:bg-white/[0.05] text-[#334F46] dark:text-[#D4DDD8] hover:border-[#064E3B]/25 dark:hover:border-white/[0.2]'
                 }`}
                 aria-label="Tezkor xizmatlar va vositalar"
-                title="Tezkor vositalar (PWA, TV, Sevimlilar, Admin)"
+                aria-expanded={toolsOpen}
+                title="Tezkor vositalar (PWA, TV, Profil, Sozlamalar)"
               >
                 {toolsOpen ? <X className="w-4 h-4" /> : <Grid2x2 className="w-4 h-4" />}
-                {!toolsOpen && (unreadMessagesCount > 0 || favoritesCount > 0) && (
-                  <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                )}
               </button>
 
               <AnimatePresence>
@@ -272,15 +327,15 @@ export const Header: React.FC<HeaderProps> = ({
                       initial={{ opacity: 0, y: 8, scale: 0.97 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                      transition={{ duration: 0.18, ease: PREMIUM_EASE }}
-                      className="absolute right-0 mt-2.5 w-72 rounded-[28px] az-liquid-glass-modal p-3 z-40 space-y-2"
+                      transition={{ duration: 0.16, ease: PREMIUM_EASE }}
+                      className="absolute right-0 mt-2.5 w-72 rounded-[26px] az-liquid-glass-modal p-3 z-40 space-y-2"
                     >
                       <div className="px-2.5 pt-1 pb-2 border-b border-[#064E3B]/8 dark:border-white/[0.07] flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#5F776F] dark:text-[#8FA69D]">
                           Platforma vositalari
                         </span>
-                        <span className="text-[10px] font-mono-numbers text-emerald-600 dark:text-emerald-400 font-semibold">
-                          PWA · 2026
+                        <span className="text-[10px] font-mono-numbers text-emerald-700 dark:text-emerald-400 font-semibold">
+                          PWA
                         </span>
                       </div>
 
@@ -309,7 +364,7 @@ export const Header: React.FC<HeaderProps> = ({
                               setToolsOpen(false);
                               onOpenTvMode();
                             }}
-                            className="flex flex-col items-start gap-1.5 p-3 rounded-2xl bg-[#F2EFE9] dark:bg-white/[0.06] text-[#0B1B16] dark:text-[#F7F5F0] border border-[#064E3B]/10 dark:border-white/[0.08] font-semibold text-xs cursor-pointer hover:border-[#064E3B]/25 dark:hover:border-white/20 transition-all"
+                            className="flex flex-col items-start gap-1.5 p-3 rounded-2xl bg-[#EFECE3] dark:bg-white/[0.06] text-[#0B1B16] dark:text-[#F7F5F0] border border-[#064E3B]/10 dark:border-white/[0.08] font-semibold text-xs cursor-pointer hover:border-[#064E3B]/25 dark:hover:border-white/20 transition-all"
                           >
                             <Tv className="w-4 h-4 text-[#064E3B] dark:text-[#C8A85E]" />
                             <span>Masjid TV</span>
@@ -331,52 +386,24 @@ export const Header: React.FC<HeaderProps> = ({
                           className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl bg-emerald-600/12 text-emerald-800 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-600/18 transition-colors cursor-pointer"
                         >
                           <Smartphone className="w-4 h-4 shrink-0" />
-                          <span>Ilovani ekranga oʻrnatish (PWA)</span>
+                          <span>Ilovani ekranga oʻrnatish</span>
                         </button>
                       )}
 
                       <div className="space-y-0.5 pt-1">
-                        {[
-                          {
-                            id: 'messages' as NavigationTab,
-                            label: 'Rasmiy Xabarlar kanali',
-                            icon: <MessageSquareText className="w-4 h-4" />,
-                            badge: unreadMessagesCount,
-                          },
-                          {
-                            id: 'favorites' as NavigationTab,
-                            label: t('navigation:favorites', 'Sevimlilar'),
-                            icon: <Bookmark className="w-4 h-4" />,
-                            badge: favoritesCount,
-                          },
-                          {
-                            id: 'profile' as NavigationTab,
-                            label: 'Shaxsiy profil',
-                            icon: <User className="w-4 h-4" />,
-                          },
-                          {
-                            id: 'settings' as NavigationTab,
-                            label: t('navigation:settings', 'Sozlamalar'),
-                            icon: <SettingsIcon className="w-4 h-4" />,
-                          },
-                          {
-                            id: 'admin' as NavigationTab,
-                            label: t('navigation:admin', 'Maʼmuriyat konsoli'),
-                            icon: <Shield className="w-4 h-4 text-[#C8A85E]" />,
-                          },
-                        ].map((row) => (
+                        {popoverItems.map((row) => (
                           <button
                             key={row.id}
                             type="button"
                             onClick={() => handleNavClick(row.id)}
-                            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-medium text-[#1E3A32] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                            className="w-full min-h-[42px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium text-[#1E3A32] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                           >
                             <span className="flex items-center gap-2.5">
                               {row.icon}
                               <span>{row.label}</span>
                             </span>
                             {row.badge ? (
-                              <span className="px-1.5 py-0.5 rounded-md bg-[#064E3B] dark:bg-emerald-500/20 text-white dark:text-emerald-300 text-[10px] font-mono-numbers font-bold">
+                              <span className="font-mono-numbers text-[11px] font-bold text-[#064E3B] dark:text-emerald-300">
                                 {row.badge}
                               </span>
                             ) : null}
@@ -389,7 +416,7 @@ export const Header: React.FC<HeaderProps> = ({
                               setToolsOpen(false);
                               onOpenChatModal();
                             }}
-                            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-[#1E3A32] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
+                            className="w-full min-h-[42px] flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#1E3A32] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
                           >
                             <MessageSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                             <span>Maʼmuriyatga murojaat</span>

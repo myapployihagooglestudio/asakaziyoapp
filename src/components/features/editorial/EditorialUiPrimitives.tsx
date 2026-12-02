@@ -122,7 +122,7 @@ export const EditorialSubNav: React.FC<{
               key={item.path}
               type="button"
               onClick={() => onNavigatePath(item.path)}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-[#064E3B] text-[#F7F4EC] dark:bg-[#C8A85E] dark:text-[#04120D]'
                   : 'text-[#354E45] dark:text-[#B4C5BE] hover:bg-[#064E3B]/8 dark:hover:bg-white/[0.06]'
@@ -141,27 +141,27 @@ export const EditorialSubNav: React.FC<{
 export const EditorialLoadingSkeleton: React.FC<{ variant?: 'grid' | 'article' }> = ({ variant = 'grid' }) => {
   if (variant === 'article') {
     return (
-      <div className="max-w-3xl mx-auto space-y-6 animate-pulse py-6">
-        <div className="h-4 w-48 bg-[#064E3B]/10 dark:bg-white/10 rounded" />
-        <div className="h-10 w-5/6 bg-[#064E3B]/12 dark:bg-white/12 rounded" />
-        <div className="h-5 w-3/4 bg-[#064E3B]/8 dark:bg-white/8 rounded" />
-        <div className="aspect-[16/9] w-full bg-[#064E3B]/10 dark:bg-white/10 rounded-xl" />
+      <div className="max-w-3xl mx-auto space-y-6 py-6">
+        <div className="h-4 w-48 az-shimmer-loading rounded-lg" />
+        <div className="h-10 w-5/6 az-shimmer-loading rounded-xl" />
+        <div className="h-5 w-3/4 az-shimmer-loading rounded-lg" />
+        <div className="aspect-[16/9] w-full az-shimmer-loading rounded-2xl" />
         <div className="space-y-3">
-          <div className="h-4 w-full bg-[#064E3B]/8 dark:bg-white/8 rounded" />
-          <div className="h-4 w-11/12 bg-[#064E3B]/8 dark:bg-white/8 rounded" />
-          <div className="h-4 w-4/5 bg-[#064E3B]/8 dark:bg-white/8 rounded" />
+          <div className="h-4 w-full az-shimmer-loading rounded-lg" />
+          <div className="h-4 w-11/12 az-shimmer-loading rounded-lg" />
+          <div className="h-4 w-4/5 az-shimmer-loading rounded-lg" />
         </div>
       </div>
     );
   }
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse py-4">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 py-4">
       {[1, 2, 3, 4, 5, 6].map((n) => (
         <div key={n} className="space-y-3">
-          <div className="aspect-[16/10] rounded-xl bg-[#064E3B]/10 dark:bg-white/10" />
-          <div className="h-3 w-24 bg-[#064E3B]/10 dark:bg-white/10 rounded" />
-          <div className="h-5 w-full bg-[#064E3B]/12 dark:bg-white/12 rounded" />
-          <div className="h-4 w-5/6 bg-[#064E3B]/8 dark:bg-white/8 rounded" />
+          <div className="aspect-[16/10] rounded-2xl az-shimmer-loading" />
+          <div className="h-3 w-24 az-shimmer-loading rounded-lg" />
+          <div className="h-5 w-full az-shimmer-loading rounded-lg" />
+          <div className="h-4 w-5/6 az-shimmer-loading rounded-lg" />
         </div>
       ))}
     </div>

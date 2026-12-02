@@ -956,6 +956,16 @@ const ALLOWED_SERVER_FIRESTORE_COLLECTIONS = new Set([
   'app_releases',
   'sync_outbox',
   'sync_audit_logs',
+  'editorial_articles',
+  'editorial_news',
+  'editorial_audio',
+  'editorial_reels',
+  'editorial_galleries',
+  'editorial_announcements',
+  'editorial_events',
+  'editorial_media_library',
+  'editorial_categories',
+  'editorial_authors',
   '_diagnostics',
   '_metadata',
 ]);
@@ -2218,18 +2228,112 @@ app.post('/api/admin/firestore/reconcile', requireAdminAuth, sensitiveActionLimi
     const quranReport = quranEcosystemRef
       ? await quranEcosystemRef.reconcilePendingFirestoreWrites(req.adminUser?.email || AUTHORIZED_ADMIN_EMAIL)
       : null;
+    const editorialReport = editorialCmsRef
+      ? await editorialCmsRef.reconcilePendingFirestoreWrites()
+      : null;
+    const editorialBackfill = editorialCmsRef
+      ? await editorialCmsRef.backfillStoreToFirestore()
+      : null;
     return res.json({
       success: true,
       serverFirestoreRetryQueue: serverReport,
       quranReconciliationQueue: quranReport,
+      editorialReconciliationQueue: editorialReport,
+      editorialBackfill,
     });
   } catch (err: any) {
     return res.status(500).json({ success: false, error: err?.message || 'Firestore qayta sinxronlash xatosi' });
   }
 });
 
-// 1.6 Administrator File Upload Endpoint (Images, Videos, Audio)
-app.post('/api/upload', requireAdminAuth, (req: Request, res: Response) => {
+// Unified Authoritative System Persistence, Storage, Database & Backup Audit Endpoint
+app.get('/api/admin/system/persistence-audit', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const fbToken =
+      typeof req.headers['x-firebase-id-token'] === 'string' && req.headers['x-firebase-id-token'].trim().length > 20
+        ? req.headers['x-firebase-id-token'].trim()
+        : undefined;
+    const db = readDatabase();
+    const [storageHealth, editorialDiag, quranDiag] = await Promise.all([
+      sharedFirebaseAudioStorage.getHealthStatus({ forceProbe: true, firebaseIdToken: fbToken }),
+      editorialCmsRef ? editorialCmsRef.getPersistenceDiagnostics(fbToken) : Promise.resolve(null),
+      quranEcosystemRef ? quranEcosystemRef.getStorageAndSyncDiagnostics(fbToken) : Promise.resolve(null),
+    ]);
+
+    const qarisCoverage = quranEcosystemRef
+      ? quranEcosystemRef.listQaris(true).map((q) => {
+          const cat = quranEcosystemRef!.getQariSurahCatalog(q.id, true);
+          return {
+            id: q.id,
+            nameUz: q.nameUz,
+            audioSourceType: q.audioSourceType || (q.externalSurahBaseUrl ? 'external_cdn' : 'firebase_storage'),
+            uploadedSurahsCount: q.uploadedSurahsCount || 0,
+            firebaseStorageSurahsCount: q.firebaseStorageSurahsCount || 0,
+            verifiedSurahsCount: q.verifiedSurahsCount || 0,
+            publishedSurahsCount: q.publishedSurahsCount || 0,
+            missingSurahsCount: cat?.missingCount ?? (114 - (q.uploadedSurahsCount || 0)),
+            missingSurahsPreview: (cat?.missingSurahs || []).slice(0, 15),
+            isCompleteReady: Boolean(q.isCompleteReady),
+            lastBackupAt: q.lastBackupAt || null,
+          };
+        })
+      : [];
+
+    const supabaseUrl = db.supabaseConfig?.url || process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+    const supabaseKeySet = Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+        process.env.VITE_SUPABASE_ANON_KEY ||
+        (db.supabaseConfig?.anonKey && db.supabaseConfig.anonKey.length > 0)
+    );
+
+    return res.json({
+      success: true,
+      checkedAt: new Date().toISOString(),
+      authorityPolicy: {
+        primaryDatabase: 'Firebase Firestore',
+        primaryBinaryStorage: 'Firebase Cloud Storage (GCS)',
+        secondaryBackup: 'Supabase (Optional)',
+        localDiskFallbackEnabled: false,
+      },
+      firestore: {
+        projectId: TARGET_FIRESTORE_PROJECT_ID,
+        databaseId: TARGET_FIRESTORE_DATABASE_ID,
+        authArchitecture: firebaseAdminSdkMode,
+        readReady: lastVerifiedFirestoreHealth.connected,
+        writeReady: lastVerifiedFirestoreWriteHealth.writable,
+        latencyMs: lastVerifiedFirestoreHealth.latencyMs,
+        pendingServerRetries: serverFirestoreRetryQueue.length,
+        lastError: lastVerifiedFirestoreHealth.error || lastVerifiedFirestoreWriteHealth.error || null,
+      },
+      storage: storageHealth,
+      supabase: {
+        configured: Boolean(supabaseUrl && supabaseKeySet),
+        enabled: Boolean(db.supabaseConfig?.isEnabled && supabaseUrl && supabaseKeySet),
+        lastSync: db.supabaseConfig?.lastSync || null,
+        lastVerifiedAt: db.supabaseConfig?.lastVerifiedAt || null,
+        lastError: db.supabaseConfig?.lastError || null,
+      },
+      backups: {
+        totalBackupRecords: Array.isArray(db.backupHistory) ? db.backupHistory.length : 0,
+        lastBackupAt: db.backupHistory?.[0]?.timestamp || null,
+        lastBackupStatus: db.backupHistory?.[0]?.status || null,
+      },
+      quran: {
+        totalQaris: qarisCoverage.length,
+        qarisCoverage,
+        pendingReconciliations: quranDiag?.reconciliationQueueCount || 0,
+        legacyMissingFiles: quranDiag?.legacyInventorySummary?.missingFileCount || 0,
+        recentErrors: (quranDiag?.recentErrors || []).slice(0, 20),
+      },
+      editorial: editorialDiag,
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err?.message || 'Tizim auditi xatosi' });
+  }
+});
+
+// 1.6 Administrator File Upload Endpoint (Images, Videos, Audio) — Permanent Firebase Cloud Storage ONLY
+app.post('/api/upload', requireAdminAuth, async (req: Request, res: Response) => {
   try {
     const { fileName, mimeType, base64Data } = req.body || {};
     if (!base64Data || typeof base64Data !== 'string') {
@@ -2250,6 +2354,9 @@ app.post('/api/upload', requireAdminAuth, (req: Request, res: Response) => {
 
     const rawBase64 = base64Data.includes('base64,') ? base64Data.split('base64,')[1] : base64Data;
     const buffer = Buffer.from(rawBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > 25 * 1024 * 1024) {
+      return res.status(400).json({ success: false, error: 'Fayl hajmi 0 baytdan katta va 25 MB dan oshmasligi kerak.' });
+    }
 
     const extMatch = String(fileName || '').match(/\.[a-zA-Z0-9]{2,5}$/);
     let ext = extMatch ? extMatch[0].toLowerCase() : '';
@@ -2266,29 +2373,84 @@ app.post('/api/upload', requireAdminAuth, (req: Request, res: Response) => {
       .replace(/\.[^/.]+$/, '')
       .replace(/[^a-zA-Z0-9_-]/g, '_')
       .slice(0, 40);
-    const savedFileName = `${Date.now()}_${cleanName}${ext}`;
-    const filePath = path.join(UPLOADS_DIR, savedFileName);
+    const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+    const objectId = `upload_${Date.now()}_${cleanName}_${sha256.slice(0, 12)}${ext}`;
+    const cloudPath = `editorial-media/${objectId}`;
+    const fbToken =
+      typeof req.headers['x-firebase-id-token'] === 'string' && req.headers['x-firebase-id-token'].trim().length > 20
+        ? req.headers['x-firebase-id-token'].trim()
+        : undefined;
 
-    fs.writeFileSync(filePath, buffer);
+    try {
+      const uploadedMeta = await sharedFirebaseAudioStorage.uploadObject({
+        objectPath: cloudPath,
+        buffer,
+        contentType: safeMime,
+        customMetadata: {
+          sha256,
+          originalFilename: String(fileName || objectId).slice(0, 160),
+          uploadedBy: req.adminUser?.email || AUTHORIZED_ADMIN_EMAIL,
+        },
+        firebaseIdToken: fbToken,
+      });
 
-    const mediaType: 'image' | 'video' | 'audio' = safeMime.startsWith('video/')
-      ? 'video'
-      : safeMime.startsWith('audio/')
-      ? 'audio'
-      : 'image';
+      const mediaType: 'image' | 'video' | 'audio' = safeMime.startsWith('video/')
+        ? 'video'
+        : safeMime.startsWith('audio/')
+        ? 'audio'
+        : 'image';
 
-    return res.json({
-      success: true,
-      url: `/uploads/${savedFileName}`,
-      fileName: savedFileName,
-      mediaType,
-      sizeBytes: buffer.length,
-    });
+      return res.json({
+        success: true,
+        url: `/api/media/object/${encodeURIComponent(objectId)}`,
+        fileName: objectId,
+        storageBackend: 'firebase_storage',
+        storageBucket: uploadedMeta.bucket,
+        storagePath: cloudPath,
+        sha256,
+        mediaType,
+        sizeBytes: buffer.length,
+      });
+    } catch (storageErr: any) {
+      const code = storageErr instanceof AudioStorageError ? storageErr.code : 'STORAGE_UNAVAILABLE';
+      const status = storageErr instanceof AudioStorageError ? storageErr.httpStatus : 503;
+      return res.status(status).json({
+        success: false,
+        code,
+        error:
+          storageErr?.message ||
+          `Firebase Storage (${sharedFirebaseAudioStorage.bucketName}) mavjud emas — lokal diskka vaqtinchalik saqlash bloklangan.`,
+      });
+    }
   } catch (err: any) {
     return res.status(500).json({
       success: false,
       error: err?.message || 'Faylni saqlashda xatolik yuz berdi.',
     });
+  }
+});
+
+// Public reader for uploaded Cloud Storage media objects (`/api/media/object/:objectKey`)
+app.get('/api/media/object/:objectKey', async (req: Request, res: Response) => {
+  try {
+    const safeKey = path.basename(String(req.params.objectKey || '').trim());
+    if (!safeKey || !/^[a-zA-Z0-9_.\-]+$/.test(safeKey)) {
+      return res.status(400).json({ success: false, error: 'Yaroqsiz obyekt nomi.' });
+    }
+    const cloudPath = `editorial-media/${safeKey}`;
+    const meta = await sharedFirebaseAudioStorage.getObjectMetadata(cloudPath);
+    if (!meta) {
+      return res.status(404).json({ success: false, error: 'Media fayl topilmadi.' });
+    }
+    const buf = await sharedFirebaseAudioStorage.downloadObjectBuffer(cloudPath);
+    res.setHeader('Content-Type', meta.contentType || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Length', buf.length);
+    return res.send(buf);
+  } catch (err: any) {
+    const status = err instanceof AudioStorageError ? err.httpStatus : 503;
+    return res.status(status).json({ success: false, error: err?.message || 'Media faylni oʻqishda xatolik.' });
   }
 });
 
@@ -7581,6 +7743,7 @@ const sharedFirebaseAudioStorage = new FirebaseAudioStorageDriver({
 
 // Ultimate Qur'on Ecosystem, Persistent Firebase Storage Audio & Unified Premium Subscription Engine (2026)
 let quranEcosystemRef: QuranEcosystemService | null = null;
+let editorialCmsRef: EditorialCmsService | null = null;
 const syncQariFromEcosystemToCentralDb = async (qariId: string, actor = 'system_sync') => {
   try {
     const svc = quranEcosystemRef;
@@ -7783,9 +7946,10 @@ app.use(
 
 // ASAKA ZIYO Editorial Media Portal & Advanced Articles CMS (2026 Universal Ecosystem)
 const editorialCms = new EditorialCmsService({
+  audioStorage: sharedFirebaseAudioStorage,
   serverWriteFirestoreDoc: async (col, docId, data) => {
     const res = await serverWriteFirestoreDocWithRetryQueue(col, docId, data);
-    return { success: res.success, error: res.error };
+    return { success: res.success, error: res.error, code: res.code };
   },
   serverDeleteFirestoreDoc,
   onPublishToTelegram: async (payload) => {
@@ -7816,18 +7980,26 @@ const editorialCms = new EditorialCmsService({
     );
   },
 });
+editorialCmsRef = editorialCms;
 
 // Wire live Admin -> User Media Portal bridge so any write in Classic Admin Portal updates /media/* immediately
 editorialCmsBridgeHook = (dbData: any) => {
   editorialCms.syncFromMainDatabase(dbData);
 };
 
-// Synchronize existing real admin records immediately & hydrate Firestore editorial_* collections on boot
+// Synchronize existing real admin records immediately, hydrate Firestore editorial_* collections on boot,
+// and backfill any real unsynced editorial records into live Firestore permanently.
 editorialCms.syncFromMainDatabase(readDatabase());
 void editorialCms
   .hydrateFromFirestore(serverReadFirestoreCollectionDetailed)
-  .then(() => {
+  .then(async (hydRes) => {
     editorialCms.syncFromMainDatabase(readDatabase());
+    if (hydRes.hydratedCount === 0) {
+      const bf = await editorialCms.backfillStoreToFirestore();
+      if (bf.synced > 0) {
+        console.log(`[EditorialCMS] Backfilled ${bf.synced} real editorial records into live Firestore (failed: ${bf.failed}).`);
+      }
+    }
   })
   .catch((err) => {
     console.warn('[EditorialCMS] Startup Firestore hydration warning:', err?.message || err);

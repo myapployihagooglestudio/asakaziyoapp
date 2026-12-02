@@ -11,6 +11,8 @@ import {
   Share2,
   ThumbsUp,
   BadgeCheck,
+  BookOpen,
+  List,
 } from 'lucide-react';
 import { NavigationTab, SupportedLocale } from '../../../types';
 import {
@@ -72,6 +74,43 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
   const [copied, setCopied] = useState(false);
   const [liked, setLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
+  const [readProgress, setReadProgress] = useState(0);
+  const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? window.localStorage.getItem('asaka_reader_font_scale') : null;
+      return saved === 'sm' || saved === 'lg' ? saved : 'md';
+    } catch {
+      return 'md';
+    }
+  });
+  const [sepiaMode, setSepiaMode] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem('asaka_reader_sepia') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleSetFontScale = (next: 'sm' | 'md' | 'lg') => {
+    setFontScale(next);
+    try {
+      window.localStorage.setItem('asaka_reader_font_scale', next);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleToggleSepia = () => {
+    setSepiaMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('asaka_reader_sepia', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     let active = true;
@@ -112,15 +151,20 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
     };
   }, [slug]);
 
-  // Track reading depth smoothly for Continue Reading
+  // Track reading depth smoothly for Progress Bar & Continue Reading
   useEffect(() => {
     if (!article) return;
     const onScroll = () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (docHeight <= 0) return;
-      const pct = Math.min(100, Math.max(10, (window.scrollY / docHeight) * 100));
-      updateReadingProgress(article.slug, pct);
+      if (docHeight <= 0) {
+        setReadProgress(100);
+        return;
+      }
+      const rawPct = Math.min(100, Math.max(0, (window.scrollY / docHeight) * 100));
+      setReadProgress(rawPct);
+      updateReadingProgress(article.slug, Math.max(10, rawPct));
     };
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [article]);
@@ -218,10 +262,42 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
       ? article.translations[locale]!.blocks!
       : article.blocks;
 
+  const tocHeadings = activeBlocks
+    .filter((b) => (b.type === 'heading2' || b.type === 'heading3') && (b.text || '').trim().length > 0)
+    .map((b) => ({
+      id: `sec-${b.id}`,
+      level: b.type === 'heading2' ? 2 : 3,
+      label: localizeEditorialField(b.text || '', locale).text,
+    }));
+
+  const bodySizeClass =
+    fontScale === 'sm'
+      ? 'text-[15px] sm:text-[15.5px] leading-[1.78]'
+      : fontScale === 'lg'
+      ? 'text-[18px] sm:text-[19.5px] leading-[1.88]'
+      : 'text-[16px] sm:text-[17px] leading-[1.82]';
+
   let firstParagraphRendered = false;
 
   return (
-    <div className="space-y-10 pb-12">
+    <div
+      className={`space-y-10 pb-12 transition-colors ${
+        sepiaMode
+          ? 'bg-[#F5EFE2] dark:bg-[#191611] text-[#2A2218] dark:text-[#EAE0CC] -mx-4 px-4 sm:-mx-6 sm:px-6 py-6 rounded-3xl'
+          : ''
+      }`}
+    >
+      {/* Top Fixed Reading Progress Bar */}
+      <div
+        className="fixed top-0 left-0 right-0 h-[3px] z-50 bg-transparent pointer-events-none"
+        aria-hidden="true"
+      >
+        <div
+          className="h-full bg-gradient-to-r from-[#064E3B] via-[#10B981] to-[#C8A85E] transition-[width] duration-150 motion-reduce:transition-none"
+          style={{ width: `${Math.round(readProgress)}%` }}
+        />
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <EditorialBreadcrumbs
           items={[
@@ -375,8 +451,78 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
           )}
         </figure>
 
+        {/* Reader Typography & Archival Reading Controls */}
+        <div className="max-w-[70ch] mx-auto flex flex-wrap items-center justify-between gap-3 py-2.5 px-3.5 rounded-xl border border-[#064E3B]/12 dark:border-white/[0.08] bg-white/60 dark:bg-[#0B1713]/60 text-xs">
+          <div className="flex items-center gap-1.5 text-[#526B62] dark:text-[#8FA69D]">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Oʻqish sozlamalari</span>
+            <span className="tabular-nums text-[11px] opacity-80">· {Math.round(readProgress)}%</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(['sm', 'md', 'lg'] as const).map((sz) => (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => handleSetFontScale(sz)}
+                className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                  fontScale === sz
+                    ? 'bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410]'
+                    : 'border border-[#064E3B]/15 dark:border-white/15 text-[#091813] dark:text-[#EAE6DB] hover:bg-[#064E3B]/8'
+                }`}
+                aria-label={`Matn oʻlchami: ${sz}`}
+              >
+                {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={handleToggleSepia}
+              className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                sepiaMode
+                  ? 'bg-[#8B6B3D] text-[#FFFDF7]'
+                  : 'border border-[#064E3B]/15 dark:border-white/15 text-[#091813] dark:text-[#EAE6DB] hover:bg-[#064E3B]/8'
+              }`}
+              title="Koʻzga yumshoq arxiv (Sepia) oʻqish rejimi"
+            >
+              {sepiaMode ? 'Sepia: Yoqilgan' : 'Sepia'}
+            </button>
+          </div>
+        </div>
+
+        {/* Auto-Generated Table of Contents (Mundarija) */}
+        {tocHeadings.length >= 2 && (
+          <nav
+            aria-label="Maqola mundarijasi"
+            className="max-w-[70ch] mx-auto p-4 sm:p-5 rounded-2xl border border-[#064E3B]/15 dark:border-white/[0.1] bg-[#064E3B]/[0.03] dark:bg-white/[0.03] space-y-2.5"
+          >
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#064E3B] dark:text-[#C8A85E]">
+              <List className="w-3.5 h-3.5" />
+              <span>Mundarija</span>
+            </div>
+            <ol className="space-y-1.5 text-sm">
+              {tocHeadings.map((h, i) => (
+                <li key={h.id} className={h.level === 3 ? 'pl-4' : ''}>
+                  <a
+                    href={`#${h.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="text-[#172822] dark:text-[#E5E2D9] hover:text-[#064E3B] dark:hover:text-[#C8A85E] hover:underline transition-colors"
+                  >
+                    <span className="font-mono-numbers text-xs text-[#526B62] dark:text-[#8FA69D] mr-2">
+                      {i + 1}.
+                    </span>
+                    {h.label}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
         {/* Main Long-Form Editorial Body (Optimal 65-75ch Measure) */}
-        <div className="max-w-[70ch] mx-auto space-y-6 text-[16px] sm:text-[17px] leading-[1.82] text-[#172822] dark:text-[#E5E2D9]">
+        <div className={`max-w-[70ch] mx-auto space-y-6 ${bodySizeClass} ${sepiaMode ? 'text-[#2A2218] dark:text-[#EAE0CC]' : 'text-[#172822] dark:text-[#E5E2D9]'}`}>
           {activeBlocks.map((block) => {
             if (block.type === 'paragraph') {
               const isDropCap = !firstParagraphRendered;
@@ -399,7 +545,8 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
               return (
                 <h2
                   key={block.id}
-                  className="font-serif text-2xl sm:text-[28px] font-semibold text-[#091813] dark:text-[#F7F4EC] pt-4 leading-snug"
+                  id={`sec-${block.id}`}
+                  className="scroll-mt-24 font-serif text-2xl sm:text-[28px] font-semibold text-[#091813] dark:text-[#F7F4EC] pt-4 leading-snug"
                 >
                   {localizeEditorialField(block.text || '', locale).text}
                 </h2>
@@ -409,7 +556,8 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
               return (
                 <h3
                   key={block.id}
-                  className="font-serif text-xl sm:text-2xl font-semibold text-[#091813] dark:text-[#F7F4EC] pt-2 leading-snug"
+                  id={`sec-${block.id}`}
+                  className="scroll-mt-24 font-serif text-xl sm:text-2xl font-semibold text-[#091813] dark:text-[#F7F4EC] pt-2 leading-snug"
                 >
                   {localizeEditorialField(block.text || '', locale).text}
                 </h3>

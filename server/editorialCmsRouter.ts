@@ -229,12 +229,93 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
     res.json(detail);
   });
 
+  // Public Range-capable Editorial Media Streaming & Download Endpoint (Firebase Storage primary)
+  router.get('/media-stream/:assetId', async (req: Request, res: Response) => {
+    try {
+      const assetId = String(req.params.assetId || '').trim();
+      const wantsDownload = req.query.download === '1';
+      let start: number | undefined;
+      let end: number | undefined;
+      const range = req.headers.range;
+      if (range) {
+        const match = /bytes=(\d*)-(\d*)/.exec(range);
+        if (!match) {
+          res.status(416).end();
+          return;
+        }
+        start = match[1] ? parseInt(match[1], 10) : 0;
+        end = match[2] ? parseInt(match[2], 10) : undefined;
+      }
+      const fbToken =
+        typeof req.headers['x-firebase-id-token'] === 'string' && req.headers['x-firebase-id-token'].trim().length > 20
+          ? req.headers['x-firebase-id-token'].trim()
+          : undefined;
+      const streamRes = await cms.readMediaAssetForStream(assetId, { start, end, firebaseIdToken: fbToken });
+      if (!streamRes.ok) {
+        if (streamRes.httpStatus === 416) {
+          res.status(416).end();
+          return;
+        }
+        res.status(streamRes.httpStatus).json({ ok: false, code: streamRes.errorCode, error: streamRes.error });
+        return;
+      }
+
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Content-Type', streamRes.asset.mimeType || 'application/octet-stream');
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, Content-Length, Content-Range, Accept-Ranges');
+      if (streamRes.asset.sha256) {
+        res.setHeader('ETag', `"${streamRes.asset.sha256}"`);
+      }
+      if (wantsDownload) {
+        const safeName = streamRes.asset.fileName.replace(/["\\\r\n]/g, '_');
+        res.setHeader('Content-Disposition', `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
+      }
+      if (streamRes.isPartial) {
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${streamRes.start}-${streamRes.end}/${streamRes.totalSize}`);
+        res.setHeader('Content-Length', streamRes.chunk.length);
+        res.send(streamRes.chunk);
+        return;
+      }
+      res.setHeader('Content-Length', streamRes.chunk.length);
+      res.send(streamRes.chunk);
+    } catch (err: any) {
+      res.status(500).json({ ok: false, error: err?.message || 'Media oqimida xatolik.' });
+    }
+  });
+
+  router.get('/admin/diagnostics', requireAdminAuth, async (req: Request, res: Response) => {
+    try {
+      const fbToken =
+        typeof req.headers['x-firebase-id-token'] === 'string' && req.headers['x-firebase-id-token'].trim().length > 20
+          ? req.headers['x-firebase-id-token'].trim()
+          : undefined;
+      const diagnostics = await cms.getPersistenceDiagnostics(fbToken);
+      res.json({ ok: true, diagnostics });
+    } catch (err: any) {
+      res.status(500).json({ ok: false, error: err?.message || 'Diagnostika olishda xatolik.' });
+    }
+  });
+
+  router.post('/admin/reconcile', requireAdminAuth, async (_req: Request, res: Response) => {
+    try {
+      const report = await cms.reconcilePendingFirestoreWrites();
+      const backfill = await cms.backfillStoreToFirestore();
+      res.json({ ok: true, report, backfill });
+    } catch (err: any) {
+      res.status(500).json({ ok: false, error: err?.message || 'Qayta sinxronlashda xatolik.' });
+    }
+  });
+
   router.post('/admin/articles', requireAdminAuth, async (req: Request, res: Response) => {
     try {
       const article = await cms.upsertArticle(req.body || {}, actorOf(req), {
         publishToTelegram: Boolean(req.body?.publishToTelegram),
       });
-      res.json({ ok: true, article });
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, article, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Maqolani saqlashda xatolik.' });
     }
@@ -251,7 +332,8 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
         res.status(404).json({ ok: false, error: 'Maqola topilmadi.' });
         return;
       }
-      res.json({ ok: true, article: updated });
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, article: updated, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Statusni oʻzgartirishda xatolik.' });
     }
@@ -262,7 +344,8 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
       const news = await cms.upsertNews(req.body || {}, actorOf(req), {
         publishToTelegram: Boolean(req.body?.publishToTelegram),
       });
-      res.json({ ok: true, news });
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, news, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Yangilikni saqlashda xatolik.' });
     }
@@ -331,9 +414,13 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
     }
   });
 
-  router.post('/admin/media/upload', requireAdminAuth, (req: Request, res: Response) => {
+  router.post('/admin/media/upload', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const result = cms.uploadMediaAsset({
+      const fbToken =
+        typeof req.headers['x-firebase-id-token'] === 'string' && req.headers['x-firebase-id-token'].trim().length > 20
+          ? req.headers['x-firebase-id-token'].trim()
+          : undefined;
+      const result = await cms.uploadMediaAsset({
         fileName: String(req.body?.fileName || 'media'),
         mimeType: String(req.body?.mimeType || ''),
         base64Data: String(req.body?.base64Data || ''),
@@ -344,10 +431,22 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
         autoPublish: Boolean(req.body?.autoPublish),
         publishTitle: req.body?.publishTitle ? String(req.body.publishTitle) : undefined,
         publishCategory: req.body?.publishCategory ? String(req.body.publishCategory) : undefined,
+        firebaseIdToken: fbToken,
       });
-      res.json({ ok: true, asset: result.asset, publishedItem: result.publishedItem || null });
+      res.json({
+        ok: true,
+        asset: result.asset,
+        publishedItem: result.publishedItem || null,
+        firestoreSynced: result.firestoreSynced,
+        firestoreError: result.firestoreError,
+      });
     } catch (err: any) {
-      res.status(400).json({ ok: false, error: err?.message || 'Faylni yuklashda xatolik.' });
+      const status = typeof err?.httpStatus === 'number' ? err.httpStatus : 400;
+      res.status(status).json({
+        ok: false,
+        code: err?.code || 'UPLOAD_FAILED',
+        error: err?.message || 'Faylni yuklashda xatolik.',
+      });
     }
   });
 

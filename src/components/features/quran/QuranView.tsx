@@ -64,7 +64,12 @@ import {
   VolumetricGodRays,
 } from '../../ui/GeometricPattern';
 import { toNewUzbekAlphabet } from '../../../utils/newUzbekAlphabet';
-import { getOfflineAudioBlobUrl, startOfflineDownload } from '../../../utils/offlineStorageService';
+import {
+  getOfflineAudioBlobUrl,
+  resolveDownloadableAudioUrl,
+  startOfflineDownload,
+  triggerDirectSurahFileDownload,
+} from '../../../utils/offlineStorageService';
 import { updateNativeMediaSession, updateNativeMediaPositionState } from '../../../utils/nativeMobileBridge';
 import {
   Search,
@@ -155,14 +160,45 @@ export const QuranView: React.FC<QuranViewProps> = ({
     initialArabicFontSize || 'standard'
   );
 
-  // Night reading mode for comfortable night recitation
+  // 4-Mode Mushaf Reading Theme (Alabaster, Sepia Parchment, Emerald Night, OLED Black)
+  const [mushafTheme, setMushafTheme] = useState<'alabaster' | 'sepia' | 'emerald' | 'oled'>(() => {
+    try {
+      const saved = localStorage.getItem('asaka_ziyo_mushaf_theme');
+      if (saved === 'alabaster' || saved === 'sepia' || saved === 'emerald' || saved === 'oled') {
+        return saved;
+      }
+      if (localStorage.getItem('asaka_ziyo_quran_night_mode') === 'true') {
+        return 'emerald';
+      }
+    } catch {
+      // ignore
+    }
+    return 'alabaster';
+  });
+
+  // Backwards-compatible night reading mode synced with Emerald/OLED themes
   const [nightReadingMode, setNightReadingMode] = useState<boolean>(() => {
     try {
+      const saved = localStorage.getItem('asaka_ziyo_mushaf_theme');
+      if (saved === 'emerald' || saved === 'oled') return true;
       return localStorage.getItem('asaka_ziyo_quran_night_mode') === 'true';
     } catch {
       return false;
     }
   });
+
+  const handleSelectMushafTheme = (mode: 'alabaster' | 'sepia' | 'emerald' | 'oled') => {
+    triggerTactileHaptic(6);
+    setMushafTheme(mode);
+    const isDarkMushaf = mode === 'emerald' || mode === 'oled';
+    setNightReadingMode(isDarkMushaf);
+    try {
+      localStorage.setItem('asaka_ziyo_mushaf_theme', mode);
+      localStorage.setItem('asaka_ziyo_quran_night_mode', String(isDarkMushaf));
+    } catch {
+      // ignore
+    }
+  };
 
   // Reading progress and Khatm Tracker
   const [readingProgress, setReadingProgress] = useState<QuranReadingProgress>(() => getStoredQuranProgress());
@@ -621,6 +657,7 @@ export const QuranView: React.FC<QuranViewProps> = ({
   const handleDownloadAudio = async (url: string, filename: string) => {
     try {
       const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const blobUrl = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -628,10 +665,16 @@ export const QuranView: React.FC<QuranViewProps> = ({
       a.download = filename;
       document.body.appendChild(a);
       a.click();
-      window.URL.revokeObjectURL(blobUrl);
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1500);
       a.remove();
     } catch {
-      window.location.href = url;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
   };
 
@@ -643,21 +686,22 @@ export const QuranView: React.FC<QuranViewProps> = ({
       );
       return;
     }
-    const filename = `${selectedSurah.number}_${selectedSurah.nameUz}_${activeReciter.id}.mp3`;
+    const safeUrl = resolveDownloadableAudioUrl(activeReciter.id, selectedSurahNumber, audioUrl);
+    const filename = `${String(selectedSurah.number).padStart(3, '0')}_${selectedSurah.nameUz}_${activeReciter.id}.mp3`;
     try {
       startOfflineDownload({
         id: `surah_${activeReciter.id}_${selectedSurahNumber}`,
         type: 'quran_audio',
         title: `${String(selectedSurah.number).padStart(3, '0')}. ${selectedSurah.nameUz} surasi — ${activeReciter.name}`,
         subtitle: 'Oflayn tinglash uchun saqlangan tilovat',
-        sourceUrl: audioUrl,
+        sourceUrl: safeUrl,
         reciterId: activeReciter.id,
         surahNumber: selectedSurahNumber,
       }).catch(() => {});
     } catch {
       // ignore
     }
-    handleDownloadAudio(audioUrl, filename);
+    triggerDirectSurahFileDownload(activeReciter.id, selectedSurahNumber, filename);
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1029,20 +1073,39 @@ export const QuranView: React.FC<QuranViewProps> = ({
 
         {/* Top Control Bar: Reciter, Night Mode, Font Size */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {/* Night Reading Mode Toggle */}
-          <button
-            type="button"
-            onClick={() => setNightReadingMode(!nightReadingMode)}
-            className={`min-h-[40px] px-3 py-1.5 rounded-xl border flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-              nightReadingMode
-                ? 'bg-[#14241E] border-[#10B981]/50 text-[#A7F3D0]'
-                : 'bg-white dark:bg-[#0B1411] border-[#064E3B]/[0.1] dark:border-white/[0.08] text-[#4B635B] dark:text-[#9CAFA7]'
-            }`}
-            title="Tungi oʻqish rejimi (koʻzni toliqtirmaydi)"
+          {/* 4-Theme Mushaf Reading Palette Switcher */}
+          <div
+            className="flex items-center gap-1 bg-white dark:bg-[#0B1411] p-1 rounded-xl border border-[#064E3B]/[0.1] dark:border-white/[0.08]"
+            role="group"
+            aria-label="Mushaf oʻqish mavzusi"
           >
-            {nightReadingMode ? <Sun className="w-3.5 h-3.5 text-[#C8A85E]" /> : <Moon className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">Tungi rejim</span>
-          </button>
+            {(
+              [
+                { id: 'alabaster', label: 'Oq', swatch: 'bg-[#FCFBF7] border-[#064E3B]/25' },
+                { id: 'sepia', label: 'Qogʻoz', swatch: 'bg-[#F4EAD5] border-amber-700/30' },
+                { id: 'emerald', label: 'Zumrad', swatch: 'bg-[#071913] border-[#C8A85E]/50' },
+                { id: 'oled', label: 'OLED', swatch: 'bg-[#020504] border-white/30' },
+              ] as const
+            ).map((opt) => {
+              const active = mushafTheme === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectMushafTheme(opt.id)}
+                  className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-[#064E3B] dark:bg-[#C8A85E] text-white dark:text-[#04120D]'
+                      : 'text-[#4B635B] dark:text-[#9CAFA7] hover:text-[#0B1B16] dark:hover:text-[#F7F5F0]'
+                  }`}
+                  title={`Mushaf foni: ${opt.label}`}
+                >
+                  <span className={`w-2.5 h-2.5 rounded-full border shrink-0 ${opt.swatch}`} aria-hidden="true" />
+                  <span className="hidden sm:inline">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
           {/* Arabic Font Size: Kichik, Oʻrta, Katta */}
           <div className="flex items-center gap-1 bg-white dark:bg-[#0B1411] p-1 rounded-xl border border-[#064E3B]/[0.1] dark:border-white/[0.08]">
@@ -1612,8 +1675,18 @@ export const QuranView: React.FC<QuranViewProps> = ({
               </div>
             </div>
 
-            {/* Verses Reading List */}
-            <div className={`space-y-4 ${nightReadingMode ? 'p-4 rounded-3xl bg-[#030d0b] border border-emerald-950/80 shadow-2xl' : ''}`}>
+            {/* Verses Reading List (4-Mode Mushaf Theme Surface) */}
+            <div
+              className={`space-y-4 transition-colors duration-200 ${
+                mushafTheme === 'sepia'
+                  ? 'p-4 sm:p-5 rounded-[28px] az-mushaf-sepia'
+                  : mushafTheme === 'emerald'
+                  ? 'p-4 sm:p-5 rounded-[28px] az-mushaf-emerald shadow-2xl'
+                  : mushafTheme === 'oled'
+                  ? 'p-4 sm:p-5 rounded-[28px] az-mushaf-oled shadow-2xl'
+                  : ''
+              }`}
+            >
               {isLoadingAyahs ? (
                 <Card className="p-12 text-center text-xs text-stone-500">
                   Sura oyatlari va tarjimasi yuklanmoqda...
@@ -1640,13 +1713,17 @@ export const QuranView: React.FC<QuranViewProps> = ({
                       id={`ayah-${ayah.surahNumber}-${ayah.numberInSurah}`}
                       key={ayah.id}
                       elevated={isPlayingThisAyah || isSyncedAyah || isHighlighted}
-                      className={`p-5 sm:p-6 space-y-4 transition-all duration-300 ${
-                        nightReadingMode
-                          ? 'bg-[#061714] border-emerald-900/40 text-stone-200'
+                      className={`p-5 sm:p-6 space-y-4 transition-all duration-200 ${
+                        mushafTheme === 'sepia'
+                          ? '!bg-[#FAF2E1] !border-[#8C6A2E]/22 !text-[#2B2113]'
+                          : mushafTheme === 'emerald'
+                          ? '!bg-[#0A221A] !border-emerald-800/45 !text-[#F3EFE4]'
+                          : mushafTheme === 'oled'
+                          ? '!bg-[#080B0A] !border-white/[0.1] !text-[#F7F4EC]'
                           : ''
                       } ${
                         isPlayingThisAyah || isSyncedAyah
-                          ? 'border-[#c5a869] ring-2 ring-[#c5a869]/60 bg-[#c5a869]/15 shadow-xl scale-[1.002]'
+                          ? 'border-[#c5a869] ring-2 ring-[#c5a869]/60 bg-[#c5a869]/15 shadow-xl'
                           : isHighlighted
                           ? 'border-[#c5a869]/70 ring-1 ring-[#c5a869]/30 bg-[#c5a869]/5'
                           : ''

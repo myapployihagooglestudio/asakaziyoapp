@@ -32,7 +32,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { NavigationTab, SupportedLocale } from '../../../types';
-import { auth, db } from '../../../utils/firebaseClient';
+import { auth, db, isAdminAuthenticated } from '../../../utils/firebaseClient';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { GeometricPattern } from '../../ui/GeometricPattern';
 import {
@@ -996,17 +996,19 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 <span className="hidden sm:inline">Imom / Admin</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowProbeModal(true);
-                  if (probeResults.length === 0) handleRunLiveModelProbe();
-                }}
-                title="Gemini Model holatini tekshirish"
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.15] text-[#C2D1CB] hover:text-white border border-white/[0.14] transition-colors cursor-pointer"
-              >
-                <Activity size={16} />
-              </button>
+              {isAdminAuthenticated() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowProbeModal(true);
+                    if (probeResults.length === 0) handleRunLiveModelProbe();
+                  }}
+                  title="Model holatini tekshirish"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-2xl bg-white/[0.08] hover:bg-white/[0.15] text-[#C2D1CB] hover:text-white border border-white/[0.14] transition-colors cursor-pointer"
+                >
+                  <Activity size={16} />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1021,8 +1023,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
         </div>
       </div>
 
-      {/* Scholarly Advisory Bar — Liquid Glass */}
-      <div className="rounded-[22px] az-liquid-glass-card p-4 text-xs text-[#334F46] dark:text-[#9CAFA7] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Scholarly Advisory Bar */}
+      <div className="rounded-[22px] az-surface-card p-4 text-xs text-[#334F46] dark:text-[#9CAFA7] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <ShieldAlert size={18} className="text-[#C8A85E] shrink-0 mt-0.5" />
           <div className="leading-relaxed">
@@ -1038,18 +1040,18 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             setEscalateFeedback(null);
             setShowEscalateModal(true);
           }}
-          className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#064E3B]/10 dark:bg-[#C8A85E]/15 text-[#064E3B] dark:text-[#F4E6C1] border border-[#064E3B]/15 dark:border-[#C8A85E]/30 font-semibold hover:brightness-110 transition-all cursor-pointer"
+          className="shrink-0 self-start sm:self-center inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-[#064E3B]/10 dark:bg-[#C8A85E]/15 text-[#064E3B] dark:text-[#F4E6C1] border border-[#064E3B]/15 dark:border-[#C8A85E]/30 font-semibold hover:brightness-110 transition-all cursor-pointer"
         >
           <UserCheck className="w-3.5 h-3.5" />
           <span>Imomga yuborish</span>
         </button>
       </div>
 
-      {/* Main Liquid Glass Workspace */}
+      {/* Main Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Conversations + Agentic Missions */}
         <div className="lg:col-span-4 xl:col-span-3 space-y-4">
-          <div className="rounded-[26px] az-liquid-glass-card p-4 space-y-3">
+          <div className="rounded-[24px] az-surface-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-bold text-[#0B1B16] dark:text-[#F7F5F0] flex items-center gap-2">
                 <MessageSquare className="w-3.5 h-3.5 text-[#064E3B] dark:text-[#10B981]" />

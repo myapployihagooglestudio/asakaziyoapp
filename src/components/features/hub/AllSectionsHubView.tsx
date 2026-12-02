@@ -984,7 +984,7 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
 
       {/* Categorized Bento Directory */}
       {groupedSections.length === 0 ? (
-        <div className="rounded-3xl az-liquid-glass border border-[#064E3B]/12 dark:border-white/[0.08] p-10 text-center space-y-3">
+        <div className="rounded-[24px] az-surface-card p-10 text-center space-y-3">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[#064E3B]/8 dark:bg-white/[0.06] flex items-center justify-center text-[#064E3B] dark:text-[#C8A85E]">
             <Search className="w-5 h-5" />
           </div>
@@ -1027,11 +1027,11 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
                       type="button"
                       whileTap={prefersReduced ? undefined : { scale: 0.985 }}
                       onClick={() => handleOpen(item.path)}
-                      className={`group relative flex items-center gap-3.5 p-4 min-h-[76px] rounded-2xl text-left transition-all cursor-pointer border ${
+                      className={`group relative flex items-center gap-3.5 p-4 min-h-[76px] rounded-2xl text-left transition-[transform,border-color,box-shadow,background-color] duration-150 cursor-pointer border ${
                         isGold
-                          ? 'bg-[#C8A85E]/[0.09] dark:bg-[#C8A85E]/[0.08] border-[#C8A85E]/30 hover:border-[#C8A85E]/60'
-                          : 'bg-white/80 dark:bg-[#0B1713]/80 border-[#064E3B]/10 dark:border-white/[0.08] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35'
-                      } backdrop-blur-md shadow-[0_2px_10px_-6px_rgba(6,78,59,0.12)] hover:shadow-[0_12px_28px_-14px_rgba(6,78,59,0.22)]`}
+                          ? 'bg-[#C8A85E]/[0.1] dark:bg-[#C8A85E]/[0.08] border-[#C8A85E]/32 hover:border-[#C8A85E]/62'
+                          : 'az-surface-card hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/35'
+                      } hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(6,78,59,0.2)]`}
                     >
                       <div
                         className={`relative w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${

@@ -13,6 +13,8 @@ import {
   pauseOfflineDownload,
   removeOfflineDownload,
   triggerOfflineSmartSync,
+  resolveDownloadableAudioUrl,
+  triggerDirectSurahFileDownload,
   formatBytes,
   OfflineStorageStats,
   OfflineDownloadTask,
@@ -228,7 +230,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
       type: 'quran_audio',
       title: `${surahItem.surahNumber}. ${surahItem.nameUz}`,
       subtitle: activeQari.nameUz,
-      sourceUrl: surahItem.audioUrl,
+      sourceUrl: resolveDownloadableAudioUrl(activeQari.id, surahItem.surahNumber, surahItem.audioUrl),
       reciterId: activeQari.id,
       surahNumber: surahItem.surahNumber,
       quality: '128kbps',
@@ -636,9 +638,24 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                                 ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-500'
                                 : 'border-[#064E3B]/15 dark:border-white/15 hover:bg-[#064E3B]/10'
                             }`}
-                            title={isDownloaded ? 'Offline saqlangan' : 'Offline yuklab olish'}
+                            title={isDownloaded ? 'Ilova ichida oflayn saqlangan' : 'Ilova ichida oflayn saqlash'}
                           >
-                            {isDownloaded ? <CheckCircle2 className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+                            {isDownloaded ? <CheckCircle2 className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              triggerDirectSurahFileDownload(
+                                activeQari.id,
+                                s.surahNumber,
+                                `${String(s.surahNumber).padStart(3, '0')}_${s.nameUz}_${activeQari.id}.mp3`
+                              )
+                            }
+                            className="h-9 px-2.5 rounded-xl flex items-center justify-center gap-1 border border-[#064E3B]/15 dark:border-white/15 hover:bg-[#064E3B]/10 text-[11px] font-semibold cursor-pointer"
+                            title="MP3 faylni qurilmaga yuklab olish"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">MP3</span>
                           </button>
                         </>
                       ) : (

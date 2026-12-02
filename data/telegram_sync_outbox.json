@@ -1,6 +1,626 @@
 {
   "events": [
     {
+      "id": "sync_mx62p9ml_291389a2",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "archived",
+      "version": 5,
+      "idempotencyKey": "article:e2e-test-art-1796212760839:archived:v5:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T11:59:22.365Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T11:59:22.365Z",
+      "updatedAt": "2026-12-02T11:59:22.449Z",
+      "completedAt": "2026-12-02T11:59:22.449Z"
+    },
+    {
+      "id": "sync_mx62p9ed_cefc3cea",
+      "eventType": "article.restored",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "restored",
+      "version": 4,
+      "idempotencyKey": "article:e2e-test-art-1796212760839:restored:v4:94e2b9d66776",
+      "contentHash": "94e2b9d667769dd9f421c7df52bbbe8e5712db1bfc5289592d10c8d1c44a4462",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T11:59:22.069Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T11:59:22.069Z",
+      "updatedAt": "2026-12-02T11:59:22.184Z",
+      "completedAt": "2026-12-02T11:59:22.184Z"
+    },
+    {
+      "id": "sync_mx62p94p_14a4737c",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "archived",
+      "version": 3,
+      "idempotencyKey": "article:e2e-test-art-1796212760839:archived:v3:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T11:59:21.721Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T11:59:21.721Z",
+      "updatedAt": "2026-12-02T11:59:21.837Z",
+      "completedAt": "2026-12-02T11:59:21.837Z"
+    },
+    {
+      "id": "sync_mx62p8xz_91b323b5",
+      "eventType": "article.updated",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "updated",
+      "version": 2,
+      "idempotencyKey": "article:e2e-test-art-1796212760839:updated:v2:f7f3d653503c",
+      "contentHash": "f7f3d653503c7a4973a860712ac2654f38d7bfff3a2ac9a5b38de5a587bd190f",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T11:59:21.479Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T11:59:21.479Z",
+      "updatedAt": "2026-12-02T11:59:21.585Z",
+      "completedAt": "2026-12-02T11:59:21.585Z"
+    },
+    {
+      "id": "sync_mx62p8nh_ece36a8f",
+      "eventType": "article.created",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "created",
+      "version": 1,
+      "idempotencyKey": "article:e2e-test-art-1796212760839:created:v1:8f36b6b3ec9e",
+      "contentHash": "8f36b6b3ec9ea7ec54c876d07f5d30bd1f46ca5983b87494b32ff8dddfcea296",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T11:59:21.101Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati",
+        "summary": "Ushbu maqola avtomatlashtirilgan E2E sinovi doirasida yaratildi.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "publish_and_notify",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 4,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T11:59:21.101Z",
+      "updatedAt": "2026-12-02T11:59:23.509Z",
+      "completedAt": "2026-12-02T11:59:23.509Z"
+    },
+    {
+      "id": "sync_mx5npe9l_e8e0e490",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "archived",
+      "version": 5,
+      "idempotencyKey": "article:e2e-test-art-1796187572369:archived:v5:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:59:34.137Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:59:34.137Z",
+      "updatedAt": "2026-12-02T04:59:34.146Z",
+      "completedAt": "2026-12-02T04:59:34.146Z"
+    },
+    {
+      "id": "sync_mx5npe1e_cee7f3ff",
+      "eventType": "article.restored",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "restored",
+      "version": 4,
+      "idempotencyKey": "article:e2e-test-art-1796187572369:restored:v4:94e2b9d66776",
+      "contentHash": "94e2b9d667769dd9f421c7df52bbbe8e5712db1bfc5289592d10c8d1c44a4462",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:59:33.842Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:59:33.842Z",
+      "updatedAt": "2026-12-02T04:59:33.976Z",
+      "completedAt": "2026-12-02T04:59:33.976Z"
+    },
+    {
+      "id": "sync_mx5npdoq_85a4f354",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "archived",
+      "version": 3,
+      "idempotencyKey": "article:e2e-test-art-1796187572369:archived:v3:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:59:33.386Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:59:33.386Z",
+      "updatedAt": "2026-12-02T04:59:33.539Z",
+      "completedAt": "2026-12-02T04:59:33.539Z"
+    },
+    {
+      "id": "sync_mx5npdgf_e5f89265",
+      "eventType": "article.updated",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "updated",
+      "version": 2,
+      "idempotencyKey": "article:e2e-test-art-1796187572369:updated:v2:f7f3d653503c",
+      "contentHash": "f7f3d653503c7a4973a860712ac2654f38d7bfff3a2ac9a5b38de5a587bd190f",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:59:33.087Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:59:33.087Z",
+      "updatedAt": "2026-12-02T04:59:33.226Z",
+      "completedAt": "2026-12-02T04:59:33.226Z"
+    },
+    {
+      "id": "sync_mx5npd4t_f0ba4162",
+      "eventType": "article.created",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "created",
+      "version": 1,
+      "idempotencyKey": "article:e2e-test-art-1796187572369:created:v1:8f36b6b3ec9e",
+      "contentHash": "8f36b6b3ec9ea7ec54c876d07f5d30bd1f46ca5983b87494b32ff8dddfcea296",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:59:32.669Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati",
+        "summary": "Ushbu maqola avtomatlashtirilgan E2E sinovi doirasida yaratildi.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "publish_and_notify",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 4,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:59:32.669Z",
+      "updatedAt": "2026-12-02T04:59:35.261Z",
+      "completedAt": "2026-12-02T04:59:35.261Z"
+    },
+    {
+      "id": "sync_mx5nmk1m_2308a46f",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "archived",
+      "version": 5,
+      "idempotencyKey": "article:e2e-test-art-1796187440034:archived:v5:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:57:21.658Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:57:21.658Z",
+      "updatedAt": "2026-12-02T04:57:21.761Z",
+      "completedAt": "2026-12-02T04:57:21.761Z"
+    },
+    {
+      "id": "sync_mx5nmjts_8aece304",
+      "eventType": "article.restored",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "restored",
+      "version": 4,
+      "idempotencyKey": "article:e2e-test-art-1796187440034:restored:v4:94e2b9d66776",
+      "contentHash": "94e2b9d667769dd9f421c7df52bbbe8e5712db1bfc5289592d10c8d1c44a4462",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:57:21.376Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:57:21.376Z",
+      "updatedAt": "2026-12-02T04:57:21.504Z",
+      "completedAt": "2026-12-02T04:57:21.504Z"
+    },
+    {
+      "id": "sync_mx5nmjit_db50078e",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "archived",
+      "version": 3,
+      "idempotencyKey": "article:e2e-test-art-1796187440034:archived:v3:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:57:20.981Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:57:20.981Z",
+      "updatedAt": "2026-12-02T04:57:21.107Z",
+      "completedAt": "2026-12-02T04:57:21.107Z"
+    },
+    {
+      "id": "sync_mx5nmjaq_6b54e736",
+      "eventType": "article.updated",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "updated",
+      "version": 2,
+      "idempotencyKey": "article:e2e-test-art-1796187440034:updated:v2:f7f3d653503c",
+      "contentHash": "f7f3d653503c7a4973a860712ac2654f38d7bfff3a2ac9a5b38de5a587bd190f",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:57:20.690Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:57:20.690Z",
+      "updatedAt": "2026-12-02T04:57:20.816Z",
+      "completedAt": "2026-12-02T04:57:20.816Z"
+    },
+    {
+      "id": "sync_mx5nmizy_b796c68e",
+      "eventType": "article.created",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "created",
+      "version": 1,
+      "idempotencyKey": "article:e2e-test-art-1796187440034:created:v1:8f36b6b3ec9e",
+      "contentHash": "8f36b6b3ec9ea7ec54c876d07f5d30bd1f46ca5983b87494b32ff8dddfcea296",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:57:20.302Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati",
+        "summary": "Ushbu maqola avtomatlashtirilgan E2E sinovi doirasida yaratildi.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "publish_and_notify",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 4,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:57:20.302Z",
+      "updatedAt": "2026-12-02T04:57:22.778Z",
+      "completedAt": "2026-12-02T04:57:22.778Z"
+    },
+    {
+      "id": "sync_mx5n22z7_66a9ece3",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "archived",
+      "version": 5,
+      "idempotencyKey": "article:e2e-test-art-1796186484720:archived:v5:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:41:26.419Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:41:26.419Z",
+      "updatedAt": "2026-12-02T04:41:26.507Z",
+      "completedAt": "2026-12-02T04:41:26.507Z"
+    },
+    {
+      "id": "sync_mx5n22rq_ad2db320",
+      "eventType": "article.restored",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "restored",
+      "version": 4,
+      "idempotencyKey": "article:e2e-test-art-1796186484720:restored:v4:94e2b9d66776",
+      "contentHash": "94e2b9d667769dd9f421c7df52bbbe8e5712db1bfc5289592d10c8d1c44a4462",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:41:26.150Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:41:26.150Z",
+      "updatedAt": "2026-12-02T04:41:26.276Z",
+      "completedAt": "2026-12-02T04:41:26.276Z"
+    },
+    {
+      "id": "sync_mx5n22fz_aa6dadc4",
+      "eventType": "article.archived",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "archived",
+      "version": 3,
+      "idempotencyKey": "article:e2e-test-art-1796186484720:archived:v3:343a6756175a",
+      "contentHash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:41:25.727Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:41:25.727Z",
+      "updatedAt": "2026-12-02T04:41:25.858Z",
+      "completedAt": "2026-12-02T04:41:25.858Z"
+    },
+    {
+      "id": "sync_mx5n2288_3d026484",
+      "eventType": "article.updated",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "updated",
+      "version": 2,
+      "idempotencyKey": "article:e2e-test-art-1796186484720:updated:v2:f7f3d653503c",
+      "contentHash": "f7f3d653503c7a4973a860712ac2654f38d7bfff3a2ac9a5b38de5a587bd190f",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:41:25.448Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati (Yangilangan)",
+        "summary": "Yangilangan matn.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "section_only",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 0,
+      "recipientsSkipped": 0,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:41:25.448Z",
+      "updatedAt": "2026-12-02T04:41:25.563Z",
+      "completedAt": "2026-12-02T04:41:25.563Z"
+    },
+    {
+      "id": "sync_mx5n21w6_573f0349",
+      "eventType": "article.created",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "created",
+      "version": 1,
+      "idempotencyKey": "article:e2e-test-art-1796186484720:created:v1:8f36b6b3ec9e",
+      "contentHash": "8f36b6b3ec9ea7ec54c876d07f5d30bd1f46ca5983b87494b32ff8dddfcea296",
+      "status": "completed",
+      "attempts": 1,
+      "maxAttempts": 5,
+      "nextRetryAt": "2026-12-02T04:41:25.014Z",
+      "payload": {
+        "title": "E2E Sinov Maqolasi: Ilm Fazilati",
+        "summary": "Ushbu maqola avtomatlashtirilgan E2E sinovi doirasida yaratildi.",
+        "category": "Ilm-maʼrifat"
+      },
+      "notifyOptions": {
+        "mode": "publish_and_notify",
+        "segment": "all_opt_in",
+        "deepLinkCallback": "library:view:articles:0"
+      },
+      "recipientsNotified": 4,
+      "recipientsSkipped": 1,
+      "recipientsFailed": 0,
+      "createdBy": "asakaziyo0@gmail.com",
+      "createdAt": "2026-12-02T04:41:25.014Z",
+      "updatedAt": "2026-12-02T04:41:27.942Z",
+      "completedAt": "2026-12-02T04:41:27.942Z"
+    },
+    {
       "id": "sync_mx2vdx6s_f931c099",
       "eventType": "audio.updated",
       "entityType": "audio",
@@ -3529,6 +4149,270 @@
   ],
   "auditLogs": [
     {
+      "eventId": "sync_mwp0srf5_d7957d20",
+      "entityType": "prayer_schedule",
+      "entityId": "asaka-main",
+      "action": "updated",
+      "status": "deduplicated",
+      "recipientsNotified": 0,
+      "deduplicated": true,
+      "id": "sync_log_mx62pby1_43b3f8",
+      "timestamp": "2026-12-02T11:59:25.369Z"
+    },
+    {
+      "eventId": "sync_mx62p8nh_ece36a8f",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "created",
+      "status": "completed",
+      "recipientsNotified": 4,
+      "deduplicated": false,
+      "id": "sync_log_mx62pakr_51472b",
+      "timestamp": "2026-12-02T11:59:23.595Z"
+    },
+    {
+      "eventId": "sync_mx62p9ml_291389a2",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx62pa47_5586d7",
+      "timestamp": "2026-12-02T11:59:23.000Z"
+    },
+    {
+      "eventId": "sync_mx62p9ed_cefc3cea",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "restored",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx62p9mq_c10672",
+      "timestamp": "2026-12-02T11:59:22.370Z"
+    },
+    {
+      "eventId": "sync_mx62p94p_14a4737c",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx62p9b9_642971",
+      "timestamp": "2026-12-02T11:59:21.957Z"
+    },
+    {
+      "eventId": "sync_mx62p8xz_91b323b5",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796212760839",
+      "action": "updated",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx62p94w_bb7243",
+      "timestamp": "2026-12-02T11:59:21.728Z"
+    },
+    {
+      "eventId": "sync_mwp0srf5_d7957d20",
+      "entityType": "prayer_schedule",
+      "entityId": "asaka-main",
+      "action": "updated",
+      "status": "deduplicated",
+      "recipientsNotified": 0,
+      "deduplicated": true,
+      "id": "sync_log_mx5npgg3_5c4e6a",
+      "timestamp": "2026-12-02T04:59:36.964Z"
+    },
+    {
+      "eventId": "sync_mx5npd4t_f0ba4162",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "created",
+      "status": "completed",
+      "recipientsNotified": 4,
+      "deduplicated": false,
+      "id": "sync_log_mx5npf7b_c4a85e",
+      "timestamp": "2026-12-02T04:59:35.351Z"
+    },
+    {
+      "eventId": "sync_mx5npe9l_e8e0e490",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5npece_1b0a27",
+      "timestamp": "2026-12-02T04:59:34.238Z"
+    },
+    {
+      "eventId": "sync_mx5npe1e_cee7f3ff",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "restored",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5npea0_fa080f",
+      "timestamp": "2026-12-02T04:59:34.152Z"
+    },
+    {
+      "eventId": "sync_mx5npdoq_85a4f354",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5npdwl_f34cfa",
+      "timestamp": "2026-12-02T04:59:33.669Z"
+    },
+    {
+      "eventId": "sync_mx5npdgf_e5f89265",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187572369",
+      "action": "updated",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5npdoz_96295e",
+      "timestamp": "2026-12-02T04:59:33.395Z"
+    },
+    {
+      "eventId": "sync_mwp0srf5_d7957d20",
+      "entityType": "prayer_schedule",
+      "entityId": "asaka-main",
+      "action": "updated",
+      "status": "deduplicated",
+      "recipientsNotified": 0,
+      "deduplicated": true,
+      "id": "sync_log_mx5nmm5e_6c611b",
+      "timestamp": "2026-12-02T04:57:24.386Z"
+    },
+    {
+      "eventId": "sync_mx5nmizy_b796c68e",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "created",
+      "status": "completed",
+      "recipientsNotified": 4,
+      "deduplicated": false,
+      "id": "sync_log_mx5nmkz3_6fa08c",
+      "timestamp": "2026-12-02T04:57:22.864Z"
+    },
+    {
+      "eventId": "sync_mx5nmk1m_2308a46f",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5nmkdl_c3c728",
+      "timestamp": "2026-12-02T04:57:22.089Z"
+    },
+    {
+      "eventId": "sync_mx5nmjts_8aece304",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "restored",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5nmk1s_a7046a",
+      "timestamp": "2026-12-02T04:57:21.664Z"
+    },
+    {
+      "eventId": "sync_mx5nmjit_db50078e",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5nmjpn_403a26",
+      "timestamp": "2026-12-02T04:57:21.227Z"
+    },
+    {
+      "eventId": "sync_mx5nmjaq_6b54e736",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796187440034",
+      "action": "updated",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5nmjj0_56c4b2",
+      "timestamp": "2026-12-02T04:57:20.988Z"
+    },
+    {
+      "eventId": "sync_mwp0srf5_d7957d20",
+      "entityType": "prayer_schedule",
+      "entityId": "asaka-main",
+      "action": "updated",
+      "status": "deduplicated",
+      "recipientsNotified": 0,
+      "deduplicated": true,
+      "id": "sync_log_mx5n253h_cf441b",
+      "timestamp": "2026-12-02T04:41:29.165Z"
+    },
+    {
+      "eventId": "sync_mx5n21w6_573f0349",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "created",
+      "status": "completed",
+      "recipientsNotified": 4,
+      "deduplicated": false,
+      "id": "sync_log_mx5n247q_f3dfd0",
+      "timestamp": "2026-12-02T04:41:28.022Z"
+    },
+    {
+      "eventId": "sync_mx5n22z7_66a9ece3",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5n23fi_bad014",
+      "timestamp": "2026-12-02T04:41:27.007Z"
+    },
+    {
+      "eventId": "sync_mx5n22rq_ad2db320",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "restored",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5n22zf_45e691",
+      "timestamp": "2026-12-02T04:41:26.427Z"
+    },
+    {
+      "eventId": "sync_mx5n22fz_aa6dadc4",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "archived",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5n22n6_ea06e1",
+      "timestamp": "2026-12-02T04:41:25.986Z"
+    },
+    {
+      "eventId": "sync_mx5n2288_3d026484",
+      "entityType": "article",
+      "entityId": "e2e-test-art-1796186484720",
+      "action": "updated",
+      "status": "completed",
+      "recipientsNotified": 0,
+      "deduplicated": false,
+      "id": "sync_log_mx5n22g7_02b95f",
+      "timestamp": "2026-12-02T04:41:25.735Z"
+    },
+    {
       "eventId": "sync_mx2vdx6s_f931c099",
       "entityType": "audio",
       "entityId": "jahongir_qori_ne_matov_e2e_test_1796019076303",
@@ -5482,6 +6366,22 @@
     "audio:jahongir_qori_ne_matov_e2e_test_1796019076303": {
       "hash": "81f055fc84a1a68df3a1c7f3b5f8ff22799bf95cb11d74f2eda77cfec401fd38",
       "version": 1
+    },
+    "article:e2e-test-art-1796186484720": {
+      "hash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "version": 5
+    },
+    "article:e2e-test-art-1796187440034": {
+      "hash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "version": 5
+    },
+    "article:e2e-test-art-1796187572369": {
+      "hash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "version": 5
+    },
+    "article:e2e-test-art-1796212760839": {
+      "hash": "343a6756175a66ee5bcd5d2e43b25596391c3d123a988ce573bb727d0784a8eb",
+      "version": 5
     }
   },
   "deliveredKeys": [
@@ -5598,7 +6498,27 @@
     "article:e2e-test-art-1795831053532:created:v1:8f36b6b3ec9e",
     "audio:jahongir_qori_ne_matov_e2e_test_1795911795323:updated:v1:c55da181dcdd",
     "audio:jahongir_qori_ne_matov_e2e_test_1795911937906:updated:v1:f61a95cfbf40",
-    "audio:jahongir_qori_ne_matov_e2e_test_1796019076303:updated:v1:81f055fc84a1"
+    "audio:jahongir_qori_ne_matov_e2e_test_1796019076303:updated:v1:81f055fc84a1",
+    "article:e2e-test-art-1796186484720:updated:v2:f7f3d653503c",
+    "article:e2e-test-art-1796186484720:archived:v3:343a6756175a",
+    "article:e2e-test-art-1796186484720:restored:v4:94e2b9d66776",
+    "article:e2e-test-art-1796186484720:archived:v5:343a6756175a",
+    "article:e2e-test-art-1796186484720:created:v1:8f36b6b3ec9e",
+    "article:e2e-test-art-1796187440034:updated:v2:f7f3d653503c",
+    "article:e2e-test-art-1796187440034:archived:v3:343a6756175a",
+    "article:e2e-test-art-1796187440034:restored:v4:94e2b9d66776",
+    "article:e2e-test-art-1796187440034:archived:v5:343a6756175a",
+    "article:e2e-test-art-1796187440034:created:v1:8f36b6b3ec9e",
+    "article:e2e-test-art-1796187572369:updated:v2:f7f3d653503c",
+    "article:e2e-test-art-1796187572369:archived:v3:343a6756175a",
+    "article:e2e-test-art-1796187572369:restored:v4:94e2b9d66776",
+    "article:e2e-test-art-1796187572369:archived:v5:343a6756175a",
+    "article:e2e-test-art-1796187572369:created:v1:8f36b6b3ec9e",
+    "article:e2e-test-art-1796212760839:updated:v2:f7f3d653503c",
+    "article:e2e-test-art-1796212760839:archived:v3:343a6756175a",
+    "article:e2e-test-art-1796212760839:restored:v4:94e2b9d66776",
+    "article:e2e-test-art-1796212760839:archived:v5:343a6756175a",
+    "article:e2e-test-art-1796212760839:created:v1:8f36b6b3ec9e"
   ],
-  "updatedAt": "2026-11-30T06:11:17.369Z"
+  "updatedAt": "2026-12-02T11:59:25.369Z"
 }

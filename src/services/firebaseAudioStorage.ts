@@ -201,6 +201,72 @@ export function buildImmutableAvatarStoragePath(params: {
   return `qari-avatars/${safeQari}/v${Date.now()}-${params.sha256.slice(0, 8).toLowerCase()}${cleanExt}`;
 }
 
+/**
+ * Generates a canonical immutable Firebase Storage object path for Editorial CMS media assets
+ * (images, lectures audio, reels videos).
+ */
+export function buildImmutableEditorialMediaPath(params: {
+  assetId: string;
+  sha256: string;
+  ext: string;
+}): string {
+  const safeId = params.assetId.replace(/[^a-z0-9_-]/gi, '_').slice(0, 64);
+  const cleanExt = params.ext.startsWith('.') ? params.ext.toLowerCase() : `.${params.ext.toLowerCase()}`;
+  const hashShort = params.sha256.slice(0, 12).toLowerCase();
+  return `editorial-media/${safeId}-${hashShort}${cleanExt}`;
+}
+
+function isRetryableStorageError(err: unknown): boolean {
+  if (err instanceof AudioStorageError) {
+    // Never retry deterministic client/auth/missing-bucket/conflict errors
+    if (
+      err.code === 'STORAGE_BUCKET_NOT_FOUND' ||
+      err.code === 'STORAGE_PERMISSION_DENIED' ||
+      err.code === 'STORAGE_IMMUTABLE_CONFLICT' ||
+      err.code === 'STORAGE_OBJECT_NOT_FOUND' ||
+      err.code === 'STORAGE_NOT_CONFIGURED'
+    ) {
+      return false;
+    }
+    return err.httpStatus === 429 || err.httpStatus >= 500;
+  }
+  const msg = String((err as any)?.message || err || '').toLowerCase();
+  return (
+    msg.includes('econnreset') ||
+    msg.includes('etimedout') ||
+    msg.includes('eai_again') ||
+    msg.includes('fetch failed') ||
+    msg.includes('network') ||
+    msg.includes('socket') ||
+    msg.includes('429') ||
+    msg.includes('502') ||
+    msg.includes('503') ||
+    msg.includes('504')
+  );
+}
+
+async function withTransientStorageRetry<T>(
+  operation: () => Promise<T>,
+  maxAttempts = 3,
+  baseDelayMs = 200
+): Promise<T> {
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await operation();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts && isRetryableStorageError(err)) {
+        const delayMs = baseDelayMs * Math.pow(2, attempt - 1) + Math.floor(Math.random() * 60);
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 export function loadFirebaseAppletConfigFromDisk(baseDir: string = process.cwd()): {
   projectId: string;
   storageBucket: string;
@@ -650,19 +716,21 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
       buffer: params.buffer,
     });
 
-    const resp = await this.fetchImpl(uploadUrl, {
-      method: 'POST',
-      headers: this.buildRestHeaders(params.firebaseIdToken, {
-        'Content-Type': multipart.contentTypeHeader,
-        'Content-Length': String(multipart.body.length),
-      }),
-      body: new Uint8Array(multipart.body),
+    const text = await withTransientStorageRetry(async () => {
+      const resp = await this.fetchImpl(uploadUrl, {
+        method: 'POST',
+        headers: this.buildRestHeaders(params.firebaseIdToken, {
+          'Content-Type': multipart.contentTypeHeader,
+          'Content-Length': String(multipart.body.length),
+        }),
+        body: new Uint8Array(multipart.body),
+      });
+      const bodyText = await resp.text().catch(() => '');
+      if (!resp.ok) {
+        throw this.classifyHttpFailure(resp.status, bodyText, 'rest_upload');
+      }
+      return bodyText;
     });
-
-    const text = await resp.text().catch(() => '');
-    if (!resp.ok) {
-      throw this.classifyHttpFailure(resp.status, text, 'rest_upload');
-    }
 
     let json: any = {};
     try {
@@ -713,16 +781,20 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
       }
     }
 
-    const resp = await this.fetchImpl(`${this.buildRestBaseUrl()}/${encodeURIComponent(cleanPath)}`, {
-      method: 'GET',
-      headers: this.buildRestHeaders(firebaseIdToken),
-    });
-    if (resp.status === 404) return null;
-    const text = await resp.text().catch(() => '');
-    if (!resp.ok) {
-      throw this.classifyHttpFailure(resp.status, text, 'read_object_meta');
-    }
-    const json = JSON.parse(text);
+    const result = await withTransientStorageRetry(async () => {
+      const resp = await this.fetchImpl(`${this.buildRestBaseUrl()}/${encodeURIComponent(cleanPath)}`, {
+        method: 'GET',
+        headers: this.buildRestHeaders(firebaseIdToken),
+      });
+      if (resp.status === 404) return null;
+      const text = await resp.text().catch(() => '');
+      if (!resp.ok) {
+        throw this.classifyHttpFailure(resp.status, text, 'read_object_meta');
+      }
+      return JSON.parse(text);
+    }, 3, 200);
+    if (!result) return null;
+    const json = result;
     return {
       bucket: String(json.bucket || this.bucketName),
       objectPath: String(json.name || cleanPath),
@@ -754,16 +826,18 @@ export class FirebaseAudioStorageDriver implements AudioObjectStorageDriver {
     }
 
     const url = `${this.buildRestBaseUrl()}/${encodeURIComponent(cleanPath)}?alt=media`;
-    const resp = await this.fetchImpl(url, {
-      method: 'GET',
-      headers: this.buildRestHeaders(firebaseIdToken),
+    return withTransientStorageRetry(async () => {
+      const resp = await this.fetchImpl(url, {
+        method: 'GET',
+        headers: this.buildRestHeaders(firebaseIdToken),
+      });
+      if (!resp.ok) {
+        const text = await resp.text().catch(() => '');
+        throw this.classifyHttpFailure(resp.status, text, 'read_object');
+      }
+      const arr = await resp.arrayBuffer();
+      return Buffer.from(arr);
     });
-    if (!resp.ok) {
-      const text = await resp.text().catch(() => '');
-      throw this.classifyHttpFailure(resp.status, text, 'read_object');
-    }
-    const arr = await resp.arrayBuffer();
-    return Buffer.from(arr);
   }
 
   public async downloadObjectRange(

@@ -45,9 +45,53 @@ export interface GlobalQuranPlayerState {
 type Listener = (state: GlobalQuranPlayerState) => void;
 const listeners = new Set<Listener>();
 
+const RESUME_STORAGE_KEY = 'asaka_ziyo_quran_resume_v1';
 let audioEl: HTMLAudioElement | null = null;
 let activeBlobUrl: string | null = null;
 let sleepTimerHandle: ReturnType<typeof setTimeout> | null = null;
+let lastResumeSavedAt = 0;
+
+function getResumeMap(): Record<string, number> {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return {};
+    const raw = window.localStorage.getItem(RESUME_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveTrackResumePosition(track: QuranQueueTrack | null, seconds: number, duration: number, force = false): void {
+  if (!track || typeof window === 'undefined' || !window.localStorage) return;
+  const now = Date.now();
+  if (!force && now - lastResumeSavedAt < 3000) return;
+  lastResumeSavedAt = now;
+  try {
+    const key = `${track.qariId}:${track.surahNumber}`;
+    const map = getResumeMap();
+    if (!Number.isFinite(seconds) || seconds < 5 || (duration > 0 && duration - seconds < 4)) {
+      delete map[key];
+    } else {
+      map[key] = Math.floor(seconds);
+    }
+    const keys = Object.keys(map);
+    if (keys.length > 150) {
+      for (const oldKey of keys.slice(0, keys.length - 150)) {
+        delete map[oldKey];
+      }
+    }
+    window.localStorage.setItem(RESUME_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function readTrackResumePosition(track: QuranQueueTrack): number {
+  const map = getResumeMap();
+  const val = Number(map[`${track.qariId}:${track.surahNumber}`] || 0);
+  return Number.isFinite(val) && val >= 5 ? val : 0;
+}
 
 let state: GlobalQuranPlayerState = {
   currentTrack: null,
@@ -89,6 +133,7 @@ function ensureAudioElement(): HTMLAudioElement | null {
       if (!audioEl) return;
       state.currentTime = audioEl.currentTime || 0;
       state.duration = Number.isFinite(audioEl.duration) ? audioEl.duration : state.duration;
+      saveTrackResumePosition(state.currentTrack, state.currentTime, state.duration, false);
       updateNativeMediaPositionState(state.duration, state.currentTime, state.playbackSpeed);
       notify();
     });
@@ -96,6 +141,17 @@ function ensureAudioElement(): HTMLAudioElement | null {
     audioEl.addEventListener('loadedmetadata', () => {
       if (!audioEl) return;
       state.duration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+      if (state.currentTrack && state.duration > 15) {
+        const resumeSec = readTrackResumePosition(state.currentTrack);
+        if (resumeSec >= 5 && resumeSec < state.duration - 5 && audioEl.currentTime < 3) {
+          try {
+            audioEl.currentTime = resumeSec;
+            state.currentTime = resumeSec;
+          } catch {
+            // ignore seek error before playable
+          }
+        }
+      }
       state.isLoading = false;
       notify();
     });
@@ -110,11 +166,15 @@ function ensureAudioElement(): HTMLAudioElement | null {
 
     audioEl.addEventListener('pause', () => {
       state.isPlaying = false;
+      if (audioEl) {
+        saveTrackResumePosition(state.currentTrack, audioEl.currentTime || 0, state.duration, true);
+      }
       syncMediaSession('paused');
       notify();
     });
 
     audioEl.addEventListener('ended', () => {
+      saveTrackResumePosition(state.currentTrack, 0, state.duration, true);
       if (state.repeatMode === 'one' && audioEl) {
         audioEl.currentTime = 0;
         audioEl.play().catch(() => {});
@@ -152,6 +212,18 @@ function syncMediaSession(playbackState: 'playing' | 'paused' | 'none') {
     },
     playbackState
   );
+  try {
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator && navigator.mediaSession) {
+      navigator.mediaSession.setActionHandler('seekbackward', (details) => {
+        skipGlobalQuranAudio(-(details?.seekOffset || 10));
+      });
+      navigator.mediaSession.setActionHandler('seekforward', (details) => {
+        skipGlobalQuranAudio(details?.seekOffset || 10);
+      });
+    }
+  } catch {
+    // ignore unsupported mediaSession actions
+  }
 }
 
 export function subscribeGlobalQuranPlayer(listener: Listener): () => void {
@@ -298,7 +370,15 @@ export function seekGlobalQuranAudio(seconds: number): void {
   if (!audioEl || !Number.isFinite(seconds)) return;
   audioEl.currentTime = Math.max(0, Math.min(seconds, state.duration || seconds));
   state.currentTime = audioEl.currentTime;
+  saveTrackResumePosition(state.currentTrack, state.currentTime, state.duration, true);
   notify();
+}
+
+export function skipGlobalQuranAudio(deltaSeconds: number): void {
+  if (!audioEl || !Number.isFinite(deltaSeconds)) return;
+  const base = audioEl.currentTime || state.currentTime || 0;
+  const maxDur = state.duration > 0 ? state.duration : base + Math.max(0, deltaSeconds);
+  seekGlobalQuranAudio(Math.max(0, Math.min(maxDur, base + deltaSeconds)));
 }
 
 export function setGlobalQuranSpeed(speed: number): void {

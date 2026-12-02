@@ -14,7 +14,8 @@ service firebase.storage {
 
     function isAsakaAdmin() {
       return isSignedIn() && (
-        request.auth.token.email == 'asakaziyo0@gmail.com' ||
+        ((request.auth.token.email == 'asakaziyo0@gmail.com' || request.auth.token.email == 'mirzayevulugbek024@gmail.com') &&
+          request.auth.token.email_verified == true) ||
         request.auth.uid == 'admin-asakaziyo0'
       );
     }
@@ -65,7 +66,7 @@ service firebase.storage {
     }
 
     // Editorial Media Library (Admin-uploaded photos, audio lectures, short video reels)
-    match /editorial-media/{fileName} {
+    match /editorial-media/{allPaths=**} {
       allow read: if true;
       allow create: if isAsakaAdmin() && (isValidImageUpload() || isValidAudioUpload() || isValidVideoUpload());
       allow update, delete: if false;

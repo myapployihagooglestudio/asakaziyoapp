@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { PageHero } from '../../ui/PageHero';
 import { LanguageSelector } from '../../ui/LanguageSelector';
 import { toNewUzbekAlphabet } from '../../../utils/newUzbekAlphabet';
+import { isAdminAuthenticated } from '../../../utils/firebaseClient';
 import {
   Settings as SettingsIcon,
   Moon,
@@ -956,13 +957,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             >
               <span>{getLocalizedText('Akkaunt va maʼlumotlarni oʻchirish')}</span>
             </a>
-            <button
-              onClick={onOpenAdmin}
-              className="text-xs text-[#c5a869] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span>{t('settings:adminPortalLink')}</span>
-            </button>
+            {isAdminAuthenticated() && (
+              <button
+                onClick={onOpenAdmin}
+                className="text-xs text-[#c5a869] hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>{t('settings:adminPortalLink')}</span>
+              </button>
+            )}
           </div>
         </Card>
       </div>

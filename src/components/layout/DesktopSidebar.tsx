@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 
 import { triggerTactileHaptic } from '../../utils/motionSystem';
+import { isAdminAuthenticated } from '../../utils/firebaseClient';
 
 interface DesktopSidebarProps {
   activeTab: NavigationTab | 'not_found';
@@ -63,6 +64,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 }) => {
   const { t } = useTranslation(['navigation', 'prayer']);
   const prefersReduced = useReducedMotion();
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminAuthenticated());
+  const [isTabletViewport, setIsTabletViewport] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth >= 768 && window.innerWidth < 1024;
+  });
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       return typeof window !== 'undefined' && localStorage.getItem('az_sidebar_collapsed') === '1';
@@ -70,6 +76,24 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       return false;
     }
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncAdmin = () => setIsAdmin(isAdminAuthenticated());
+    const onResize = () => {
+      setIsTabletViewport(window.innerWidth >= 768 && window.innerWidth < 1024);
+    };
+    window.addEventListener('storage', syncAdmin);
+    window.addEventListener('asaka-admin-auth-changed', syncAdmin);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.removeEventListener('storage', syncAdmin);
+      window.removeEventListener('asaka-admin-auth-changed', syncAdmin);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  const effectiveCollapsed = isTabletViewport ? true : collapsed;
 
   const [nextPrayer, setNextPrayer] = useState(() =>
     prayerSchedule?.times ? getNextPrayerCalculation(prayerSchedule.times) : null,
@@ -143,13 +167,22 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       ],
     },
     {
-      title: 'Shaxsiy va Boshqaruv',
+      title: 'Shaxsiy kabinet',
       items: [
         { id: 'premium', labelKey: 'premium', fallback: 'Premium & Tanlov', icon: <Crown className="w-[18px] h-[18px] text-[#C8A85E]" /> },
         { id: 'favorites', labelKey: 'favorites', fallback: 'Sevimlilar', icon: <Bookmark className="w-[18px] h-[18px]" /> },
         { id: 'notifications', labelKey: 'notifications', fallback: 'Bildirishnomalar', icon: <Bell className="w-[18px] h-[18px]" /> },
         { id: 'settings', labelKey: 'settings', fallback: 'Sozlamalar', icon: <Settings className="w-[18px] h-[18px]" /> },
-        { id: 'admin', labelKey: 'admin', fallback: 'Admin Panel', icon: <Shield className="w-[18px] h-[18px]" /> },
+        ...(isAdmin
+          ? [
+              {
+                id: 'admin' as NavigationTab,
+                labelKey: 'admin',
+                fallback: 'Admin Panel',
+                icon: <Shield className="w-[18px] h-[18px] text-[#C8A85E]" />,
+              },
+            ]
+          : []),
       ],
     },
   ];
@@ -157,14 +190,14 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   return (
     <aside
       aria-label="Asosiy yon navigatsiya"
-      className={`hidden lg:flex flex-col shrink-0 az-liquid-glass border-y-0 border-l-0 rounded-none py-4 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto transition-[width,padding] duration-200 ${
-        collapsed ? 'w-[76px] px-2.5' : 'w-[266px] px-3.5'
+      className={`hidden md:flex flex-col shrink-0 az-liquid-glass border-y-0 border-l-0 rounded-none py-4 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto transition-[width,padding] duration-200 ${
+        effectiveCollapsed ? 'w-[76px] px-2.5' : 'w-[266px] px-3.5'
       }`}
     >
-      {/* Top Row: Live Asaka Next-Prayer Compact Card + Collapse Toggle */}
+      {/* Top Row: Live Asaka Next-Prayer Compact Card + Collapse Toggle (Desktop) */}
       <div className="mb-5 space-y-2.5">
-        <div className={`flex items-center ${collapsed ? 'justify-center' : 'justify-between px-1'}`}>
-          {!collapsed && (
+        <div className={`hidden lg:flex items-center ${effectiveCollapsed ? 'justify-center' : 'justify-between px-1'}`}>
+          {!effectiveCollapsed && (
             <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5F776F] dark:text-[#8FA69D]">
               Ekotizim
             </span>
@@ -172,11 +205,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           <button
             type="button"
             onClick={toggleCollapsed}
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-[#5F776F] dark:text-[#8FA69D] hover:text-[#091813] dark:hover:text-[#F7F4EC] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
-            title={collapsed ? 'Yon panelni kengaytirish' : 'Yon panelni yigʻish'}
-            aria-label={collapsed ? 'Yon panelni kengaytirish' : 'Yon panelni yigʻish'}
+            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[#5F776F] dark:text-[#8FA69D] hover:text-[#091813] dark:hover:text-[#F7F4EC] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+            title={effectiveCollapsed ? 'Yon panelni kengaytirish' : 'Yon panelni yigʻish'}
+            aria-label={effectiveCollapsed ? 'Yon panelni kengaytirish' : 'Yon panelni yigʻish'}
           >
-            {collapsed ? (
+            {effectiveCollapsed ? (
               <PanelLeftOpen className="w-4 h-4" />
             ) : (
               <PanelLeftClose className="w-4 h-4" />
@@ -184,7 +217,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           </button>
         </div>
 
-        {nextPrayer?.nextPrayer && !collapsed && (
+        {nextPrayer?.nextPrayer && !effectiveCollapsed && (
           <button
             type="button"
             onClick={() => {
@@ -221,7 +254,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       <div className="space-y-5 flex-1">
         {sections.map((sec) => (
           <div key={sec.title} className="space-y-0.5">
-            {!collapsed && (
+            {!effectiveCollapsed && (
               <div className="px-3 pb-1 text-[10px] font-bold tracking-[0.14em] uppercase text-[#5F776F] dark:text-[#7D968D]">
                 {sec.title}
               </div>
@@ -237,7 +270,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 <button
                   key={`${item.id}-${item.path || item.labelKey}`}
                   type="button"
-                  title={collapsed ? label : undefined}
+                  title={effectiveCollapsed ? label : undefined}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
                     triggerTactileHaptic(6);
                     if (item.path && onNavigatePath) {
@@ -247,8 +281,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                     }
                   }}
                   className={`relative w-full flex items-center ${
-                    collapsed ? 'justify-center px-0' : 'gap-3 px-3'
-                  } py-2.5 min-h-[42px] rounded-xl text-[13px] font-medium transition-colors cursor-pointer text-left ${
+                    effectiveCollapsed ? 'justify-center px-0' : 'gap-3 px-3'
+                  } py-2.5 min-h-[44px] rounded-xl text-[13px] font-medium transition-colors cursor-pointer text-left ${
                     isActive
                       ? 'text-[#F7F4EC] dark:text-[#030706] font-bold'
                       : 'text-[#2D4A41] dark:text-[#C5D4CE] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.06] hover:text-[#091813] dark:hover:text-[#F7F4EC]'
@@ -266,7 +300,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                     />
                   )}
                   <span className="relative z-10 shrink-0">{item.icon}</span>
-                  {!collapsed && <span className="relative z-10 truncate">{label}</span>}
+                  {!effectiveCollapsed && <span className="relative z-10 truncate">{label}</span>}
                 </button>
               );
             })}
@@ -284,11 +318,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               onOpenTvMode();
             }}
             className={`w-full flex items-center ${
-              collapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
-            } py-2.5 min-h-[42px] rounded-xl bg-[#064E3B]/8 dark:bg-white/[0.05] text-[#064E3B] dark:text-[#EAE6DB] border border-[#064E3B]/12 dark:border-white/[0.08] text-xs font-semibold hover:bg-[#064E3B]/14 dark:hover:bg-white/[0.1] transition-colors cursor-pointer`}
+              effectiveCollapsed ? 'justify-center px-0' : 'gap-2.5 px-3'
+            } py-2.5 min-h-[44px] rounded-xl bg-[#064E3B]/8 dark:bg-white/[0.05] text-[#064E3B] dark:text-[#EAE6DB] border border-[#064E3B]/12 dark:border-white/[0.08] text-xs font-semibold hover:bg-[#064E3B]/14 dark:hover:bg-white/[0.1] transition-colors cursor-pointer`}
           >
             <Tv className="w-4 h-4 text-[#064E3B] dark:text-[#C8A85E] shrink-0" />
-            {!collapsed && <span>Masjid TV Tablosi</span>}
+            {!effectiveCollapsed && <span>Masjid TV Tablosi</span>}
           </button>
         </div>
       )}

@@ -609,27 +609,37 @@ async function runFullE2ESuite() {
       base64Data: dummyMp3Base64,
     }),
   });
-  assert(uploadAudioRes.status === 200, 'Admin uploads actual MP3 audio file to /api/upload (200 OK)');
   const uploadAudioJson = await uploadAudioRes.json();
-  assert(
-    uploadAudioJson.success === true && uploadAudioJson.url.startsWith('/uploads/'),
-    'Uploaded audio file is persisted in /uploads and returns public relative path'
-  );
-
-  // Verify uploaded audio URL via /api/admin/verify-audio-url
-  const verifyUploadedRes = await fetch(`${BASE_URL}/api/admin/verify-audio-url`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${adminToken}`,
-    },
-    body: JSON.stringify({ url: uploadAudioJson.url }),
-  });
-  const verifyUploadedJson = await verifyUploadedRes.json();
-  assert(
-    verifyUploadedJson.ok === true && verifyUploadedJson.status === 200,
-    'Audio verifier confirms uploaded local MP3 file is accessible and non-empty'
-  );
+  if (uploadAudioRes.status === 200) {
+    assert(
+      uploadAudioJson.success === true &&
+        uploadAudioJson.storageBackend === 'firebase_storage' &&
+        String(uploadAudioJson.url || '').startsWith('/api/media/object/'),
+      'Uploaded audio file is persisted permanently in Firebase Cloud Storage (/api/media/object/...)'
+    );
+    const verifyUploadedRes = await fetch(`${BASE_URL}/api/admin/verify-audio-url`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ url: uploadAudioJson.url }),
+    });
+    const verifyUploadedJson = await verifyUploadedRes.json();
+    assert(
+      verifyUploadedJson.ok === true && verifyUploadedJson.status === 200,
+      'Audio verifier confirms uploaded Cloud Storage MP3 file is accessible and non-empty'
+    );
+  } else {
+    assert(
+      (uploadAudioRes.status === 503 || uploadAudioRes.status === 403) &&
+        uploadAudioJson.success === false &&
+        ['STORAGE_BUCKET_NOT_FOUND', 'STORAGE_PERMISSION_DENIED', 'STORAGE_AUTH_REQUIRED'].includes(
+          String(uploadAudioJson.code || '')
+        ),
+      'When Cloud Storage bucket is unprovisioned, /api/upload strictly fails with 503/403 (zero silent ephemeral /uploads fallback)'
+    );
+  }
 
   // Verify broken external audio source is detected accurately
   const verifyBrokenRes = await fetch(`${BASE_URL}/api/admin/verify-audio-url`, {
@@ -764,70 +774,84 @@ async function runFullE2ESuite() {
       fileBufferBase64: dummySurahMp3Base64,
     }),
   });
-  assert(uploadSurahRes.status === 200, 'POST /api/admin/quran-audio/upload-surah returns HTTP 200 OK');
   const uploadSurahJson = await uploadSurahRes.json();
-  assert(
-    uploadSurahJson.success === true &&
-      uploadSurahJson.record?.audioUrl === `/uploads/quran-reciter-audio/${customReciterId}/surah-001.mp3` &&
-      uploadSurahJson.record?.storagePath === `quran-reciter-audio/${customReciterId}/surah-001.mp3`,
-    'Uploaded Surah audio has deterministic, permanent path /uploads/quran-reciter-audio/{reciterId}/surah-001.mp3'
-  );
+  if (uploadSurahRes.status === 200) {
+    assert(
+      uploadSurahJson.success === true &&
+        uploadSurahJson.record?.storageBackend === 'firebase_storage' &&
+        String(uploadSurahJson.record?.audioUrl || '').startsWith('/api/quran-ecosystem/audio-stream/'),
+      'Uploaded Surah audio is stored permanently in Firebase Cloud Storage with deterministic stream URL'
+    );
 
-  // Also upload Surah 114 to test completion counters
-  const uploadSurah114Res = await fetch(`${BASE_URL}/api/admin/quran-audio/upload-surah`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${adminToken}`,
-    },
-    body: JSON.stringify({
-      reciterId: customReciterId,
-      surahNumber: 114,
-      fileName: '114_an_nas.mp3',
-      mimeType: 'audio/mpeg',
-      fileBufferBase64: dummySurahMp3Base64,
-    }),
-  });
-  assert(uploadSurah114Res.status === 200, 'Uploaded Surah 114 successfully');
-  const uploadSurah114Json = await uploadSurah114Res.json();
+    const uploadSurah114Res = await fetch(`${BASE_URL}/api/admin/quran-audio/upload-surah`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({
+        reciterId: customReciterId,
+        surahNumber: 114,
+        fileName: '114_an_nas.mp3',
+        mimeType: 'audio/mpeg',
+        fileBufferBase64: dummySurahMp3Base64,
+      }),
+    });
+    assert(uploadSurah114Res.status === 200, 'Uploaded Surah 114 successfully');
+    const uploadSurah114Json = await uploadSurah114Res.json();
 
-  // Sync client memory overrides with server records
-  const overrides = getStoredSurahAudioOverrides();
-  overrides[`${customReciterId}_1`] = uploadSurahJson.record;
-  overrides[`${customReciterId}_114`] = uploadSurah114Json.record;
-  saveStoredSurahAudioOverrides(overrides);
+    const overrides = getStoredSurahAudioOverrides();
+    overrides[`${customReciterId}_1`] = uploadSurahJson.record;
+    overrides[`${customReciterId}_114`] = uploadSurah114Json.record;
+    saveStoredSurahAudioOverrides(overrides);
 
-  // Verify completion status and zero-loss on deactivation
-  const customReciterSurahs = getStoredSurahAudioRecords(customReciterId);
-  const uploadedSurahs = customReciterSurahs.filter((s) => s.status === 'verified_stored');
-  assert(
-    customReciterSurahs.length === 114,
-    'getStoredSurahAudioRecords returns complete 114-Surah catalog'
-  );
-  assert(
-    uploadedSurahs.length === 2 &&
-      uploadedSurahs.some((s) => s.surahNumber === 1) &&
-      uploadedSurahs.some((s) => s.surahNumber === 114),
-    'Custom reciter has exactly 2 recorded surahs (Surah 1 and Surah 114)'
-  );
+    const customReciterSurahs = getStoredSurahAudioRecords(customReciterId);
+    const uploadedSurahs = customReciterSurahs.filter((s) => s.status === 'verified_stored');
+    assert(customReciterSurahs.length === 114, 'getStoredSurahAudioRecords returns complete 114-Surah catalog');
+    assert(
+      uploadedSurahs.length === 2 &&
+        uploadedSurahs.some((s) => s.surahNumber === 1) &&
+        uploadedSurahs.some((s) => s.surahNumber === 114),
+      'Custom reciter has exactly 2 recorded surahs (Surah 1 and Surah 114)'
+    );
 
-  // Soft deactivation (without deleting files)
-  await createOrUpdateReciter({
-    ...(createRes.reciter!),
-    isActive: false,
-    uploadedSurahsCount: 2,
-    missingSurahsCount: 112,
-  });
-  const reloadedDeactivated = getStoredPermanentReciters().find((r) => r.id === customReciterId);
-  assert(
-    reloadedDeactivated?.isActive === false,
-    'Reciter is deactivated without touching or purging their audio records'
-  );
-  const reloadedSurahsAfterDeactivation = getStoredSurahAudioRecords(customReciterId);
-  assert(
-    reloadedSurahsAfterDeactivation.filter((s) => s.status === 'verified_stored').length === 2,
-    'Deactivation preserves all 2 uploaded surah recordings (Zero Data Loss)'
-  );
+    await createOrUpdateReciter({
+      ...(createRes.reciter!),
+      isActive: false,
+      uploadedSurahsCount: 2,
+      missingSurahsCount: 112,
+    });
+    const reloadedDeactivated = getStoredPermanentReciters().find((r) => r.id === customReciterId);
+    assert(
+      reloadedDeactivated?.isActive === false,
+      'Reciter is deactivated without touching or purging their audio records'
+    );
+    const reloadedSurahsAfterDeactivation = getStoredSurahAudioRecords(customReciterId);
+    assert(
+      reloadedSurahsAfterDeactivation.filter((s) => s.status === 'verified_stored').length === 2,
+      'Deactivation preserves all 2 uploaded surah recordings (Zero Data Loss)'
+    );
+  } else {
+    assert(
+      (uploadSurahRes.status === 503 || uploadSurahRes.status === 403) &&
+        uploadSurahJson.success === false &&
+        ['STORAGE_BUCKET_NOT_FOUND', 'STORAGE_PERMISSION_DENIED', 'STORAGE_AUTH_REQUIRED'].includes(
+          String(uploadSurahJson.code || '')
+        ),
+      'When Cloud Storage bucket is unprovisioned, /api/admin/quran-audio/upload-surah strictly fails with 503/403 (zero silent ephemeral disk fallback)'
+    );
+    const customReciterSurahs = getStoredSurahAudioRecords(customReciterId);
+    assert(customReciterSurahs.length === 114, 'getStoredSurahAudioRecords returns complete 114-Surah catalog');
+    await createOrUpdateReciter({
+      ...(createRes.reciter!),
+      isActive: false,
+    });
+    const reloadedDeactivated = getStoredPermanentReciters().find((r) => r.id === customReciterId);
+    assert(
+      reloadedDeactivated?.isActive === false,
+      'Reciter is deactivated without touching or purging their audio records'
+    );
+  }
 
   // Delete Protection: Canonical reciters must NEVER be deletable (403 Forbidden)
   const deleteCanonicalRes = await fetch(`${BASE_URL}/api/admin/reciters/delete-library`, {

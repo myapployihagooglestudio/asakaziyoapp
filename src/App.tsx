@@ -771,20 +771,20 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative min-h-screen flex flex-col bg-[#F7F4EC] text-[#091813] dark:bg-[#030706] dark:text-[#F7F4EC] transition-colors duration-200 overflow-x-hidden max-w-full">
-        {/* Global SVG Liquid Refraction Filters & Desktop Ambient Pointer Light Field */}
+        {/* WCAG 2.2 AA Keyboard Skip-to-Content Link */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#064E3B] focus:text-[#F7F4EC] focus:text-xs focus:font-bold focus:shadow-lg"
+        >
+          Asosiy kontentga oʻtish
+        </a>
+
+        {/* Global SVG Liquid Refraction Filters */}
         <LiquidGlassDefs />
         {/* Brief First-Session Luxury Brand Crest Entrance */}
         <CinematicSplashOverlay />
-        {/* NEO 2026 Scroll-Linked Reading Progress Hairline */}
+        {/* Scroll-Linked Reading Progress Hairline */}
         <ScrollProgressBar />
-        {/* Apple Pro 2026 Liquid Glass Optical Ambient Aurora Light Canvas */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden -z-10"
-        >
-          <div className="absolute inset-0 az-aurora-waves opacity-50 dark:opacity-65" />
-          <div className="absolute inset-0 az-grain-overlay opacity-40 dark:opacity-55" />
-        </div>
 
         {/* Top Header conforming to Top Bar Contract */}
         <Header
@@ -818,7 +818,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Desktop Sidebar + Main Content Area */}
+        {/* Adaptive Tablet Rail / Desktop Sidebar + Main Content Area */}
         <div className="flex-1 flex w-full max-w-[1600px] mx-auto">
           <DesktopSidebar
             activeTab={activeTab}
@@ -828,7 +828,10 @@ export default function App() {
             onOpenTvMode={() => setIsTvModalOpen(true)}
             prayerSchedule={prayerSchedule}
           />
-          <main className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24 lg:pb-12">
+          <main
+            id="main-content"
+            className="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-24 md:pb-12"
+          >
             <AnimatePresence mode="wait">
               <motion.div
                 key={currentPath}

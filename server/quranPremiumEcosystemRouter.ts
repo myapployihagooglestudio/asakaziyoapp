@@ -67,61 +67,256 @@ export function createQuranPremiumEcosystemRouter(deps: QuranPremiumRouterDeps):
     }
   });
 
+  const ALLOWED_QURAN_CDN_HOSTS = new Set<string>([
+    'server6.mp3quran.net',
+    'server7.mp3quran.net',
+    'server8.mp3quran.net',
+    'server9.mp3quran.net',
+    'server10.mp3quran.net',
+    'server11.mp3quran.net',
+    'server12.mp3quran.net',
+    'server13.mp3quran.net',
+    'server14.mp3quran.net',
+    'server16.mp3quran.net',
+    'download.quranicaudio.com',
+    'everyayah.com',
+    'www.everyayah.com',
+    'cdn.islamic.network',
+    'verses.quran.foundation',
+    'audio.qurancdn.com',
+  ]);
+
+  function isAllowedQuranCdnUrl(rawUrl: string): boolean {
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'https:') return false;
+      const host = parsed.hostname.toLowerCase();
+      return ALLOWED_QURAN_CDN_HOSTS.has(host) || /^server\d+\.mp3quran\.net$/.test(host);
+    } catch {
+      return false;
+    }
+  }
+
+  function buildCleanSurahDownloadFilename(surahNumber: number, surahNameUz: string, qariNameUz: string, mimeType = 'audio/mpeg'): string {
+    const padded = String(surahNumber).padStart(3, '0');
+    const cleanSurah = String(surahNameUz || `Surah_${padded}`)
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || `Surah_${padded}`;
+    const cleanQari = String(qariNameUz || 'Qari')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || 'Qari';
+    const ext = mimeType.includes('mp4') || mimeType.includes('m4a')
+      ? '.m4a'
+      : mimeType.includes('ogg')
+      ? '.ogg'
+      : mimeType.includes('wav')
+      ? '.wav'
+      : '.mp3';
+    return `${padded}_${cleanSurah}_${cleanQari}${ext}`;
+  }
+
+  async function handlePersistentAudioStreamOrDownload(
+    req: Request,
+    res: Response,
+    audioId: string,
+    forceDownload: boolean
+  ) {
+    const wantsPreview = req.query.preview === '1';
+    const allowUnpublished = wantsPreview && (isAdminRequest ? isAdminRequest(req) : false);
+    const isDownload = forceDownload || req.query.download === '1';
+
+    let start: number | undefined;
+    let end: number | undefined;
+    const range = req.headers.range;
+    if (range) {
+      const match = /bytes=(\d*)-(\d*)/.exec(range);
+      if (!match) {
+        return res.status(416).end();
+      }
+      start = match[1] ? parseInt(match[1], 10) : 0;
+      end = match[2] ? parseInt(match[2], 10) : undefined;
+    }
+
+    const streamRes = await quranService.readAudioRangeForStream(audioId, {
+      start,
+      end,
+      includeUnpublished: allowUnpublished,
+      firebaseIdToken: extractFirebaseIdToken(req),
+    });
+
+    if (!streamRes.ok) {
+      if (streamRes.httpStatus === 416) {
+        return res.status(416).end();
+      }
+      return res.status(streamRes.httpStatus).json({
+        success: false,
+        code: streamRes.errorCode,
+        error: streamRes.error,
+      });
+    }
+
+    const qari = quranService.getQari(streamRes.record.qariId);
+    const filename = buildCleanSurahDownloadFilename(
+      streamRes.record.surahNumber,
+      streamRes.record.surahNameUz,
+      qari?.nameUz || streamRes.record.qariId,
+      streamRes.mimeType
+    );
+
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Type', streamRes.mimeType || 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=604800');
+    res.setHeader('ETag', `"${streamRes.record.sha256}"`);
+    res.setHeader('X-Audio-SHA256', streamRes.record.sha256);
+    res.setHeader('X-Storage-Backend', streamRes.storageBackend);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Access-Control-Expose-Headers',
+      'Content-Disposition, Content-Length, Content-Range, Accept-Ranges, X-Audio-SHA256, X-Storage-Backend'
+    );
+    if (isDownload) {
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+    } else {
+      res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+    }
+
+    if (streamRes.isPartial) {
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${streamRes.start}-${streamRes.end}/${streamRes.totalSize}`);
+      res.setHeader('Content-Length', streamRes.chunk.length);
+      return res.send(streamRes.chunk);
+    }
+
+    res.setHeader('Content-Length', streamRes.chunk.length);
+    return res.send(streamRes.chunk);
+  }
+
   // HTTP Range-capable Persistent Audio Streaming Endpoint (Firebase Storage primary + Range 206 support)
   router.get('/api/quran-ecosystem/audio-stream/:audioId', async (req: Request, res: Response) => {
     try {
       const audioId = String(req.params.audioId || '').trim();
-      const wantsPreview = req.query.preview === '1';
-      const allowUnpublished = wantsPreview && (isAdminRequest ? isAdminRequest(req) : false);
+      return await handlePersistentAudioStreamOrDownload(req, res, audioId, false);
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || 'Audio oqimida xatolik' });
+    }
+  });
 
-      let start: number | undefined;
-      let end: number | undefined;
-      const range = req.headers.range;
-      if (range) {
-        const match = /bytes=(\d*)-(\d*)/.exec(range);
-        if (!match) {
-          return res.status(416).end();
-        }
-        start = match[1] ? parseInt(match[1], 10) : 0;
-        end = match[2] ? parseInt(match[2], 10) : undefined;
+  // Dedicated Persistent Audio Attachment Download Endpoint (proper Content-Disposition & MIME)
+  router.get('/api/quran-ecosystem/audio-download/:audioId', async (req: Request, res: Response) => {
+    try {
+      const audioId = String(req.params.audioId || '').trim();
+      return await handlePersistentAudioStreamOrDownload(req, res, audioId, true);
+    } catch (err: any) {
+      return res.status(500).json({ success: false, error: err?.message || 'Audio yuklab olishda xatolik' });
+    }
+  });
+
+  // Unified CORS-Free Surah Download & Offline Caching Proxy (supports BOTH Admin Firebase Storage & Verified CDN Qaris)
+  router.get('/api/quran-ecosystem/surah-download/:qariId/:surahNumber', async (req: Request, res: Response) => {
+    try {
+      const qariId = String(req.params.qariId || '').trim();
+      const surahNumber = Math.floor(Number(req.params.surahNumber));
+      if (!qariId || !Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
+        return res.status(400).json({ success: false, error: 'Yaroqsiz qori yoki sura raqami (1–114).' });
       }
 
-      const streamRes = await quranService.readAudioRangeForStream(audioId, {
-        start,
-        end,
-        includeUnpublished: allowUnpublished,
-        firebaseIdToken: extractFirebaseIdToken(req),
-      });
-
-      if (!streamRes.ok) {
-        if (streamRes.httpStatus === 416) {
-          return res.status(416).end();
-        }
-        return res.status(streamRes.httpStatus).json({
+      const mode = String(req.query.mode || 'attachment').toLowerCase();
+      const isAttachment = mode !== 'stream';
+      const catalog = quranService.getQariSurahCatalog(qariId, false);
+      if (!catalog) {
+        return res.status(404).json({ success: false, error: 'Qori topilmadi.' });
+      }
+      const surahRow = catalog.surahs.find((s) => s.surahNumber === surahNumber);
+      if (!surahRow || !surahRow.audioUrl) {
+        return res.status(404).json({
           success: false,
-          code: streamRes.errorCode,
-          error: streamRes.error,
+          code: 'AUDIO_NOT_UPLOADED',
+          error: `Ushbu qori uchun ${surahNumber}-sura audio fayli hali yuklanmagan.`,
         });
       }
 
-      res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Content-Type', streamRes.mimeType || 'audio/mpeg');
-      res.setHeader('Cache-Control', 'public, max-age=604800');
-      res.setHeader('ETag', `"${streamRes.record.sha256}"`);
-      res.setHeader('X-Audio-SHA256', streamRes.record.sha256);
-      res.setHeader('X-Storage-Backend', streamRes.storageBackend);
-
-      if (streamRes.isPartial) {
-        res.status(206);
-        res.setHeader('Content-Range', `bytes ${streamRes.start}-${streamRes.end}/${streamRes.totalSize}`);
-        res.setHeader('Content-Length', streamRes.chunk.length);
-        return res.send(streamRes.chunk);
+      // Case 1: Admin-uploaded persistent Firebase Storage audio
+      if (surahRow.audioSource === 'uploaded_persistent' && surahRow.uploadedRecord?.id) {
+        return await handlePersistentAudioStreamOrDownload(req, res, surahRow.uploadedRecord.id, isAttachment);
       }
 
-      res.setHeader('Content-Length', streamRes.chunk.length);
-      return res.send(streamRes.chunk);
+      // Case 2: Verified external Islamic CDN URL (strict SSRF allowlist enforced)
+      if (!isAllowedQuranCdnUrl(surahRow.audioUrl)) {
+        return res.status(403).json({
+          success: false,
+          code: 'CDN_HOST_NOT_ALLOWED',
+          error: 'Audio manzili tasdiqlangan CDN roʻyxatiga kirmaydi.',
+        });
+      }
+
+      const upstreamHeaders: Record<string, string> = {
+        'User-Agent': 'ASAKA-ZIYO-AudioDownloader/2.0',
+      };
+      if (req.headers.range) {
+        upstreamHeaders.Range = String(req.headers.range);
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      let upstream: globalThis.Response;
+      try {
+        upstream = await fetch(surahRow.audioUrl, {
+          method: 'GET',
+          headers: upstreamHeaders,
+          redirect: 'follow',
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+
+      if (!upstream.ok && upstream.status !== 206) {
+        return res.status(502).json({
+          success: false,
+          code: 'CDN_UPSTREAM_ERROR',
+          error: `Audio server javob bermadi (HTTP ${upstream.status}).`,
+        });
+      }
+
+      const mimeType = upstream.headers.get('content-type') || 'audio/mpeg';
+      const filename = buildCleanSurahDownloadFilename(
+        surahNumber,
+        surahRow.nameUz,
+        catalog.qari?.nameUz || qariId,
+        mimeType
+      );
+
+      res.status(upstream.status === 206 ? 206 : 200);
+      res.setHeader('Content-Type', mimeType.startsWith('audio/') ? mimeType : 'audio/mpeg');
+      res.setHeader('Accept-Ranges', upstream.headers.get('accept-ranges') || 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Storage-Backend', 'verified_external_cdn');
+      res.setHeader(
+        'Access-Control-Expose-Headers',
+        'Content-Disposition, Content-Length, Content-Range, Accept-Ranges, X-Storage-Backend'
+      );
+      if (isAttachment) {
+        res.setHeader('Content-Disposition', `attachment; filename="${filename}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+      } else {
+        res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+      }
+
+      const contentLen = upstream.headers.get('content-length');
+      if (contentLen) res.setHeader('Content-Length', contentLen);
+      const contentRange = upstream.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+
+      const arrayBuf = await upstream.arrayBuffer();
+      return res.send(Buffer.from(arrayBuf));
     } catch (err: any) {
-      return res.status(500).json({ success: false, error: err?.message || 'Audio oqimida xatolik' });
+      return res.status(502).json({
+        success: false,
+        code: 'DOWNLOAD_PROXY_FAILED',
+        error: err?.message || 'Audio faylni yuklab olishda tarmoq xatoligi yuz berdi.',
+      });
     }
   });
 

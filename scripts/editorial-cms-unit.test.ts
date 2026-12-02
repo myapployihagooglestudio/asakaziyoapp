@@ -196,9 +196,9 @@ test('3. Verified News requires sourceName before publishing', async () => {
   assert.ok(cms.getNewsBySlug(verified.slug, false));
 });
 
-test('4. Media Library rejects unsafe MIME types & path traversal, accepts valid PNG upload + autoPublish', () => {
-  assert.throws(() => {
-    cms.uploadMediaAsset({
+test('4. Media Library rejects unsafe MIME types & path traversal, accepts valid PNG upload + autoPublish', async () => {
+  await assert.rejects(async () => {
+    await cms.uploadMediaAsset({
       fileName: '../../../etc/passwd.html',
       mimeType: 'text/html',
       base64Data: Buffer.from('<script>alert(1)</script>').toString('base64'),
@@ -210,7 +210,7 @@ test('4. Media Library rejects unsafe MIME types & path traversal, accepts valid
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
     'base64'
   ).toString('base64');
-  const uploaded = cms.uploadMediaAsset({
+  const uploaded = await cms.uploadMediaAsset({
     fileName: '../safe-cover.png',
     mimeType: 'image/png',
     base64Data: tinyPng,
@@ -219,7 +219,7 @@ test('4. Media Library rejects unsafe MIME types & path traversal, accepts valid
     autoPublish: true,
   });
   const asset = uploaded.asset;
-  assert.ok(asset.url.startsWith('/uploads/editorial/'));
+  assert.ok(asset.url.startsWith('/uploads/editorial/') || asset.url.startsWith('/api/editorial/media-stream/'));
   assert.ok(!asset.fileName.includes('..'));
   assert.ok(fs.existsSync(path.join(uploadsRoot, path.basename(asset.url))));
   assert.ok(uploaded.publishedItem, 'autoPublish should create a public gallery item immediately');

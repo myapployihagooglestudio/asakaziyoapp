@@ -5,14 +5,17 @@ import {
   toggleGlobalQuranPlayback,
   stopGlobalQuranPlayback,
   seekGlobalQuranAudio,
+  skipGlobalQuranAudio,
   setGlobalQuranSpeed,
   cycleGlobalQuranRepeatMode,
   toggleGlobalQuranShuffle,
   setGlobalQuranSleepTimer,
   playNextQuranTrack,
   playPrevQuranTrack,
+  playGlobalQuranTrack,
   GlobalQuranPlayerState,
 } from '../../utils/quranPlayerStore';
+import { triggerDirectSurahFileDownload } from '../../utils/offlineStorageService';
 import { AudioWaveformBars, PREMIUM_EASE } from './MotionPrimitives';
 import {
   Play,
@@ -29,6 +32,10 @@ import {
   WifiOff,
   Loader2,
   Gauge,
+  RotateCcw,
+  RotateCw,
+  Download,
+  ListMusic,
 } from 'lucide-react';
 
 function fmtTime(sec: number): string {
@@ -44,6 +51,7 @@ const SLEEP_OPTIONS = [null, 15, 30, 45, 60];
 export const GlobalQuranMiniPlayer: React.FC = () => {
   const [st, setSt] = useState<GlobalQuranPlayerState | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
 
   useEffect(() => {
     return subscribeGlobalQuranPlayer((next) => setSt(next));
@@ -65,6 +73,12 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
     setGlobalQuranSleepTimer(next);
   };
 
+  const handleDirectDownload = () => {
+    if (!st.currentTrack) return;
+    const fname = `${String(st.currentTrack.surahNumber).padStart(3, '0')}_${st.currentTrack.surahNameUz}_${st.currentTrack.qariId}.mp3`;
+    triggerDirectSurahFileDownload(st.currentTrack.qariId, st.currentTrack.surahNumber, fname);
+  };
+
   return (
     <AnimatePresence>
       <motion.div
@@ -72,7 +86,7 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 48, opacity: 0 }}
         transition={{ duration: 0.28, ease: PREMIUM_EASE }}
-        className="fixed bottom-[82px] lg:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-[430px] z-40 rounded-3xl bg-[#071612]/95 backdrop-blur-xl text-[#F7F4EC] border border-[#C8A85E]/25 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] overflow-hidden"
+        className="fixed bottom-[82px] md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-[440px] z-40 rounded-[26px] bg-[#061510]/94 backdrop-blur-2xl text-[#F7F4EC] border border-[#C8A85E]/28 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.16)] overflow-hidden"
         role="region"
         aria-label="Qurʼon Tilovat Pleyeri"
       >
@@ -115,10 +129,10 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
                   </span>
                   {st.isOfflinePlayback && (
                     <span
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold shrink-0"
+                      className="inline-flex items-center gap-1 text-emerald-300 text-[10px] font-semibold shrink-0"
                       title="Offline xotiradan ijro etilmoqda"
                     >
-                      <WifiOff className="w-2.5 h-2.5" />
+                      <WifiOff className="w-3 h-3" />
                       Offline
                     </span>
                   )}
@@ -133,11 +147,11 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 onClick={playPrevQuranTrack}
-                className="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                 aria-label="Oldingi sura"
               >
                 <SkipBack className="w-4 h-4" />
@@ -145,7 +159,7 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => playNextQuranTrack(false)}
-                className="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                 aria-label="Keyingi sura"
               >
                 <SkipForward className="w-4 h-4" />
@@ -153,7 +167,7 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setExpanded((p) => !p)}
-                className="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-stone-300 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                 aria-label="Pleyer boshqaruvi"
               >
                 {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
@@ -161,7 +175,7 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
               <button
                 type="button"
                 onClick={stopGlobalQuranPlayback}
-                className="p-1.5 rounded-lg text-rose-300 hover:text-rose-200 hover:bg-rose-500/20 cursor-pointer"
+                className="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-rose-300 hover:text-rose-200 hover:bg-rose-500/20 cursor-pointer transition-colors"
                 aria-label="Pleyerni yopish"
               >
                 <X className="w-4 h-4" />
@@ -184,11 +198,42 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
                 transition={{ duration: 0.22 }}
                 className="overflow-hidden pt-2 border-t border-white/10 space-y-3"
               >
-                {st.currentTrack.surahNameAr && (
-                  <div className="text-right font-arabic text-base text-[#E6CE8A]" dir="rtl">
-                    {st.currentTrack.surahNameAr}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => skipGlobalQuranAudio(-10)}
+                      className="px-2 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-[11px] font-mono-numbers text-stone-200 inline-flex items-center gap-1 cursor-pointer"
+                      title="10 soniya orqaga"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>-10s</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => skipGlobalQuranAudio(10)}
+                      className="px-2 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-[11px] font-mono-numbers text-stone-200 inline-flex items-center gap-1 cursor-pointer"
+                      title="10 soniya oldinga"
+                    >
+                      <span>+10s</span>
+                      <RotateCw className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDirectDownload}
+                      className="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/25 text-[11px] font-semibold text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
+                      title="MP3 faylni qurilmaga yuklab olish"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>MP3</span>
+                    </button>
                   </div>
-                )}
+                  {st.currentTrack.surahNameAr && (
+                    <div className="text-right font-arabic text-base text-[#E6CE8A]" dir="rtl">
+                      {st.currentTrack.surahNameAr}
+                    </div>
+                  )}
+                </div>
 
                 <div className="space-y-1">
                   <input
@@ -206,8 +251,8 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Speed, Repeat, Shuffle & Sleep Timer Controls */}
-                <div className="flex items-center justify-between gap-2 text-xs">
+                {/* Speed, Repeat, Shuffle, Sleep Timer & Queue Controls */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
                   <button
                     type="button"
                     onClick={handleCycleSpeed}
@@ -229,13 +274,13 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
                     title="Takrorlash rejimi"
                   >
                     {st.repeatMode === 'one' ? <Repeat1 className="w-3.5 h-3.5" /> : <Repeat className="w-3.5 h-3.5" />}
-                    <span>{st.repeatMode === 'off' ? 'Takror' : st.repeatMode === 'one' ? '1x Sura' : 'Barchasi'}</span>
+                    <span>{st.repeatMode === 'off' ? 'Takror' : st.repeatMode === 'one' ? '1x' : 'Barchasi'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={toggleGlobalQuranShuffle}
-                    className={`px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 cursor-pointer ${
+                    className={`px-2 py-1.5 rounded-xl inline-flex items-center gap-1 cursor-pointer ${
                       st.shuffle
                         ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'
                         : 'bg-white/8 text-stone-300 hover:bg-white/15'
@@ -258,7 +303,46 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
                     <Moon className="w-3.5 h-3.5" />
                     <span>{st.sleepTimerMinutes ? `${st.sleepTimerMinutes}d` : 'Taymer'}</span>
                   </button>
+
+                  {st.queue.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setQueueOpen((q) => !q)}
+                      className={`px-2.5 py-1.5 rounded-xl inline-flex items-center gap-1 cursor-pointer ${
+                        queueOpen
+                          ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/30'
+                          : 'bg-white/8 text-stone-300 hover:bg-white/15'
+                      }`}
+                      title="Navbatdagi suralar"
+                    >
+                      <ListMusic className="w-3.5 h-3.5" />
+                      <span className="font-mono-numbers">{st.queue.length}</span>
+                    </button>
+                  )}
                 </div>
+
+                {queueOpen && st.queue.length > 1 && (
+                  <div className="max-h-40 overflow-y-auto rounded-xl bg-black/30 border border-white/10 divide-y divide-white/5">
+                    {st.queue.map((track, idx) => {
+                      const active = idx === st.currentIndex;
+                      return (
+                        <button
+                          key={`${track.qariId}_${track.surahNumber}_${idx}`}
+                          type="button"
+                          onClick={() => void playGlobalQuranTrack(track, st.queue)}
+                          className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                            active ? 'bg-emerald-500/20 text-emerald-200 font-semibold' : 'text-stone-300 hover:bg-white/5'
+                          }`}
+                        >
+                          <span className="truncate">
+                            {track.surahNumber}. {track.surahNameUz}
+                          </span>
+                          <span className="text-[10px] text-stone-400 shrink-0">{track.qariNameUz}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

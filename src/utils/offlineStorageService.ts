@@ -211,6 +211,63 @@ export async function getOfflineAudioBlobUrl(reciterId: string, surahNumber: num
 }
 
 /**
+ * Resolves a CORS-free same-origin streaming/download URL for any Quran reciter surah
+ * (handles both persistent Firebase Storage uploads and verified Islamic CDNs via backend allowlist).
+ */
+export function resolveDownloadableAudioUrl(
+  reciterId?: string,
+  surahNumber?: number,
+  fallbackUrl?: string
+): string {
+  if (reciterId && surahNumber && surahNumber >= 1 && surahNumber <= 114) {
+    return `/api/quran-ecosystem/surah-download/${encodeURIComponent(reciterId)}/${surahNumber}?mode=stream`;
+  }
+  return fallbackUrl || '';
+}
+
+/**
+ * Triggers a reliable MP3 attachment download via the backend Content-Disposition: attachment endpoint.
+ * Never navigates the app away with window.location.href and avoids browser CORS restrictions.
+ */
+export function triggerDirectSurahFileDownload(
+  reciterId: string,
+  surahNumber: number,
+  fallbackFilename?: string
+): void {
+  if (typeof document === 'undefined' || !reciterId || !surahNumber) return;
+  const downloadUrl = `/api/quran-ecosystem/surah-download/${encodeURIComponent(reciterId)}/${surahNumber}?mode=attachment`;
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = fallbackFilename || `${String(surahNumber).padStart(3, '0')}_${reciterId}.mp3`;
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function fetchWithRetry(url: string, signal: AbortSignal, maxAttempts = 3): Promise<Response> {
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(url, { signal });
+      if (res.ok) return res;
+      if (res.status === 404 || res.status === 403 || res.status === 400) {
+        const errJson = await res.json().catch(() => null);
+        throw new Error(errJson?.error || `HTTP ${res.status}`);
+      }
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (err: any) {
+      if (err?.name === 'AbortError') throw err;
+      lastErr = err;
+    }
+    if (attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, 400 * Math.pow(2, attempt - 1)));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Yuklab olishda tarmoq xatoligi');
+}
+
+/**
  * Starts or resumes downloading an item into persistent IndexedDB storage
  */
 export async function startOfflineDownload(params: {
@@ -229,6 +286,11 @@ export async function startOfflineDownload(params: {
     return duplicate;
   }
 
+  const effectiveUrl =
+    params.type === 'quran_audio' && params.reciterId && params.surahNumber
+      ? resolveDownloadableAudioUrl(params.reciterId, params.surahNumber, params.sourceUrl)
+      : params.sourceUrl;
+
   const newTask: OfflineDownloadTask = {
     id: params.id,
     type: params.type,
@@ -236,7 +298,7 @@ export async function startOfflineDownload(params: {
     subtitle: params.subtitle,
     reciterId: params.reciterId,
     surahNumber: params.surahNumber,
-    sourceUrl: params.sourceUrl,
+    sourceUrl: effectiveUrl,
     quality: params.quality || '128kbps',
     status: 'downloading',
     progressPercent: 5,
@@ -254,10 +316,7 @@ export async function startOfflineDownload(params: {
   activeAbortControllers.set(newTask.id, controller);
 
   try {
-    const response = await fetch(params.sourceUrl, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
+    const response = await fetchWithRetry(effectiveUrl, controller.signal, 3);
 
     const contentLength = Number(response.headers.get('content-length') || 0);
     const reader = response.body?.getReader();

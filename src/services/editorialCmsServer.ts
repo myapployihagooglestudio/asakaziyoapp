@@ -11,12 +11,18 @@ import {
   EditorialEventItem,
   EditorialGalleryItem,
   EditorialNewsItem,
+  EditorialPersistenceDiagnostics,
   EditorialReelItem,
   EditorialRevision,
   EditorialSearchQueryStat,
   EditorialWorkflowStatus,
   MediaLibraryAsset,
 } from '../types/editorial';
+import {
+  AudioObjectStorageDriver,
+  AudioStorageError,
+  buildImmutableEditorialMediaPath,
+} from './firebaseAudioStorage';
 
 export interface EditorialCmsStore {
   version: number;
@@ -38,18 +44,37 @@ export interface EditorialCmsStore {
   };
 }
 
+export interface EditorialReconciliationItem {
+  collection: string;
+  docId: string;
+  payload: Record<string, any>;
+  attempts: number;
+  lastError: string;
+  lastAttemptAt: string;
+}
+
+export interface EditorialErrorLogEntry {
+  id: string;
+  operation: string;
+  targetId: string;
+  code: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface EditorialCmsDeps {
   storePath?: string;
   uploadsRoot?: string;
+  audioStorage?: AudioObjectStorageDriver;
   serverWriteFirestoreDoc?: (
     collectionName: string,
     docId: string,
     data: Record<string, any>
-  ) => Promise<{ success: boolean; error?: string }>;
+  ) => Promise<{ success: boolean; error?: string; code?: string }>;
   serverDeleteFirestoreDoc?: (
     collectionName: string,
     docId: string
-  ) => Promise<{ success: boolean; error?: string }>;
+  ) => Promise<{ success: boolean; error?: string; code?: string }>;
   onPublishToTelegram?: (payload: {
     kind: 'article' | 'news' | 'announcement' | 'event';
     id: string;
@@ -233,16 +258,66 @@ function buildDefaultStore(): EditorialCmsStore {
 
 export class EditorialCmsService {
   private readonly storePath: string;
+  private readonly reconciliationQueuePath: string;
   private readonly uploadsRoot: string;
   private readonly deps: EditorialCmsDeps;
   private store: EditorialCmsStore;
+  private reconciliationQueue: EditorialReconciliationItem[] = [];
+  private recentErrors: EditorialErrorLogEntry[] = [];
+  private lastHydratedFromFirestoreAt: string | null = null;
+  private lastWriteSyncResult: { ok: boolean; error?: string } = { ok: true };
 
   constructor(deps: EditorialCmsDeps = {}) {
     this.deps = deps;
     this.storePath = deps.storePath || path.resolve(process.cwd(), 'data', 'editorial_cms_store.json');
+    this.reconciliationQueuePath = path.join(path.dirname(this.storePath), 'editorial_reconciliation_queue.json');
     this.uploadsRoot = deps.uploadsRoot || path.resolve(process.cwd(), 'data', 'uploads', 'editorial');
+    this.reconciliationQueue = this.loadReconciliationQueue();
     this.store = this.loadStore();
     this.purgeKnownSeedAndTestData();
+  }
+
+  private loadReconciliationQueue(): EditorialReconciliationItem[] {
+    try {
+      if (fs.existsSync(this.reconciliationQueuePath)) {
+        const parsed = JSON.parse(fs.readFileSync(this.reconciliationQueuePath, 'utf8'));
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore corrupted queue file
+    }
+    return [];
+  }
+
+  private persistReconciliationQueue(): void {
+    try {
+      const dir = path.dirname(this.reconciliationQueuePath);
+      fs.mkdirSync(dir, { recursive: true });
+      const tmp = `${this.reconciliationQueuePath}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(this.reconciliationQueue.slice(0, 500), null, 2), 'utf8');
+      fs.renameSync(tmp, this.reconciliationQueuePath);
+    } catch (err) {
+      console.error('[EditorialCMS] Failed persisting reconciliation queue:', err);
+    }
+  }
+
+  private recordError(operation: string, targetId: string, code: string, message: string): void {
+    this.recentErrors.unshift({
+      id: `ederr_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+      operation,
+      targetId,
+      code,
+      message,
+      createdAt: new Date().toISOString(),
+    });
+    if (this.recentErrors.length > 150) {
+      this.recentErrors = this.recentErrors.slice(0, 150);
+    }
+    console.error(`[EditorialCMS Error] [${operation}] (${targetId}) ${code}: ${message}`);
+  }
+
+  public getLastWriteSyncResult(): { ok: boolean; error?: string } {
+    return this.lastWriteSyncResult;
   }
 
   private loadStore(): EditorialCmsStore {
@@ -282,22 +357,85 @@ export class EditorialCmsService {
     }
   }
 
-  private mirrorToFirestore(collectionName: string, docId: string, docData: Record<string, any>): void {
-    if (!this.deps.serverWriteFirestoreDoc) return;
-    // Strip any unsafe raw base64 fields before mirroring to Firestore
+  private enqueueReconciliation(collection: string, docId: string, payload: Record<string, any>, errMsg: string): void {
+    const now = new Date().toISOString();
+    const existing = this.reconciliationQueue.find((i) => i.collection === collection && i.docId === docId);
+    if (existing) {
+      existing.payload = payload;
+      existing.attempts += 1;
+      existing.lastError = errMsg;
+      existing.lastAttemptAt = now;
+    } else {
+      this.reconciliationQueue.unshift({
+        collection,
+        docId,
+        payload,
+        attempts: 1,
+        lastError: errMsg,
+        lastAttemptAt: now,
+      });
+    }
+    this.persistReconciliationQueue();
+  }
+
+  /**
+   * Verified Firestore write: NEVER swallows errors! Logs failures and enqueues them in
+   * `editorial_reconciliation_queue.json` for deterministic retry & admin observability.
+   */
+  public async writeFirestoreVerified(
+    collectionName: string,
+    docId: string,
+    docData: Record<string, any>,
+    operationLabel = 'editorial_write'
+  ): Promise<{ ok: boolean; error?: string; code?: string }> {
+    if (!this.deps.serverWriteFirestoreDoc) {
+      this.lastWriteSyncResult = { ok: true };
+      return { ok: true };
+    }
     const cleanDoc: Record<string, any> = { ...docData };
     delete cleanDoc.base64Data;
     delete cleanDoc.dataUrl;
     delete cleanDoc.base64;
-    void this.deps.serverWriteFirestoreDoc(collectionName, docId, cleanDoc).catch((err) => {
-      console.warn(`[EditorialCMS] Firestore mirror warning (${collectionName}/${docId}):`, err?.message || err);
-    });
+
+    try {
+      const res = await this.deps.serverWriteFirestoreDoc(collectionName, docId, cleanDoc);
+      if (!res || res.success === false) {
+        const errMsg = res?.error || `Firestore write rejected for ${collectionName}/${docId}`;
+        const errCode = res?.code || 'firestore_write_failed';
+        this.enqueueReconciliation(collectionName, docId, cleanDoc, errMsg);
+        this.recordError(operationLabel, `${collectionName}/${docId}`, errCode, errMsg);
+        this.lastWriteSyncResult = { ok: false, error: errMsg };
+        return { ok: false, error: errMsg, code: errCode };
+      }
+      const idx = this.reconciliationQueue.findIndex((i) => i.collection === collectionName && i.docId === docId);
+      if (idx >= 0) {
+        this.reconciliationQueue.splice(idx, 1);
+        this.persistReconciliationQueue();
+      }
+      this.lastWriteSyncResult = { ok: true };
+      return { ok: true };
+    } catch (err: any) {
+      const errMsg = err?.message || String(err);
+      const errCode = String(err?.code || 'firestore_exception');
+      this.enqueueReconciliation(collectionName, docId, cleanDoc, errMsg);
+      this.recordError(operationLabel, `${collectionName}/${docId}`, errCode, errMsg);
+      this.lastWriteSyncResult = { ok: false, error: errMsg };
+      return { ok: false, error: errMsg, code: errCode };
+    }
+  }
+
+  private mirrorToFirestore(collectionName: string, docId: string, docData: Record<string, any>): void {
+    void this.writeFirestoreVerified(collectionName, docId, docData, 'editorial_mirror');
   }
 
   private deleteFromFirestore(collectionName: string, docId: string): void {
     if (!this.deps.serverDeleteFirestoreDoc) return;
-    void this.deps.serverDeleteFirestoreDoc(collectionName, docId).catch((err) => {
-      console.warn(`[EditorialCMS] Firestore delete warning (${collectionName}/${docId}):`, err?.message || err);
+    void this.deps.serverDeleteFirestoreDoc(collectionName, docId).then((res) => {
+      if (res && res.success === false) {
+        this.recordError('editorial_delete', `${collectionName}/${docId}`, res.code || 'firestore_delete_failed', res.error || 'Delete failed');
+      }
+    }).catch((err) => {
+      this.recordError('editorial_delete', `${collectionName}/${docId}`, 'firestore_exception', err?.message || String(err));
     });
   }
 
@@ -431,7 +569,123 @@ export class EditorialCmsService {
     if (hydratedCount > 0) {
       this.persistStore();
     }
+    this.lastHydratedFromFirestoreAt = new Date().toISOString();
     return { hydratedCount };
+  }
+
+  /**
+   * Non-destructively backfills any real existing editorial items (articles, news, announcements,
+   * authors, categories, audio, reels, galleries, events, mediaLibrary) into live Firestore
+   * `editorial_*` collections so they survive Cloud Run restarts permanently.
+   */
+  public async backfillStoreToFirestore(): Promise<{ synced: number; failed: number }> {
+    if (!this.deps.serverWriteFirestoreDoc) return { synced: 0, failed: 0 };
+    let synced = 0;
+    let failed = 0;
+    const collections: Array<{ col: string; list: Array<{ id: string }> }> = [
+      { col: 'editorial_articles', list: this.store.articles },
+      { col: 'editorial_news', list: this.store.news },
+      { col: 'editorial_announcements', list: this.store.announcements },
+      { col: 'editorial_audio', list: this.store.audio },
+      { col: 'editorial_reels', list: this.store.reels },
+      { col: 'editorial_galleries', list: this.store.galleries },
+      { col: 'editorial_events', list: this.store.events },
+      { col: 'editorial_media_library', list: this.store.mediaLibrary },
+      { col: 'editorial_categories', list: this.store.categories },
+      { col: 'editorial_authors', list: this.store.authors },
+    ];
+    for (const entry of collections) {
+      for (const item of entry.list) {
+        if (!item?.id || isProvenTestId(item.id)) continue;
+        const res = await this.writeFirestoreVerified(entry.col, item.id, item as any, 'editorial_backfill');
+        if (res.ok) synced += 1;
+        else failed += 1;
+      }
+    }
+    return { synced, failed };
+  }
+
+  public async reconcilePendingFirestoreWrites(): Promise<{
+    totalBefore: number;
+    reconciled: number;
+    remaining: number;
+    errors: Array<{ target: string; error: string }>;
+  }> {
+    const items = [...this.reconciliationQueue];
+    let reconciled = 0;
+    const errors: Array<{ target: string; error: string }> = [];
+    for (const item of items) {
+      const res = await this.writeFirestoreVerified(item.collection, item.docId, item.payload, 'editorial_reconcile');
+      if (res.ok) reconciled += 1;
+      else errors.push({ target: `${item.collection}/${item.docId}`, error: res.error || 'Sync failed' });
+    }
+    return {
+      totalBefore: items.length,
+      reconciled,
+      remaining: this.reconciliationQueue.length,
+      errors,
+    };
+  }
+
+  public scanBrokenLegacyMediaReferences(): Array<{
+    kind: string;
+    id: string;
+    title: string;
+    missingUrl: string;
+  }> {
+    const broken: Array<{ kind: string; id: string; title: string; missingUrl: string }> = [];
+    const dataUploadsRoot = path.resolve(process.cwd(), 'data', 'uploads');
+
+    const checkUrl = (url?: string): boolean => {
+      if (!url || !url.startsWith('/uploads/')) return true;
+      const rel = url.replace(/^\/uploads\//, '').split('?')[0];
+      const abs = path.resolve(dataUploadsRoot, rel);
+      if (!abs.startsWith(dataUploadsRoot + path.sep)) return false;
+      return fs.existsSync(abs);
+    };
+
+    for (const a of this.store.articles) {
+      if (a.status !== 'archived' && !checkUrl(a.coverImage)) {
+        broken.push({ kind: 'article', id: a.id, title: a.title, missingUrl: a.coverImage });
+      }
+    }
+    for (const n of this.store.news) {
+      if (n.status !== 'archived' && !checkUrl(n.coverImage)) {
+        broken.push({ kind: 'news', id: n.id, title: n.title, missingUrl: n.coverImage });
+      }
+    }
+    for (const m of this.store.mediaLibrary) {
+      if (m.storageBackend !== 'firebase_storage' && !checkUrl(m.url)) {
+        broken.push({ kind: 'media', id: m.id, title: m.fileName, missingUrl: m.url });
+      }
+    }
+    return broken;
+  }
+
+  public async getPersistenceDiagnostics(firebaseIdToken?: string): Promise<EditorialPersistenceDiagnostics> {
+    const storageHealth = this.deps.audioStorage
+      ? await this.deps.audioStorage.getHealthStatus({ forceProbe: true, firebaseIdToken })
+      : null;
+    const brokenLegacy = this.scanBrokenLegacyMediaReferences();
+    return {
+      firestoreHydratedAt: this.lastHydratedFromFirestoreAt,
+      pendingReconciliationCount: this.reconciliationQueue.length,
+      pendingReconciliations: this.reconciliationQueue.slice(0, 50).map(({ payload: _omit, ...rest }) => rest),
+      recentErrors: this.recentErrors.slice(0, 50),
+      storageHealth,
+      brokenLegacyMediaCount: brokenLegacy.length,
+      brokenLegacyMediaItems: brokenLegacy.slice(0, 50),
+      counts: {
+        articles: this.store.articles.length,
+        news: this.store.news.length,
+        audio: this.store.audio.length,
+        reels: this.store.reels.length,
+        galleries: this.store.galleries.length,
+        announcements: this.store.announcements.length,
+        events: this.store.events.length,
+        mediaLibrary: this.store.mediaLibrary.length,
+      },
+    };
   }
 
   /**
@@ -1637,7 +1891,7 @@ export class EditorialCmsService {
     }
 
     this.persistStore();
-    this.mirrorToFirestore('editorial_articles', next.id, next);
+    await this.writeFirestoreVerified('editorial_articles', next.id, next, 'upsert_article');
     return next;
   }
 
@@ -1733,7 +1987,7 @@ export class EditorialCmsService {
     }
 
     this.persistStore();
-    this.mirrorToFirestore('editorial_news', next.id, next);
+    await this.writeFirestoreVerified('editorial_news', next.id, next, 'upsert_news');
     return next;
   }
 
@@ -1953,7 +2207,7 @@ export class EditorialCmsService {
     return next;
   }
 
-  public uploadMediaAsset(params: {
+  public async uploadMediaAsset(params: {
     fileName: string;
     mimeType: string;
     base64Data: string;
@@ -1964,7 +2218,13 @@ export class EditorialCmsService {
     autoPublish?: boolean;
     publishTitle?: string;
     publishCategory?: string;
-  }): { asset: MediaLibraryAsset; publishedItem?: { kind: 'gallery' | 'audio' | 'reel'; id: string; slug: string } } {
+    firebaseIdToken?: string;
+  }): Promise<{
+    asset: MediaLibraryAsset;
+    publishedItem?: { kind: 'gallery' | 'audio' | 'reel'; id: string; slug: string };
+    firestoreSynced: boolean;
+    firestoreError?: string;
+  }> {
     const allowedMime = new Set([
       'image/jpeg',
       'image/png',
@@ -2005,16 +2265,10 @@ export class EditorialCmsService {
       'video/webm': '.webm',
     };
     const ext = extMap[mime] || '.bin';
+    const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
     const baseSafe = slugifyEditorialText(path.basename(params.fileName || 'media', path.extname(params.fileName || '')), 'media');
+    const assetId = `asset-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`;
     const finalName = `${Date.now()}_${baseSafe}${ext}`;
-
-    const resolvedRoot = path.resolve(this.uploadsRoot);
-    fs.mkdirSync(resolvedRoot, { recursive: true });
-    const targetPath = path.resolve(resolvedRoot, finalName);
-    if (!targetPath.startsWith(resolvedRoot + path.sep)) {
-      throw new Error('Xavfsizlik: yaroqsiz fayl manzili.');
-    }
-    fs.writeFileSync(targetPath, buffer);
 
     const fileType: MediaLibraryAsset['fileType'] = mime.startsWith('image/')
       ? 'image'
@@ -2024,11 +2278,66 @@ export class EditorialCmsService {
       ? 'video'
       : 'document';
 
+    let assetUrl = `/uploads/editorial/${finalName}`;
+    let storagePath = `data/uploads/editorial/${finalName}`;
+    let storageBackend: 'firebase_storage' | 'legacy_local_disk' = 'legacy_local_disk';
+    let storageBucket: string | undefined;
+
+    if (this.deps.audioStorage) {
+      // Production path: MUST persist binary in permanent Firebase Cloud Storage — ZERO silent local disk fallback!
+      const cloudPath = buildImmutableEditorialMediaPath({ assetId, sha256, ext });
+      try {
+        const uploadedMeta = await this.deps.audioStorage.uploadObject({
+          objectPath: cloudPath,
+          buffer,
+          contentType: mime,
+          customMetadata: {
+            assetId,
+            fileType,
+            sha256,
+            originalFilename: (params.fileName || finalName).slice(0, 160),
+            uploadedBy: params.uploadedBy,
+          },
+          firebaseIdToken: params.firebaseIdToken,
+        });
+        const verifiedMeta = await this.deps.audioStorage.getObjectMetadata(cloudPath, params.firebaseIdToken);
+        if (!verifiedMeta || verifiedMeta.sizeBytes !== buffer.length) {
+          throw new AudioStorageError(
+            'STORAGE_INTEGRITY_MISMATCH',
+            `Media fayl hajmi Firebase Storage tekshiruvidan oʻtmadi (kutilgan ${buffer.length}B, saqlangan ${verifiedMeta?.sizeBytes ?? 0}B).`,
+            { httpStatus: 502, bucketName: uploadedMeta.bucket }
+          );
+        }
+        storageBackend = 'firebase_storage';
+        storageBucket = uploadedMeta.bucket;
+        storagePath = cloudPath;
+        assetUrl = `/api/editorial/media-stream/${encodeURIComponent(assetId)}`;
+      } catch (err: any) {
+        const code = err instanceof AudioStorageError ? err.code : 'STORAGE_UNAVAILABLE';
+        this.recordError('upload_editorial_media', assetId, code, err?.message || String(err));
+        throw err;
+      }
+    } else {
+      // Isolated unit test mode (no Cloud Storage driver injected)
+      const resolvedRoot = path.resolve(this.uploadsRoot);
+      fs.mkdirSync(resolvedRoot, { recursive: true });
+      const targetPath = path.resolve(resolvedRoot, finalName);
+      if (!targetPath.startsWith(resolvedRoot + path.sep)) {
+        throw new Error('Xavfsizlik: yaroqsiz fayl manzili.');
+      }
+      fs.writeFileSync(targetPath, buffer);
+    }
+
     const asset: MediaLibraryAsset = {
-      id: `asset-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
+      id: assetId,
       fileName: finalName,
-      url: `/uploads/editorial/${finalName}`,
-      storagePath: `data/uploads/editorial/${finalName}`,
+      url: assetUrl,
+      storagePath,
+      storageBackend,
+      storageBucket,
+      sha256,
+      integrityStatus: 'ok',
+      reconciliationStatus: 'synced',
       mimeType: mime,
       fileType,
       sizeBytes: buffer.length,
@@ -2040,8 +2349,11 @@ export class EditorialCmsService {
     };
 
     this.store.mediaLibrary.unshift(asset);
+    const fsRes = await this.writeFirestoreVerified('editorial_media_library', asset.id, asset, 'upload_editorial_media');
+    if (!fsRes.ok) {
+      asset.reconciliationStatus = 'pending_firestore_retry';
+    }
     this.persistStore();
-    this.mirrorToFirestore('editorial_media_library', asset.id, asset);
 
     let publishedItem: { kind: 'gallery' | 'audio' | 'reel'; id: string; slug: string } | undefined;
     if (params.autoPublish) {
@@ -2086,7 +2398,100 @@ export class EditorialCmsService {
       }
     }
 
-    return { asset, publishedItem };
+    return {
+      asset,
+      publishedItem,
+      firestoreSynced: fsRes.ok,
+      firestoreError: fsRes.ok ? undefined : fsRes.error,
+    };
+  }
+
+  public async readMediaAssetForStream(
+    assetId: string,
+    options: { start?: number; end?: number; firebaseIdToken?: string } = {}
+  ): Promise<
+    | {
+        ok: true;
+        asset: MediaLibraryAsset;
+        chunk: Buffer;
+        totalSize: number;
+        start: number;
+        end: number;
+        isPartial: boolean;
+      }
+    | { ok: false; httpStatus: number; errorCode: string; error: string }
+  > {
+    const asset = this.store.mediaLibrary.find((m) => m.id === assetId);
+    if (!asset) {
+      return { ok: false, httpStatus: 404, errorCode: 'ASSET_NOT_FOUND', error: 'Media fayl topilmadi.' };
+    }
+
+    if (asset.storageBackend === 'firebase_storage' && this.deps.audioStorage) {
+      try {
+        const isPartial = options.start !== undefined || options.end !== undefined;
+        if (isPartial) {
+          const totalExpected = asset.sizeBytes > 0 ? asset.sizeBytes : (await this.deps.audioStorage.getObjectMetadata(asset.storagePath, options.firebaseIdToken))?.sizeBytes || 0;
+          const start = options.start !== undefined ? Math.max(0, options.start) : 0;
+          const end = options.end !== undefined ? options.end : Math.max(start, totalExpected - 1);
+          const rangeRes = await this.deps.audioStorage.downloadObjectRange(asset.storagePath, start, end, options.firebaseIdToken);
+          return {
+            ok: true,
+            asset,
+            chunk: rangeRes.buffer,
+            totalSize: rangeRes.totalSize,
+            start: rangeRes.start,
+            end: rangeRes.end,
+            isPartial: true,
+          };
+        }
+        const buf = await this.deps.audioStorage.downloadObjectBuffer(asset.storagePath, options.firebaseIdToken);
+        return {
+          ok: true,
+          asset,
+          chunk: buf,
+          totalSize: buf.length,
+          start: 0,
+          end: Math.max(0, buf.length - 1),
+          isPartial: false,
+        };
+      } catch (err: any) {
+        return {
+          ok: false,
+          httpStatus: err instanceof AudioStorageError ? err.httpStatus : 503,
+          errorCode: err instanceof AudioStorageError ? err.code : 'STORAGE_STREAM_ERROR',
+          error: err?.message || 'Media faylni Firebase Storageʼdan oʻqib boʻlmadi.',
+        };
+      }
+    }
+
+    // Legacy read-only local disk fallback
+    const resolvedRoot = path.resolve(this.uploadsRoot);
+    const absPath = path.resolve(resolvedRoot, path.basename(asset.fileName));
+    if (!absPath.startsWith(resolvedRoot + path.sep) || !fs.existsSync(absPath)) {
+      return {
+        ok: false,
+        httpStatus: 404,
+        errorCode: 'LEGACY_MEDIA_MISSING',
+        error: 'Eski lokal diskdagi media fayl Cloud Run qayta ishga tushganda yoʻqolgan.',
+      };
+    }
+    const stat = fs.statSync(absPath);
+    const totalSize = stat.size;
+    const isPartial = options.start !== undefined || options.end !== undefined;
+    const start = options.start !== undefined ? Math.max(0, options.start) : 0;
+    const end = options.end !== undefined ? Math.min(totalSize - 1, options.end) : Math.max(0, totalSize - 1);
+    if (start >= totalSize || start > end) {
+      return { ok: false, httpStatus: 416, errorCode: 'RANGE_NOT_SATISFIABLE', error: 'Range xato.' };
+    }
+    const len = end - start + 1;
+    const chunk = Buffer.alloc(len);
+    const fd = fs.openSync(absPath, 'r');
+    try {
+      fs.readSync(fd, chunk, 0, len, start);
+    } finally {
+      fs.closeSync(fd);
+    }
+    return { ok: true, asset, chunk, totalSize, start, end, isPartial };
   }
 
   public updateMediaAssetMeta(

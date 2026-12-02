@@ -106,7 +106,7 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#4A635B] hover:text-[#091813] dark:text-[#9AB0A7] dark:hover:text-white rounded-full bg-[#064E3B]/6 hover:bg-[#064E3B]/12 dark:bg-white/[0.06] dark:hover:bg-white/[0.14] transition-colors cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#4A635B] hover:text-[#091813] dark:text-[#9AB0A7] dark:hover:text-white rounded-full bg-[#064E3B]/6 hover:bg-[#064E3B]/12 dark:bg-white/[0.06] dark:hover:bg-white/[0.14] transition-colors cursor-pointer shrink-0"
                 aria-label="Yopish"
               >
                 <X className="w-4 h-4" />

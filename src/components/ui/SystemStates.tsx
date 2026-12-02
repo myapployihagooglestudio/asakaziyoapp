@@ -5,12 +5,12 @@ import { Button } from './Button';
 export const SkeletonBlock: React.FC<{ className?: string }> = ({ className = 'h-4 w-full' }) => (
   <div
     aria-hidden="true"
-    className={`rounded-xl bg-[#064E3B]/8 dark:bg-white/[0.06] animate-pulse ${className}`}
+    className={`rounded-xl az-shimmer-loading ${className}`}
   />
 );
 
 export const CardSkeleton: React.FC = () => (
-  <div className="rounded-3xl border border-[#064E3B]/10 dark:border-white/[0.08] bg-white dark:bg-[#0B1411] p-6 space-y-4">
+  <div className="az-surface-card rounded-[24px] p-6 space-y-4">
     <div className="flex items-center justify-between gap-3">
       <SkeletonBlock className="h-4 w-28" />
       <SkeletonBlock className="h-8 w-8 rounded-full" />
@@ -36,11 +36,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   actionLabel,
   onAction,
 }) => (
-  <div className="rounded-3xl border border-dashed border-[#064E3B]/15 dark:border-white/[0.12] bg-white/70 dark:bg-[#0B1411]/70 px-6 py-12 text-center flex flex-col items-center justify-center gap-3">
-    <div className="w-12 h-12 rounded-2xl bg-[#064E3B]/8 dark:bg-emerald-500/10 text-[#064E3B] dark:text-emerald-400 flex items-center justify-center">
+  <div className="rounded-[24px] border border-dashed border-[#064E3B]/18 dark:border-white/[0.14] bg-[#FAF8F2] dark:bg-[#0B1411] px-6 py-12 text-center flex flex-col items-center justify-center gap-3">
+    <div className="w-12 h-12 rounded-2xl bg-[#064E3B]/8 dark:bg-emerald-500/12 text-[#064E3B] dark:text-emerald-400 flex items-center justify-center">
       {icon || <Inbox className="w-5 h-5" />}
     </div>
-    <h3 className="text-base font-bold text-[#0B1B16] dark:text-[#F7F5F0]">{title}</h3>
+    <h3 className="az-type-h4 text-[#0B1B16] dark:text-[#F7F4EC]">{title}</h3>
     <p className="text-xs sm:text-sm text-[#4A635B] dark:text-[#9AB0A7] max-w-md leading-relaxed">
       {description}
     </p>

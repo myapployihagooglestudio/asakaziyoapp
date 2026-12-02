@@ -24,6 +24,7 @@ import {
 import { triggerTactileHaptic } from '../../../utils/motionSystem';
 import { resolveAsakaDateContext } from '../../../../telegram/services/dateCalendarService';
 import { toNewUzbekAlphabet } from '../../../utils/newUzbekAlphabet';
+import { isAdminAuthenticated } from '../../../utils/firebaseClient';
 import {
   playGentleChime,
   getPrayerAlertSettings,
@@ -857,14 +858,16 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
               </select>
             </div>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onOpenAdmin}
-            className="text-xs shrink-0 border-[#c5a869]/50 text-[#c5a869] hover:bg-[#c5a869]/10"
-          >
-            {t('prayer:verifyButton')}
-          </Button>
+          {isAdminAuthenticated() && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenAdmin}
+              className="text-xs shrink-0 border-[#c5a869]/50 text-[#c5a869] hover:bg-[#c5a869]/10"
+            >
+              {t('prayer:verifyButton')}
+            </Button>
+          )}
         </div>
       </div>
 

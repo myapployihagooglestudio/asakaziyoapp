@@ -305,6 +305,11 @@ export interface MediaLibraryAsset {
   fileName: string;
   url: string;
   storagePath: string;
+  storageBackend?: 'firebase_storage' | 'legacy_local_disk';
+  storageBucket?: string;
+  sha256?: string;
+  integrityStatus?: 'ok' | 'missing_file' | 'corrupted' | 'unchecked';
+  reconciliationStatus?: 'synced' | 'pending_firestore_retry' | 'failed';
   mimeType: string;
   fileType: 'image' | 'audio' | 'video' | 'document';
   sizeBytes: number;
@@ -313,6 +318,55 @@ export interface MediaLibraryAsset {
   credit: string;
   uploadedBy: string;
   uploadedAt: string;
+}
+
+export interface EditorialPersistenceDiagnostics {
+  firestoreHydratedAt: string | null;
+  pendingReconciliationCount: number;
+  pendingReconciliations: Array<{
+    collection: string;
+    docId: string;
+    attempts: number;
+    lastError: string;
+    lastAttemptAt: string;
+  }>;
+  recentErrors: Array<{
+    id: string;
+    operation: string;
+    targetId: string;
+    code: string;
+    message: string;
+    createdAt: string;
+  }>;
+  storageHealth: {
+    provider: string;
+    bucketName: string;
+    projectId: string;
+    authMode: string;
+    healthy: boolean;
+    writable: boolean;
+    statusCode: string;
+    messageUz: string;
+    httpStatus?: number;
+    checkedAt: string;
+  } | null;
+  brokenLegacyMediaCount: number;
+  brokenLegacyMediaItems: Array<{
+    kind: string;
+    id: string;
+    title: string;
+    missingUrl: string;
+  }>;
+  counts: {
+    articles: number;
+    news: number;
+    audio: number;
+    reels: number;
+    galleries: number;
+    announcements: number;
+    events: number;
+    mediaLibrary: number;
+  };
 }
 
 export interface EditorialSearchQueryStat {

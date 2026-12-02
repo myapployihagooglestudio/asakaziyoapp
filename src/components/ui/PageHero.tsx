@@ -31,13 +31,13 @@ const VARIANT_CLASSES: Record<PageHeroVariant, string> = {
   mushaf:
     'bg-gradient-to-br from-[#081C15] via-[#06130E] to-[#030706] text-[#F7F4EC] border-[#C8A85E]/22 shadow-[0_28px_70px_-24px_rgba(2,10,7,0.78)]',
   editorial:
-    'az-liquid-glass-elevated text-[#091813] dark:text-[#F7F4EC]',
+    'az-surface-elevated text-[#091813] dark:text-[#F7F4EC]',
   spatial:
     'az-aurora-surface text-[#F7F4EC] border-emerald-400/20',
   studio:
     'bg-gradient-to-br from-[#091E17] via-[#06110D] to-[#030706] text-[#F7F4EC] border-white/[0.12] shadow-[0_28px_72px_-20px_rgba(0,0,0,0.82)]',
   saas:
-    'az-liquid-glass-elevated text-[#091813] dark:text-[#F7F4EC]',
+    'az-surface-elevated text-[#091813] dark:text-[#F7F4EC]',
 };
 
 /**

@@ -2065,10 +2065,11 @@
     "web_subtest_1795605268225_547f18_prem::islamic_courses_certificates::all": 1,
     "web_subtest_1795605268225_547f18_prem::personal_growth_analytics::all": 1,
     "web_subtest_1795605268225_547f18_isolated_b::ai_ustoz_unlimited::2026-11-25": 2,
-    "guest_agent_user::ai_ustoz_unlimited::2026-11-25": 1
+    "guest_agent_user::ai_ustoz_unlimited::2026-11-25": 1,
+    "guest_agent_user::ai_ustoz_unlimited::2026-12-02": 2
   },
   "featureUsageTotals": {
-    "ai_ustoz_unlimited": 20,
+    "ai_ustoz_unlimited": 22,
     "unlimited_playlists": 9,
     "advanced_hifz_analytics": 3,
     "ai_deep_reasoning_mode": 3,
@@ -2387,7 +2388,7 @@
     "guest_agent_user": {
       "userId": "guest_agent_user",
       "firstSeenAt": "2026-11-25T11:20:29.045Z",
-      "lastSeenAt": "2026-11-25T11:20:29.045Z",
+      "lastSeenAt": "2026-12-02T11:59:29.950Z",
       "platforms": [
         "web"
       ]
@@ -4712,5 +4713,5 @@
       "createdAt": "2026-11-25T05:12:24.650Z"
     }
   ],
-  "updatedAt": "2026-12-01T04:18:23.409Z"
+  "updatedAt": "2026-12-02T11:59:29.950Z"
 }

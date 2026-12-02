@@ -9,6 +9,7 @@ import {
   EditorialEventItem,
   EditorialGalleryItem,
   EditorialNewsItem,
+  EditorialPersistenceDiagnostics,
   EditorialReelItem,
   MediaLibraryAsset,
 } from '../types/editorial';
@@ -430,6 +431,27 @@ export const editorialApi = {
       body: JSON.stringify(payload),
     }),
 
+  adminDiagnostics: (token: string, firebaseIdToken?: string) =>
+    fetchJson<{ ok: boolean; diagnostics: EditorialPersistenceDiagnostics }>('/api/editorial/admin/diagnostics', {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(firebaseIdToken ? { 'X-Firebase-Id-Token': firebaseIdToken } : {}),
+      },
+    }),
+
+  adminReconcile: (token: string) =>
+    fetchJson<{
+      ok: boolean;
+      reconciled: number;
+      remaining: number;
+      failed: number;
+      backfill: { total: number; synced: number; failed: number };
+      diagnostics: EditorialPersistenceDiagnostics;
+    }>('/api/editorial/admin/reconcile', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
   adminUploadMedia: (
     token: string,
     payload: {
@@ -443,16 +465,23 @@ export const editorialApi = {
       publishTitle?: string;
       publishCategory?: string;
     },
-    onProgress?: (percent: number) => void
+    onProgress?: (percent: number) => void,
+    firebaseIdToken?: string
   ): Promise<{
     ok: boolean;
     asset: MediaLibraryAsset;
+    firestoreSynced?: boolean;
+    firestoreError?: string | null;
     publishedItem?: { kind: 'gallery' | 'audio' | 'reel'; id: string; slug: string } | null;
   }> => {
     if (typeof XMLHttpRequest === 'undefined' || !onProgress) {
       return fetchJson('/api/editorial/admin/media/upload', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(firebaseIdToken ? { 'X-Firebase-Id-Token': firebaseIdToken } : {}),
+        },
         body: JSON.stringify(payload),
       });
     }
@@ -461,6 +490,9 @@ export const editorialApi = {
       xhr.open('POST', '/api/editorial/admin/media/upload', true);
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      if (firebaseIdToken) {
+        xhr.setRequestHeader('X-Firebase-Id-Token', firebaseIdToken);
+      }
       xhr.upload.onprogress = (ev) => {
         if (ev.lengthComputable && ev.total > 0) {
           onProgress(Math.min(96, Math.round((ev.loaded / ev.total) * 100)));
@@ -473,7 +505,8 @@ export const editorialApi = {
           if (xhr.status >= 200 && xhr.status < 300) {
             resolve(parsed);
           } else {
-            reject(new Error(parsed?.error || `HTTP ${xhr.status}`));
+            const detail = parsed?.code ? `${parsed.error} [${parsed.code}]` : parsed?.error || `HTTP ${xhr.status}`;
+            reject(new Error(detail));
           }
         } catch {
           reject(new Error(`HTTP ${xhr.status}`));

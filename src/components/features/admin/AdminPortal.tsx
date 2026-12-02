@@ -174,6 +174,7 @@ import {
   changeCurrentAdminPassword,
   getActiveAdminSession,
   getActiveAdminToken,
+  getActiveFirebaseIdToken,
   verifyAdminSessionWithServer,
   AUTHORIZED_ADMIN_EMAIL,
   AUTHORIZED_ADMIN_USERNAME,
@@ -314,6 +315,64 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
   const [backupsList, setBackupsList] = useState<BackupSummaryItem[]>([]);
   const [isCreatingBackup, setIsCreatingBackup] = useState(false);
   const [isRestoringBackupId, setIsRestoringBackupId] = useState<string | null>(null);
+  const [persistenceAudit, setPersistenceAudit] = useState<any | null>(null);
+  const [isLoadingPersistenceAudit, setIsLoadingPersistenceAudit] = useState(false);
+  const [isReconcilingAll, setIsReconcilingAll] = useState(false);
+
+  const loadPersistenceAudit = async () => {
+    const token = getActiveAdminToken();
+    if (!token) return;
+    setIsLoadingPersistenceAudit(true);
+    try {
+      const fbToken = await getActiveFirebaseIdToken().catch(() => null);
+      const res = await fetch('/api/admin/system/persistence-audit', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(fbToken ? { 'X-Firebase-Id-Token': fbToken } : {}),
+        },
+      });
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setPersistenceAudit(json);
+      }
+    } catch {
+      // keep previous state
+    } finally {
+      setIsLoadingPersistenceAudit(false);
+    }
+  };
+
+  const handleReconcileAll = async () => {
+    const token = getActiveAdminToken();
+    if (!token) return;
+    setIsReconcilingAll(true);
+    setSupabaseStatus('Firestore, Qurʼon qorilari va Tahririyat (CMS) maʼlumotlari qayta sinxronlanmoqda...');
+    try {
+      const res = await fetch('/api/admin/firestore/reconcile', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setSupabaseStatus(
+          `Sinxronlash yakunlandi: Server navbati (${json.serverRetryQueue?.flushed ?? 0}), Qurʼon (${json.quranReconciliationQueue?.reconciled ?? 0}), Editorial (${(json.editorialReconciliationQueue?.reconciled ?? 0) + (json.editorialBackfill?.synced ?? 0)} hujjat tasdiqlandi).`
+        );
+      } else {
+        setSupabaseStatus(`Sinxronlash xatosi: ${json?.error || `HTTP ${res.status}`}`);
+      }
+      await loadPersistenceAudit();
+    } catch (err: any) {
+      setSupabaseStatus(`Sinxronlash xatosi: ${err?.message || 'Tarmoq uzilishi'}`);
+    } finally {
+      setIsReconcilingAll(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'supabase') {
+      void loadPersistenceAudit();
+    }
+  }, [activeTab]);
 
   // Prayer times state (All 8 times)
   const [editableTimes, setEditableTimes] = useState<PrayerTimeEntry[]>(
@@ -5807,6 +5866,160 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               {supabaseStatus}
             </div>
           )}
+
+          {/* LIVE UNIFIED INFRASTRUCTURE, STORAGE & 114-SURAH PERSISTENCE DIAGNOSTICS */}
+          <div className="p-4 sm:p-5 rounded-2xl border border-[#c5a869]/30 bg-stone-50/80 dark:bg-[#071614] space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
+                  <Server className="w-4 h-4 text-[#c5a869]" />
+                  <span>Jonli Infratuzilma, Cloud Storage & Maʼlumotlar Barqarorligi Auditi</span>
+                </h4>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                  Haqiqiy real-time tekshiruv — vaqtinchalik disk zaxirasi oʻchirilgan, faqat tasdiqlangan bulut holati koʻrsatiladi.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isLoadingPersistenceAudit}
+                  onClick={() => void loadPersistenceAudit()}
+                >
+                  <span>{isLoadingPersistenceAudit ? 'Tekshirilmoqda...' : 'Qayta tekshirish'}</span>
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={isReconcilingAll}
+                  onClick={() => void handleReconcileAll()}
+                >
+                  <span>{isReconcilingAll ? 'Sinxronlanmoqda...' : 'Barchasini qayta sinxronlash'}</span>
+                </Button>
+              </div>
+            </div>
+
+            {persistenceAudit ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-xl border border-stone-200 dark:border-emerald-900/60 bg-white dark:bg-[#091a18] space-y-1">
+                    <div className="text-[11px] text-stone-500">Firebase Firestore (Primary DB)</div>
+                    <div
+                      className={`font-bold ${
+                        persistenceAudit.firestore?.readReady && persistenceAudit.firestore?.writeReady
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {persistenceAudit.firestore?.readReady && persistenceAudit.firestore?.writeReady
+                        ? `Faol (${persistenceAudit.firestore.latencyMs ?? 0}ms)`
+                        : 'Ulanish / Yozish xatosi'}
+                    </div>
+                    <div className="font-mono text-[10px] text-stone-400 truncate">
+                      {persistenceAudit.firestore?.projectId} · navbat: {persistenceAudit.firestore?.pendingServerRetries ?? 0}
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl border border-stone-200 dark:border-emerald-900/60 bg-white dark:bg-[#091a18] space-y-1">
+                    <div className="text-[11px] text-stone-500">Firebase Cloud Storage (Media/MP3)</div>
+                    <div
+                      className={`font-bold ${
+                        persistenceAudit.storage?.healthy && persistenceAudit.storage?.writable
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {persistenceAudit.storage?.healthy && persistenceAudit.storage?.writable
+                        ? 'Tayyor (Doimiy saqlash)'
+                        : persistenceAudit.storage?.statusCode === 'bucket_not_found'
+                        ? 'XATOLIK: BUCKET TOPILMADI (404)'
+                        : 'XATOLIK / SOZLANMAGAN'}
+                    </div>
+                    <div className="font-mono text-[10px] text-stone-400 truncate">
+                      {persistenceAudit.storage?.bucketName || 'N/A'} ({persistenceAudit.storage?.authMode || 'none'})
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl border border-stone-200 dark:border-emerald-900/60 bg-white dark:bg-[#091a18] space-y-1">
+                    <div className="text-[11px] text-stone-500">Supabase & Oxirgi Zaxira</div>
+                    <div className="font-bold text-stone-800 dark:text-stone-200">
+                      {persistenceAudit.supabase?.enabled ? 'Supabase Faol' : 'Supabase: Ixtiyoriy (Oʻchirilgan)'}
+                    </div>
+                    <div className="font-mono text-[10px] text-stone-400 truncate">
+                      Oxirgi backup:{' '}
+                      {persistenceAudit.backups?.lastBackupAt
+                        ? new Date(persistenceAudit.backups.lastBackupAt).toLocaleString('uz-UZ')
+                        : 'Hali yaratilmagan'}
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-xl border border-stone-200 dark:border-emerald-900/60 bg-white dark:bg-[#091a18] space-y-1">
+                    <div className="text-[11px] text-stone-500">Editorial CMS & Media Holati</div>
+                    <div className="font-bold text-stone-800 dark:text-stone-200">
+                      {persistenceAudit.editorial?.counts?.articles ?? 0} maqola · {persistenceAudit.editorial?.counts?.mediaLibrary ?? 0} media
+                    </div>
+                    <div className="font-mono text-[10px] text-amber-600 dark:text-amber-400">
+                      Navbat: {persistenceAudit.editorial?.pendingReconciliationCount ?? 0} · Eski /uploads/:{' '}
+                      {persistenceAudit.editorial?.brokenLegacyMediaCount ?? 0}
+                    </div>
+                  </div>
+                </div>
+
+                {!(persistenceAudit.storage?.healthy && persistenceAudit.storage?.writable) &&
+                  (persistenceAudit.storage?.messageUz || persistenceAudit.storage?.details) && (
+                    <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+                      <div className="font-bold">Cloud Storage muammosi aniqlandi (fayllar yoʻqolib qolmasligi uchun lokal diskka saqlash bloklangan):</div>
+                      <div>{persistenceAudit.storage.messageUz}</div>
+                      {persistenceAudit.storage.details && (
+                        <div className="font-mono text-[11px] opacity-80">{persistenceAudit.storage.details}</div>
+                      )}
+                    </div>
+                  )}
+
+                {Array.isArray(persistenceAudit.quran?.qarisCoverage) && persistenceAudit.quran.qarisCoverage.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="text-xs font-bold text-stone-800 dark:text-stone-200">
+                      Qurʼon Qorilari — 114 Sura Qamrovi va Doimiy Saqlash Jadvali
+                    </div>
+                    <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-emerald-900/60">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-stone-100 dark:bg-[#0a201d] text-[11px] text-stone-500 dark:text-stone-400">
+                          <tr>
+                            <th className="px-3 py-2">Qori</th>
+                            <th className="px-3 py-2">Manba</th>
+                            <th className="px-3 py-2">Cloud Storage</th>
+                            <th className="px-3 py-2">Jami tayyor</th>
+                            <th className="px-3 py-2">Yetishmayotgan</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-stone-200 dark:divide-emerald-950/60 bg-white dark:bg-[#091a18]">
+                          {persistenceAudit.quran.qarisCoverage.map((q: any) => (
+                            <tr key={q.id}>
+                              <td className="px-3 py-2 font-semibold text-stone-900 dark:text-stone-100">{q.nameUz}</td>
+                              <td className="px-3 py-2 font-mono text-[11px] text-stone-500">{q.audioSourceType}</td>
+                              <td className="px-3 py-2 font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                                {q.firebaseStorageSurahsCount}/114
+                              </td>
+                              <td className="px-3 py-2 font-mono">
+                                {q.publishedSurahsCount}/114
+                              </td>
+                              <td className="px-3 py-2 font-mono text-amber-600 dark:text-amber-400">
+                                {q.missingSurahsCount > 0 ? `${q.missingSurahsCount} sura` : 'Toʻliq (114/114)'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-xs text-stone-500">
+                {isLoadingPersistenceAudit ? 'Infratuzilma auditi yuklanmoqda...' : 'Audit maʼlumotlarini olish uchun «Qayta tekshirish» tugmasini bosing.'}
+              </div>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4 p-4 rounded-xl border border-stone-200 dark:border-emerald-950 bg-stone-50/50 dark:bg-[#071614]/50">

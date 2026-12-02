@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavigationTab } from '../../types';
 import { MapPin, Shield, ExternalLink } from 'lucide-react';
 import { ArchitecturalDivider, ScrollReveal } from '../ui/MotionPrimitives';
 import { DeveloperAttribution } from './DeveloperAttribution';
+import { isAdminAuthenticated } from '../../utils/firebaseClient';
 
 interface FooterProps {
   onSelectTab: (tab: NavigationTab) => void;
@@ -11,9 +12,21 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
   const { t } = useTranslation(['navigation', 'common', 'home']);
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminAuthenticated());
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncAdmin = () => setIsAdmin(isAdminAuthenticated());
+    window.addEventListener('storage', syncAdmin);
+    window.addEventListener('asaka-admin-auth-changed', syncAdmin);
+    return () => {
+      window.removeEventListener('storage', syncAdmin);
+      window.removeEventListener('asaka-admin-auth-changed', syncAdmin);
+    };
+  }, []);
 
   return (
-    <footer className="relative w-full az-liquid-glass border-x-0 border-b-0 rounded-none text-[#334F46] dark:text-[#8FA69D] py-14 pb-28 lg:pb-14 transition-colors overflow-hidden">
+    <footer className="relative w-full bg-[#EFECE3]/75 dark:bg-[#060E0B] border-t border-[#064E3B]/10 dark:border-white/[0.08] text-[#334F46] dark:text-[#8FA69D] py-14 pb-28 md:pb-14 transition-colors overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
@@ -121,22 +134,24 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
               </ul>
             </div>
 
-            {/* Col 4: System and Admin */}
+            {/* Col 4: System & Privacy */}
             <div>
               <h4 className="az-type-overline text-[#091813] dark:text-[#F7F4EC] mb-3.5">
-                {t('navigation:admin', 'Tizim va Maʼmuriyat')}
+                {t('navigation:settings', 'Tizim va Huquqiy')}
               </h4>
               <ul className="space-y-2.5 text-xs font-medium">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => onSelectTab('admin')}
-                    className="hover:text-[#064E3B] dark:hover:text-[#F7F4EC] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Shield className="w-3.5 h-3.5 text-[#C8A85E]" />
-                    <span>{t('navigation:admin', 'Maʼmuriyat konsoli')}</span>
-                  </button>
-                </li>
+                {isAdmin && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => onSelectTab('admin')}
+                      className="hover:text-[#064E3B] dark:hover:text-[#F7F4EC] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Shield className="w-3.5 h-3.5 text-[#C8A85E]" />
+                      <span>{t('navigation:admin', 'Maʼmuriyat konsoli')}</span>
+                    </button>
+                  </li>
+                )}
                 <li>
                   <button
                     type="button"
