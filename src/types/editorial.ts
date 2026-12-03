@@ -347,7 +347,7 @@ export interface LentaFeedItem {
     | 'announcement'
     | 'event';
   filterBucket: Exclude<LentaFilterKey, 'all' | 'latest'>;
-  platform?: 'facebook' | 'instagram' | 'youtube' | 'direct' | 'asaka_ziyo';
+  platform?: 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'direct' | 'asaka_ziyo';
   contentType?: string;
   title: string;
   summary: string;

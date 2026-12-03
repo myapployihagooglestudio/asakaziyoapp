@@ -44,6 +44,8 @@ import { EditorialCmsService } from './src/services/editorialCmsServer';
 import { createEditorialCmsRouter } from './server/editorialCmsRouter';
 import { UnifiedAuthService, EmployeeRole } from './src/services/unifiedAuthService';
 import { createUnifiedAuthRouter } from './server/unifiedAuthRouter';
+import { CommunityIdentity, CommunityService } from './server/communityService';
+import { createCommunityRouter } from './server/communityRouter';
 import {
   buildRobotsTxt,
   buildRssFeedXml,
@@ -604,6 +606,8 @@ const ADMIN_PANEL_ALLOWED_ROLES = new Set<EmployeeRole>([
   'ADMIN',
   'EDITOR',
   'MEDIA_MANAGER',
+  'MODERATOR',
+  'OPERATOR',
 ]);
 
 async function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
@@ -1855,6 +1859,48 @@ app.get('/api/admin/session', async (req: Request, res: Response) => {
       success: false,
       authenticated: false,
       error: 'Administrator sessiyasi topilmadi.',
+    });
+  }
+
+  // Verify unified RBAC employee access tokens (az_acc_...)
+  if (unifiedAuthServiceRef && token.startsWith('az_acc_')) {
+    const verified = unifiedAuthServiceRef.verifyAccessToken(token);
+    if (!verified.ok) {
+      return res.status(401).json({
+        success: false,
+        authenticated: false,
+        error: 'Xodim sessiyasi muddati tugagan yoki yaroqsiz.',
+      });
+    }
+    if (verified.subjectType !== 'employee') {
+      return res.status(403).json({
+        success: false,
+        authenticated: false,
+        code: 'FORBIDDEN_USER_ROLE',
+        error: 'Ruxsat rad etildi: Maʼmuriyat boʻlimi faqat vakolatli admin va xodimlar uchun.',
+      });
+    }
+    if (!ADMIN_PANEL_ALLOWED_ROLES.has(verified.employee.role) || verified.employee.status !== 'active') {
+      return res.status(403).json({
+        success: false,
+        authenticated: false,
+        code: 'INSUFFICIENT_ROLE',
+        error: 'Ruxsat rad etildi: Sizning hisobingiz Maʼmuriyat boʻlimiga kirish huquqiga ega emas.',
+      });
+    }
+    return res.json({
+      success: true,
+      authenticated: true,
+      admin: {
+        uid: verified.employee.employeeId,
+        username: verified.employee.loginId,
+        email: verified.employee.email,
+        displayName: verified.employee.fullName || verified.employee.loginId,
+        role: verified.employee.role,
+        permissions: verified.employee.permissions || [],
+        isActive: verified.employee.status === 'active',
+        lastLoginAt: verified.employee.lastLoginAt,
+      },
     });
   }
 
@@ -8552,6 +8598,79 @@ function triggerEcosystemSync(
     // Non-blocking sync hook must never affect primary Web/Admin write response
   }
 }
+
+// ASAKA ZIYO Social Community Ecosystem («Hamjamiyat») Router
+const communityService = new CommunityService({
+  dataDir: DATA_DIR,
+  writeFirestoreDoc: (col, docId, data) => serverWriteFirestoreDoc(col, docId, data),
+});
+
+function resolveCommunityIdentityFromRequest(req: Request): CommunityIdentity {
+  const authHeader = String(req.headers.authorization || '');
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
+  const token = bearerToken || queryToken || extractAdminTokenFromRequest(req) || '';
+
+  if (token && unifiedAuthServiceRef && token.startsWith('az_acc_')) {
+    const verified = unifiedAuthServiceRef.verifyAccessToken(token);
+    if (verified.ok) {
+      if (verified.subjectType === 'employee') {
+        const isStaff =
+          verified.employee.status === 'active' &&
+          ADMIN_PANEL_ALLOWED_ROLES.has(verified.employee.role);
+        return {
+          userId: verified.employee.employeeId,
+          displayName: verified.employee.fullName || verified.employee.loginId,
+          username: verified.employee.loginId,
+          avatarUrl: verified.employee.avatarUrl,
+          isStaffAdmin: isStaff,
+          staffRole: verified.employee.role,
+        };
+      }
+      const fullName = [verified.user.firstName, verified.user.lastName].filter(Boolean).join(' ').trim();
+      return {
+        userId: verified.user.internalUserId,
+        displayName: fullName || verified.user.telegramUsername || 'ASAKA ZIYO Aʼzosi',
+        username: verified.user.telegramUsername || verified.user.internalUserId.slice(0, 20),
+        avatarUrl: verified.user.photoUrl,
+        isStaffAdmin: false,
+      };
+    }
+  }
+
+  if (token) {
+    const verifiedAdmin = verifyServerSessionToken(token);
+    if (verifiedAdmin && verifiedAdmin.isActive) {
+      return {
+        userId: verifiedAdmin.uid,
+        displayName: 'ASAKA ZIYO Maʼmuriyati',
+        username: verifiedAdmin.username || 'menageradmin',
+        avatarUrl: '/images/asaka-ziyo-logo-seal.jpg',
+        isStaffAdmin: true,
+        staffRole: verifiedAdmin.role,
+      };
+    }
+  }
+
+  const rawUid = String(req.headers['x-community-user-id'] || req.query.userId || '').trim();
+  const safeUid = rawUid.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 64) || 'guest_asaka';
+  const rawName = String(req.headers['x-community-user-name'] || req.query.displayName || '').trim();
+  const safeName = rawName.slice(0, 80) || 'ASAKA ZIYO Foydalanuvchisi';
+  return {
+    userId: safeUid,
+    displayName: safeName,
+    username: safeUid.slice(0, 24),
+    isStaffAdmin: false,
+  };
+}
+
+app.use(
+  '/api/community',
+  createCommunityRouter({
+    service: communityService,
+    resolveIdentity: resolveCommunityIdentityFromRequest,
+  })
+);
 
 // Explicit API 404 JSON Guard — prevents any /api/* request from falling through to Vite/SPA index.html
 app.all('/api/*', (req: Request, res: Response) => {

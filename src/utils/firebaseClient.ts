@@ -83,6 +83,44 @@ export const AUTHORIZED_ADMIN_EMAIL = 'asakaziyo0@gmail.com';
 export const AUTHORIZED_ADMIN_UID = 'admin-asakaziyo0';
 export const NAMED_FIRESTORE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
 const ADMIN_SESSION_STORAGE_KEY = 'asaka_ziyo_admin_session_v1';
+const ADMIN_TOKEN_FALLBACK_KEY = 'asaka_ziyo_admin_token_v1';
+const UNIFIED_AUTH_STORAGE_KEY = 'asaka_ziyo_unified_auth_v1';
+
+export const AUTHORIZED_ADMIN_ROLES = new Set<string>([
+  'SUPER_ADMIN',
+  'ADMIN',
+  'CONTENT_ADMIN',
+  'PRAYER_ADMIN',
+  'EDITOR',
+  'MEDIA_MANAGER',
+  'MODERATOR',
+  'OPERATOR',
+  'NOTIFICATION_ADMIN',
+  'VIEWER',
+]);
+
+function isValidAdminToken(token: unknown): token is string {
+  return (
+    typeof token === 'string' &&
+    (token.startsWith('asaka_admin_') || token.startsWith('az_acc_'))
+  );
+}
+
+function isAuthorizedAdminProfile(admin: Partial<AdminUser> | null | undefined): admin is AdminUser {
+  if (!admin || !admin.isActive) return false;
+  if (admin.username === AUTHORIZED_ADMIN_USERNAME) return true;
+  return Boolean(admin.role && AUTHORIZED_ADMIN_ROLES.has(String(admin.role)));
+}
+
+function notifyAdminAuthChanged(): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('asaka-admin-auth-changed'));
+    }
+  } catch {
+    // ignore
+  }
+}
 
 let activeAdminSession: AdminUser | null = null;
 let activeAdminServerToken: string | null = null;
@@ -95,17 +133,52 @@ function loadAdminSessionFromStorage(): AdminUser | null {
         (window.localStorage && window.localStorage.getItem(ADMIN_SESSION_STORAGE_KEY));
       if (raw) {
         const parsed = JSON.parse(raw);
+        // Canonical format: { admin, token }
         if (
           parsed &&
           parsed.admin &&
-          parsed.admin.username === AUTHORIZED_ADMIN_USERNAME &&
-          parsed.admin.isActive &&
-          typeof parsed.token === 'string' &&
-          parsed.token.startsWith('asaka_admin_')
+          isAuthorizedAdminProfile(parsed.admin) &&
+          isValidAdminToken(parsed.token)
         ) {
           activeAdminSession = parsed.admin;
           activeAdminServerToken = parsed.token;
           return parsed.admin;
+        }
+        // Backwards-compatible recovery for older flat employee object + separate token key
+        const fallbackToken =
+          window.localStorage?.getItem(ADMIN_TOKEN_FALLBACK_KEY) || '';
+        if (parsed && !parsed.admin && isAuthorizedAdminProfile(parsed) && isValidAdminToken(fallbackToken)) {
+          activeAdminSession = parsed as AdminUser;
+          activeAdminServerToken = fallbackToken;
+          return activeAdminSession;
+        }
+      }
+
+      // Secondary recovery directly from active unified employee session
+      const unifiedRaw = window.localStorage?.getItem(UNIFIED_AUTH_STORAGE_KEY);
+      if (unifiedRaw) {
+        const unified = JSON.parse(unifiedRaw);
+        if (
+          unified?.subjectType === 'employee' &&
+          unified?.employee &&
+          unified.employee.status === 'active' &&
+          AUTHORIZED_ADMIN_ROLES.has(String(unified.employee.role)) &&
+          isValidAdminToken(unified.accessToken)
+        ) {
+          const recovered: AdminUser = {
+            uid: unified.employee.employeeId,
+            username: unified.employee.loginId,
+            email: unified.employee.email || '',
+            displayName: unified.employee.fullName || unified.employee.loginId,
+            role: normalizeRole(unified.employee.role),
+            isActive: true,
+            createdAt: unified.employee.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            lastLoginAt: unified.employee.lastLoginAt,
+          };
+          activeAdminSession = recovered;
+          activeAdminServerToken = unified.accessToken;
+          return recovered;
         }
       }
     }
@@ -124,11 +197,15 @@ export function saveAdminSessionToStorage(adminProfile: AdminUser, serverToken: 
     if (typeof window !== 'undefined') {
       const serialized = JSON.stringify({ admin: adminProfile, token: serverToken });
       if (window.sessionStorage) window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, serialized);
-      if (window.localStorage) window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, serialized);
+      if (window.localStorage) {
+        window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, serialized);
+        window.localStorage.setItem(ADMIN_TOKEN_FALLBACK_KEY, serverToken);
+      }
     }
   } catch {
     // ignore
   }
+  notifyAdminAuthChanged();
 }
 
 function clearLocalAdminSessionStorage(): void {
@@ -137,19 +214,22 @@ function clearLocalAdminSessionStorage(): void {
   try {
     if (typeof window !== 'undefined') {
       if (window.sessionStorage) window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
-      if (window.localStorage) window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+      if (window.localStorage) {
+        window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+        window.localStorage.removeItem(ADMIN_TOKEN_FALLBACK_KEY);
+      }
     }
   } catch {
     // ignore
   }
+  notifyAdminAuthChanged();
 }
 
 export function getActiveAdminSession(): AdminUser | null {
   if (
     activeAdminSession &&
-    activeAdminSession.username === AUTHORIZED_ADMIN_USERNAME &&
-    activeAdminSession.isActive &&
-    activeAdminServerToken
+    isAuthorizedAdminProfile(activeAdminSession) &&
+    isValidAdminToken(activeAdminServerToken)
   ) {
     return activeAdminSession;
   }
@@ -184,15 +264,13 @@ export function isAdminAuthenticated(): boolean {
   const token = getActiveAdminToken();
   return Boolean(
     session &&
-      session.username === AUTHORIZED_ADMIN_USERNAME &&
-      session.isActive &&
-      token &&
-      token.startsWith('asaka_admin_')
+      isAuthorizedAdminProfile(session) &&
+      isValidAdminToken(token)
   );
 }
 
 /**
- * Verifies the active administrator session with the backend server (/api/admin/session)
+ * Verifies the active administrator/employee session with the backend server (/api/admin/session)
  * using HttpOnly session cookies and/or Bearer token.
  */
 export async function verifyAdminSessionWithServer(): Promise<AdminUser | null> {
@@ -212,21 +290,27 @@ export async function verifyAdminSessionWithServer(): Promise<AdminUser | null> 
       return null;
     }
     const data = await resp.json();
-    if (!data?.authenticated || !data?.admin || data.admin.username !== AUTHORIZED_ADMIN_USERNAME) {
+    if (!data?.authenticated || !data?.admin || !isAuthorizedAdminProfile(data.admin)) {
       clearLocalAdminSessionStorage();
       return null;
     }
     const verifiedAdmin: AdminUser = {
       uid: data.admin.uid || AUTHORIZED_ADMIN_UID,
       email: data.admin.email || AUTHORIZED_ADMIN_EMAIL,
-      username: AUTHORIZED_ADMIN_USERNAME,
-      displayName: data.admin.displayName || 'Asaka Ziyo Bosh Maʼmuri',
-      role: 'SUPER_ADMIN',
-      isActive: true,
+      username: data.admin.username || AUTHORIZED_ADMIN_USERNAME,
+      displayName: data.admin.displayName || 'Asaka Ziyo Maʼmuri',
+      role: normalizeRole(String(data.admin.role || 'SUPER_ADMIN')),
+      isActive: data.admin.isActive !== false,
       createdAt: activeAdminSession?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      lastLoginAt: data.admin.lastLoginAt,
     };
     activeAdminSession = verifiedAdmin;
+    if (token) {
+      saveAdminSessionToStorage(verifiedAdmin, token);
+    } else {
+      notifyAdminAuthChanged();
+    }
     return verifiedAdmin;
   } catch {
     return getActiveAdminSession();
@@ -514,20 +598,21 @@ export async function fetchAdminProfile(uid: string): Promise<AdminUser | null> 
 }
 
 function normalizeRole(role: string): UserRole {
-  if (role === 'superadmin' || role === 'SUPER_ADMIN') return 'SUPER_ADMIN';
-  if (role === 'CONTENT_ADMIN') return 'CONTENT_ADMIN';
-  if (role === 'PRAYER_ADMIN') return 'PRAYER_ADMIN';
-  if (role === 'EDITOR') return 'EDITOR';
-  if (role === 'NOTIFICATION_ADMIN') return 'NOTIFICATION_ADMIN';
-  if (role === 'VIEWER') return 'VIEWER';
-  if (role === 'admin') return 'SUPER_ADMIN';
-  return 'SUPER_ADMIN';
+  const upper = String(role || '').toUpperCase();
+  if (upper === 'SUPERADMIN' || upper === 'SUPER_ADMIN') return 'SUPER_ADMIN';
+  if (upper === 'ADMIN') return 'CONTENT_ADMIN';
+  if (upper === 'CONTENT_ADMIN') return 'CONTENT_ADMIN';
+  if (upper === 'PRAYER_ADMIN') return 'PRAYER_ADMIN';
+  if (upper === 'EDITOR' || upper === 'MEDIA_MANAGER') return 'EDITOR';
+  if (upper === 'MODERATOR' || upper === 'OPERATOR') return 'NOTIFICATION_ADMIN';
+  if (upper === 'NOTIFICATION_ADMIN') return 'NOTIFICATION_ADMIN';
+  if (upper === 'VIEWER') return 'VIEWER';
+  return 'VIEWER';
 }
 
 /**
- * Authenticates the single authorized administrator exclusively via username ("menageradmin")
- * and password against the secure backend endpoint POST /api/admin/auth.
- * Ordinary users, email-based logins, and Google Sign-In are strictly rejected.
+ * Authenticates authorized Super Admin (via POST /api/admin/auth) OR RBAC staff/employees
+ * (via POST /api/auth/employee/login). Standard user accounts are strictly rejected.
  */
 export async function signInAdmin(
   usernameInput: string,
@@ -538,70 +623,101 @@ export async function signInAdmin(
     throw new Error('Administrator logini va paroli kiritilishi shart.');
   }
 
-  if (cleanUsername !== AUTHORIZED_ADMIN_USERNAME) {
-    throw new Error('Kirish rad etildi: Administrator foydalanuvchi nomi (login) notoʻgʻri.');
+  // Path A: Primary Super Admin login
+  if (cleanUsername === AUTHORIZED_ADMIN_USERNAME) {
+    const resp = await fetch('/api/admin/auth', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: cleanUsername,
+        password: pass,
+      }),
+    });
+
+    if (!resp.ok) {
+      const errJson = await resp.json().catch(() => ({}));
+      throw new Error(errJson.error || 'Administrator foydalanuvchi nomi (login) yoki parol notoʻgʻri kiritildi.');
+    }
+
+    const json = await resp.json();
+    if (!json.success || !json.token) {
+      throw new Error('Administrator sessiya tokenini olishda xatolik yuz berdi.');
+    }
+
+    const serverToken: string = json.token;
+    const serverAdminData: any = json.admin || {};
+
+    let signedInFirebaseUser: User | null = null;
+    if (json.firebaseCustomToken && typeof json.firebaseCustomToken === 'string') {
+      try {
+        const cred = await signInWithCustomToken(auth, json.firebaseCustomToken);
+        signedInFirebaseUser = cred.user;
+      } catch {
+        signedInFirebaseUser = null;
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const adminProfile: AdminUser = {
+      uid: serverAdminData.uid || AUTHORIZED_ADMIN_UID,
+      email: AUTHORIZED_ADMIN_EMAIL,
+      username: AUTHORIZED_ADMIN_USERNAME,
+      displayName: serverAdminData.displayName || 'Asaka Ziyo Bosh Maʼmuri',
+      role: 'SUPER_ADMIN',
+      isActive: true,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      lastLoginAt: serverAdminData.lastLoginAt || nowIso,
+    };
+
+    saveAdminSessionToStorage(adminProfile, serverToken);
+    return { user: signedInFirebaseUser, admin: adminProfile };
   }
 
-  const resp = await fetch('/api/admin/auth', {
+  // Path B: Unified RBAC Employee login (Admin / Editor / Media Manager / Moderator / Operator)
+  const empResp = await fetch('/api/auth/employee/login', {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      username: cleanUsername,
+      loginId: cleanUsername,
       password: pass,
     }),
   });
 
-  if (!resp.ok) {
-    const errJson = await resp.json().catch(() => ({}));
-    throw new Error(errJson.error || 'Administrator foydalanuvchi nomi (login) yoki parol notoʻgʻri kiritildi.');
+  if (!empResp.ok) {
+    const errJson = await empResp.json().catch(() => ({}));
+    throw new Error(
+      errJson.error || 'Kirish rad etildi: Xodim logini yoki parol notoʻgʻri, yoxud ruxsat mavjud emas.'
+    );
   }
 
-  const json = await resp.json();
-  if (!json.success || !json.token) {
-    throw new Error('Administrator sessiya tokenini olishda xatolik yuz berdi.');
+  const empJson = await empResp.json();
+  if (!empJson.ok || !empJson.employee || !empJson.accessToken) {
+    throw new Error(empJson.error || 'Xodim sessiyasini tasdiqlab boʻlmadi.');
   }
 
-  const serverToken: string = json.token;
-  const serverAdminData: any = json.admin || {};
-
-  let signedInFirebaseUser: User | null = null;
-  if (json.firebaseCustomToken && typeof json.firebaseCustomToken === 'string') {
-    try {
-      const cred = await signInWithCustomToken(auth, json.firebaseCustomToken);
-      signedInFirebaseUser = cred.user;
-    } catch {
-      signedInFirebaseUser = null;
-    }
+  const emp = empJson.employee;
+  if (emp.status !== 'active' || !AUTHORIZED_ADMIN_ROLES.has(String(emp.role))) {
+    throw new Error('Ruxsat rad etildi: Sizning hisobingiz Maʼmuriyat boʻlimiga kirish huquqiga ega emas.');
   }
 
   const nowIso = new Date().toISOString();
   const adminProfile: AdminUser = {
-    uid: serverAdminData.uid || AUTHORIZED_ADMIN_UID,
-    email: AUTHORIZED_ADMIN_EMAIL,
-    username: AUTHORIZED_ADMIN_USERNAME,
-    displayName: serverAdminData.displayName || 'Asaka Ziyo Bosh Maʼmuri',
-    role: 'SUPER_ADMIN',
+    uid: emp.employeeId,
+    email: emp.email || '',
+    username: emp.loginId,
+    displayName: emp.fullName || emp.loginId,
+    role: normalizeRole(emp.role),
     isActive: true,
-    createdAt: nowIso,
+    createdAt: emp.createdAt || nowIso,
     updatedAt: nowIso,
-    lastLoginAt: serverAdminData.lastLoginAt || nowIso,
+    lastLoginAt: emp.lastLoginAt || nowIso,
   };
 
-  activeAdminSession = adminProfile;
-  activeAdminServerToken = serverToken;
-
-  try {
-    if (typeof window !== 'undefined') {
-      const serialized = JSON.stringify({ admin: adminProfile, token: serverToken });
-      if (window.sessionStorage) window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, serialized);
-      if (window.localStorage) window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, serialized);
-    }
-  } catch {
-    // ignore storage errors
-  }
-
-  return { user: signedInFirebaseUser, admin: adminProfile };
+  saveAdminSessionToStorage(adminProfile, empJson.legacyAdminToken || empJson.accessToken);
+  return { user: null, admin: adminProfile };
 }
 
 /**

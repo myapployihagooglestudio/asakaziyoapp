@@ -102,28 +102,43 @@ export function saveUnifiedAuthSession(
 
     if (session.subjectType === 'user' && session.user?.internalUserId) {
       setCanonicalEcosystemUserId(session.user.internalUserId);
+      // Ensure standard users never retain stale admin credentials in browser storage
+      window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+      window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+      window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
     } else if (session.subjectType === 'employee' && session.employee?.employeeId) {
       setCanonicalEcosystemUserId(session.employee.employeeId);
       const adminToken = legacyAdminToken || session.accessToken;
-      const canAccessAdmin = ['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'MEDIA_MANAGER'].includes(
-        session.employee.role
-      );
-      if (canAccessAdmin && adminToken) {
-        window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, adminToken);
-        window.localStorage.setItem(
-          ADMIN_SESSION_STORAGE_KEY,
-          JSON.stringify({
-            uid: session.employee.employeeId,
-            username: session.employee.loginId,
-            email: session.employee.email,
-            displayName: session.employee.fullName,
-            role: session.employee.role,
-            isActive: session.employee.status === 'active',
-          })
+      const canAccessAdmin =
+        session.employee.status === 'active' &&
+        ['SUPER_ADMIN', 'ADMIN', 'EDITOR', 'MEDIA_MANAGER', 'MODERATOR', 'OPERATOR'].includes(
+          session.employee.role
         );
+      if (canAccessAdmin && adminToken) {
+        const nowIso = new Date().toISOString();
+        const adminProfile = {
+          uid: session.employee.employeeId,
+          username: session.employee.loginId,
+          email: session.employee.email,
+          displayName: session.employee.fullName || session.employee.loginId,
+          role: session.employee.role,
+          isActive: session.employee.status === 'active',
+          createdAt: session.employee.createdAt || nowIso,
+          updatedAt: nowIso,
+          lastLoginAt: session.employee.lastLoginAt || nowIso,
+        };
+        const serialized = JSON.stringify({ admin: adminProfile, token: adminToken });
+        window.localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, adminToken);
+        window.localStorage.setItem(ADMIN_SESSION_STORAGE_KEY, serialized);
+        window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, serialized);
+      } else {
+        window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+        window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+        window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
       }
     }
     window.dispatchEvent(new CustomEvent(AUTH_CHANGE_EVENT, { detail: session }));
+    window.dispatchEvent(new CustomEvent('asaka-admin-auth-changed', { detail: session }));
   } catch {
     // ignore storage errors
   }
@@ -135,7 +150,9 @@ export function clearUnifiedAuthSession(): void {
     window.localStorage.removeItem(AUTH_STORAGE_KEY);
     window.localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
     window.localStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+    window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
     window.dispatchEvent(new CustomEvent(AUTH_CHANGE_EVENT, { detail: null }));
+    window.dispatchEvent(new CustomEvent('asaka-admin-auth-changed', { detail: null }));
   } catch {
     // ignore
   }

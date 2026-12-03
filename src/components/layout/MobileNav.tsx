@@ -51,6 +51,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     if (id === 'all_sections') {
       return [
         'all_sections',
+        'community',
         'hadith',
         'dhikr',
         'ai_assistant',

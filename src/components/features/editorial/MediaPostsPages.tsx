@@ -21,6 +21,7 @@ import {
 import { NavigationTab, SupportedLocale } from '../../../types';
 import { SocialMediaPost } from '../../../services/socialMediaPostsHelper';
 import { EditorialBreadcrumbs, EditorialImage, EditorialLoadingSkeleton, localizeUi } from './EditorialShared';
+import { UniversalMediaEmbed } from '../../ui/UniversalMediaEmbed';
 import {
   OfflineSavedVideo,
   StorageQuotaInfo,
@@ -36,9 +37,10 @@ import {
 
 export type PostsTabKey =
   | 'all'
-  | 'facebook'
-  | 'instagram'
   | 'youtube'
+  | 'instagram'
+  | 'facebook'
+  | 'tiktok'
   | 'reels'
   | 'shorts'
   | 'photos'
@@ -46,9 +48,10 @@ export type PostsTabKey =
 
 const POST_TABS: Array<{ key: PostsTabKey; label: string }> = [
   { key: 'all', label: 'Barchasi' },
-  { key: 'facebook', label: 'Facebook' },
-  { key: 'instagram', label: 'Instagram' },
   { key: 'youtube', label: 'YouTube' },
+  { key: 'instagram', label: 'Instagram' },
+  { key: 'facebook', label: 'Facebook' },
+  { key: 'tiktok', label: 'TikTok' },
   { key: 'reels', label: 'Reels' },
   { key: 'shorts', label: 'Shorts' },
   { key: 'photos', label: 'Rasmlar' },
@@ -74,6 +77,8 @@ function platformBadge(platform: SocialMediaPost['platform']): { label: string; 
       return { label: 'Instagram', cls: 'bg-pink-600 text-white' };
     case 'youtube':
       return { label: 'YouTube', cls: 'bg-red-600 text-white' };
+    case 'tiktok':
+      return { label: 'TikTok', cls: 'bg-neutral-900 text-white' };
     default:
       return { label: 'ASAKA ZIYO', cls: 'bg-[#064E3B] text-[#F7F4EC]' };
   }
@@ -640,11 +645,6 @@ export const MediaPostDetailPage: React.FC<{
     post.platform === 'direct' &&
     Boolean(post.mediaUrl) &&
     (post.contentType === 'video' || post.contentType === 'reel' || post.contentType === 'short' || (post.mimeType || '').startsWith('video/'));
-  const isDirectPhoto =
-    post.platform === 'direct' &&
-    Boolean(post.mediaUrl) &&
-    !isDirectVideo;
-  const isVertical = post.contentType === 'reel' || post.contentType === 'short';
   const fav = isFavorited ? isFavorited(`post:${post.id}`) : false;
 
   const handleSaveOffline = async () => {
@@ -745,34 +745,20 @@ export const MediaPostDetailPage: React.FC<{
         </div>
       )}
 
-      {/* Media Stage */}
+      {/* Universal Responsive Media Stage */}
       <div className="rounded-2xl overflow-hidden border border-[#064E3B]/15 dark:border-white/10 bg-[#071510]">
-        {isDirectVideo ? (
-          <video
-            src={offlineBlobUrl || post.mediaUrl}
-            poster={post.previewImage || undefined}
-            controls
-            playsInline
-            className={`w-full bg-black ${isVertical ? 'max-h-[75vh] mx-auto' : 'aspect-video'}`}
-          />
-        ) : isDirectPhoto ? (
-          <EditorialImage src={post.mediaUrl || post.previewImage} alt={post.title} className="w-full max-h-[72vh] object-contain bg-black" eager />
-        ) : post.embedUrl ? (
-          <div className={`w-full ${isVertical ? 'max-w-md mx-auto aspect-[9/16]' : 'aspect-video'}`}>
-            <iframe
-              src={post.embedUrl}
-              title={post.title}
-              className="w-full h-full border-0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              loading="lazy"
-            />
-          </div>
-        ) : (
-          <div className="relative">
-            <EditorialImage src={post.previewImage} alt={post.title} className="w-full max-h-[520px] object-cover" eager />
-          </div>
-        )}
+        <UniversalMediaEmbed
+          platform={post.platform}
+          contentType={post.contentType}
+          aspectRatio={post.aspectRatio}
+          originalUrl={post.originalUrl}
+          embedUrl={post.embedUrl}
+          mediaUrl={offlineBlobUrl || post.mediaUrl}
+          previewImage={post.previewImage}
+          title={post.title}
+          externalAvailability={post.externalAvailability}
+          availabilityMessage={post.availabilityMessage}
+        />
       </div>
 
       {/* Metadata & Actions */}

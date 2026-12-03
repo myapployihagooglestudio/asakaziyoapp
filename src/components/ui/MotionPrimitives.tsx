@@ -59,13 +59,12 @@ export const StaggerGrid: React.FC<StaggerGridProps> = ({
     <motion.div
       className={className}
       initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.08 }}
+      animate="visible"
       variants={{
         hidden: {},
         visible: {
           transition: {
-            staggerChildren: staggerDelay,
+            staggerChildren: Math.min(staggerDelay, 0.03),
           },
         },
       }}

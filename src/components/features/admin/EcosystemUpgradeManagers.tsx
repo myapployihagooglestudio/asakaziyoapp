@@ -27,10 +27,13 @@ import {
   triggerReplayBrandIntro,
 } from '../../../utils/unifiedAuthClient';
 import {
+  detectSocialUrlStatic,
+  MediaAspectRatio,
   SocialMediaContentType,
   SocialMediaPlatform,
   SocialMediaPost,
 } from '../../../services/socialMediaPostsHelper';
+import { UniversalMediaEmbed } from '../../ui/UniversalMediaEmbed';
 
 function getAdminAuthHeaders(extra?: Record<string, string>): Record<string, string> {
   const token = getActiveAdminToken() || getStoredUnifiedAuth()?.accessToken || '';
@@ -65,7 +68,11 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
   const [resolveNote, setResolveNote] = useState<string | null>(null);
   const [platform, setPlatform] = useState<SocialMediaPlatform>('youtube');
   const [contentType, setContentType] = useState<SocialMediaContentType>('video');
+  const [aspectRatio, setAspectRatio] = useState<MediaAspectRatio>('auto');
   const [embedUrl, setEmbedUrl] = useState('');
+  const [urlInvalidWarning, setUrlInvalidWarning] = useState<string | null>(null);
+  const [externalAvailability, setExternalAvailability] = useState<'active' | 'unavailable_or_private' | 'unchecked'>('active');
+  const [availabilityMessage, setAvailabilityMessage] = useState<string>('');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [previewImage, setPreviewImage] = useState('');
@@ -108,8 +115,12 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
     setEditingId(null);
     setUrlInput('');
     setResolveNote(null);
+    setUrlInvalidWarning(null);
+    setExternalAvailability('active');
+    setAvailabilityMessage('');
     setPlatform('youtube');
     setContentType('video');
+    setAspectRatio('auto');
     setEmbedUrl('');
     setTitle('');
     setDescription('');
@@ -129,7 +140,19 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
     if (!urlInput.trim()) return;
     setResolvingUrl(true);
     setResolveNote(null);
+    setUrlInvalidWarning(null);
     setError(null);
+
+    const staticCheck = detectSocialUrlStatic(urlInput.trim());
+    if (!staticCheck.valid) {
+      setUrlInvalidWarning(
+        staticCheck.error ||
+          'Havola qoʻllab-quvvatlanmaydi. YouTube, Facebook, Instagram, TikTok yoki toʻgʻridan-toʻgʻri MP4/rasm havolasini kiriting.'
+      );
+      setResolvingUrl(false);
+      return;
+    }
+
     try {
       const res = await fetch('/api/editorial/admin/posts/resolve-url', {
         method: 'POST',
@@ -138,28 +161,47 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
       });
       const data = await res.json();
       if (!res.ok || !data?.ok) {
-        setResolveNote(data?.reason || data?.error || 'Havolani aniqlab boʻlmadi.');
+        setUrlInvalidWarning(data?.reason || data?.error || 'Havolani aniqlab boʻlmadi.');
         return;
       }
       setPlatform(data.platform);
       setContentType(data.contentType);
+      setAspectRatio(data.aspectRatio || staticCheck.aspectRatio || 'auto');
       setUrlInput(data.normalizedUrl || urlInput.trim());
       setEmbedUrl(data.embedUrl || '');
       if (data.suggestedTitle) setTitle(data.suggestedTitle);
       if (data.suggestedDescription) setDescription(data.suggestedDescription);
       if (data.suggestedPreviewImage) setPreviewImage(data.suggestedPreviewImage);
       if (data.suggestedAuthor) setAuthorName(data.suggestedAuthor);
-      setMediaUrl('');
+      if (data.platform === 'direct') {
+        setMediaUrl(data.normalizedUrl || urlInput.trim());
+      } else {
+        setMediaUrl('');
+      }
       setMediaAssetId('');
 
-      if (data.resolvedMetadata) {
-        setResolveNote(
-          `Muvaffaqiyatli aniqlandi: ${String(data.platform).toUpperCase()} (${data.contentType}). Preview tayyor!`
+      if (data.embedRestricted) {
+        setExternalAvailability('unavailable_or_private');
+        setAvailabilityMessage(
+          data.reason ||
+            'Bu post yopiq (private), oʻchirilgan yoki platforma tomonidan embed cheklangan.'
         );
-      } else {
         setResolveNote(
           data.reason ||
-            'Platforma maxfiylik cheklovi sabab sarlavha/muqova avtomatik olinmadi. Qoʻlda toʻldirishingiz mumkin.'
+            'Diqqat: ushbu video/post private yoki embed cheklangan. Muqobil yechim: ommaviy (public) havola kiriting yoki MP4 faylni toʻgʻridan-toʻgʻri yuklang.'
+        );
+      } else if (data.resolvedMetadata) {
+        setExternalAvailability('active');
+        setAvailabilityMessage('');
+        setResolveNote(
+          `Muvaffaqiyatli aniqlandi: ${String(data.platform).toUpperCase()} (${data.contentType}). Quyidagi jonli preview orqali tekshiring!`
+        );
+      } else {
+        setExternalAvailability('active');
+        setAvailabilityMessage('');
+        setResolveNote(
+          data.reason ||
+            'Platforma aniqlandi. Quyidagi jonli preview orqali koʻrinishini tekshirib, sarlavhani kiriting.'
         );
       }
     } catch (err: any) {
@@ -224,15 +266,24 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
       setError('Sarlavha kiritilishi shart.');
       return;
     }
+    const candidateUrl = urlInput.trim() || mediaUrl.trim();
+    if (platform !== 'direct' && candidateUrl) {
+      const check = detectSocialUrlStatic(candidateUrl);
+      if (!check.valid) {
+        setError(check.error || 'Havola notoʻgʻri yoki qoʻllab-quvvatlanmaydi.');
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
     try {
       const payload = {
         id: editingId || undefined,
         platform,
-        originalUrl: urlInput.trim() || mediaUrl,
+        originalUrl: candidateUrl,
         embedUrl: embedUrl.trim() || undefined,
         contentType,
+        aspectRatio,
         title: title.trim(),
         description: description.trim(),
         previewImage: previewImage.trim(),
@@ -248,6 +299,8 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
           .filter(Boolean),
         status,
         displayOrder: Number(displayOrder) || 0,
+        externalAvailability,
+        availabilityMessage: availabilityMessage || undefined,
       };
 
       const res = await fetch('/api/editorial/admin/posts', {
@@ -312,8 +365,11 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
     setEditingId(post.id);
     setPlatform(post.platform);
     setContentType(post.contentType);
+    setAspectRatio(post.aspectRatio || 'auto');
     setUrlInput(post.originalUrl || '');
     setEmbedUrl(post.embedUrl || '');
+    setExternalAvailability(post.externalAvailability || 'active');
+    setAvailabilityMessage(post.availabilityMessage || '');
     setTitle(post.title);
     setDescription(post.description || '');
     setPreviewImage(post.previewImage || '');
@@ -327,6 +383,7 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
     setStatus(post.status);
     setDisplayOrder(post.displayOrder || 0);
     setResolveNote(null);
+    setUrlInvalidWarning(null);
   };
 
   const inputCls =
@@ -339,10 +396,10 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
           <div>
             <h2 className="text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
               <Link2 className="w-5 h-5 text-[#064E3B] dark:text-[#C8A85E]" />
-              <span>{editingId ? 'Postni tahrirlash' : 'Yangi Post qoʻshish (Facebook / Instagram / YouTube / Direct)'}</span>
+              <span>{editingId ? 'Postni tahrirlash' : 'Yangi Post qoʻshish (YouTube / Facebook / Instagram / TikTok / MP4)'}</span>
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Havolani joylashtiring — tizim platformani avtomatik aniqlaydi. Tashqi havolalar uchun noqonuniy yuklab olish tugmasi hech qachon chiqarilmaydi.
+              Havolani joylashtiring — tizim platformani avtomatik aniqlaydi va nashr qilishdan oldin jonli preview koʻrsatadi.
             </p>
           </div>
           {editingId && (
@@ -365,14 +422,17 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
         {/* URL Auto-Detect Row */}
         <div className="space-y-2">
           <label className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-            1. Facebook, Instagram yoki YouTube havolasi (yoki pastdan fayl yuklang)
+            1. YouTube, Facebook, Instagram, TikTok yoki toʻgʻridan-toʻgʻri MP4/Rasm havolasi
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="url"
               value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://youtube.com/watch?v=... | https://instagram.com/reel/... | https://facebook.com/..."
+              onChange={(e) => {
+                setUrlInput(e.target.value);
+                setUrlInvalidWarning(null);
+              }}
+              placeholder="https://youtube.com/watch?v=... | https://youtu.be/... | https://instagram.com/reel/... | https://facebook.com/... | https://tiktok.com/..."
               className={inputCls}
             />
             <button
@@ -381,15 +441,49 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
               onClick={() => void handleResolveUrl()}
               className="px-4 py-2.5 min-h-[42px] rounded-xl bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410] text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
-              {resolvingUrl ? 'Aniqlanmoqda...' : 'Avtomatik aniqlash'}
+              {resolvingUrl ? 'Tekshirilmoqda...' : 'Aniqlash va Preview'}
             </button>
           </div>
+          {urlInvalidWarning && (
+            <p className="text-xs text-red-700 dark:text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{urlInvalidWarning}</span>
+            </p>
+          )}
           {resolveNote && (
             <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
               {resolveNote}
             </p>
           )}
         </div>
+
+        {/* Live Playable Preview Before Publishing */}
+        {(urlInput.trim() || mediaUrl.trim() || embedUrl.trim()) && !urlInvalidWarning && (
+          <div className="rounded-2xl border border-[#064E3B]/20 dark:border-[#C8A85E]/25 bg-stone-50 dark:bg-[#071510] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#064E3B] dark:text-[#C8A85E]">
+                <Play className="w-4 h-4" />
+                <span>Nashrdan oldingi jonli Preview ({platform.toUpperCase()} · {contentType})</span>
+              </div>
+              <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                Format: {aspectRatio === 'auto' ? 'Avtomatik' : aspectRatio}
+              </span>
+            </div>
+            <UniversalMediaEmbed
+              platform={platform}
+              contentType={contentType}
+              aspectRatio={aspectRatio}
+              originalUrl={urlInput.trim() || mediaUrl.trim()}
+              embedUrl={embedUrl.trim() || undefined}
+              mediaUrl={mediaUrl.trim() || undefined}
+              previewImage={previewImage.trim() || undefined}
+              title={title.trim() || 'ASAKA ZIYO Media Preview'}
+              externalAvailability={externalAvailability}
+              availabilityMessage={availabilityMessage || undefined}
+              compact
+            />
+          </div>
+        )}
 
         {/* Direct Upload Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-stone-50 dark:bg-white/[0.03] border border-stone-200 dark:border-white/10">
@@ -428,14 +522,15 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
         </div>
 
         <form onSubmit={handleSavePost} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             <div>
               <label className="text-xs font-semibold text-stone-500">Platforma</label>
               <select value={platform} onChange={(e) => setPlatform(e.target.value as SocialMediaPlatform)} className={inputCls}>
                 <option value="youtube">YouTube</option>
                 <option value="instagram">Instagram</option>
                 <option value="facebook">Facebook</option>
-                <option value="direct">ASAKA ZIYO (Direct)</option>
+                <option value="tiktok">TikTok</option>
+                <option value="direct">ASAKA ZIYO (Direct MP4/Rasm)</option>
               </select>
             </div>
             <div>
@@ -449,6 +544,15 @@ export const AdminMediaPostsManager: React.FC<{ onStatus?: (msg: string) => void
                 <option value="carousel">Karusel</option>
                 <option value="playlist">YouTube Playlist</option>
                 <option value="channel">YouTube Kanal</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-stone-500">Video nisbati (Aspect)</label>
+              <select value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as MediaAspectRatio)} className={inputCls}>
+                <option value="auto">Avtomatik</option>
+                <option value="16:9">16:9 (Gorizontal)</option>
+                <option value="9:16">9:16 (Shorts / Reels)</option>
+                <option value="1:1">1:1 (Kvadrat)</option>
               </select>
             </div>
             <div>

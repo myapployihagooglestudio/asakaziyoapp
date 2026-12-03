@@ -40,6 +40,7 @@ export type NavigationTab =
   | 'media_center'
   | 'mosques'
   | 'premium'
+  | 'community'
   | 'all_sections';
 
 export type SupportedLocale = 'uz-Latn' | 'uz-Cyrl' | 'uz-Latn-new' | 'ru' | 'en';

@@ -31,6 +31,7 @@ import {
   AdminBrandIntroManager,
   AdminAuthRbacManager,
 } from './EcosystemUpgradeManagers';
+import { CommunityManagementAdminPanel } from './CommunityManagementAdminPanel';
 import {
   Shield,
   ShieldCheck,
@@ -246,7 +247,8 @@ type AdminTab =
   | 'social_posts'
   | 'media_storage'
   | 'brand_intro'
-  | 'rbac_auth';
+  | 'rbac_auth'
+  | 'community_management';
 
 const TELEGRAM_CONFIG_KEY = 'asaka_ziyo_telegram_config';
 
@@ -583,7 +585,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
     async function checkAdminSessionAndAi() {
       const cached = getActiveAdminSession();
-      if (cached && cached.username === AUTHORIZED_ADMIN_USERNAME && cached.isActive) {
+      if (cached && cached.isActive) {
         if (isMounted) {
           setAdminUser(cached);
           setActiveRole(cached.role);
@@ -594,7 +596,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       const verified = await verifyAdminSessionWithServer();
       if (!isMounted) return;
 
-      if (verified && verified.username === AUTHORIZED_ADMIN_USERNAME && verified.isActive) {
+      if (verified && verified.isActive) {
         setAdminUser(verified);
         setActiveRole(verified.role);
         setIsAuthenticated(true);
@@ -602,6 +604,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       } else {
         setAdminUser(null);
         setIsAuthenticated(false);
+        try {
+          const unifiedRaw = window.localStorage.getItem('asaka_ziyo_unified_auth_v1');
+          if (unifiedRaw) {
+            const unified = JSON.parse(unifiedRaw);
+            if (unified?.subjectType === 'user') {
+              setLoginError(
+                'Ruxsat rad etildi (403): Oddiy foydalanuvchi hisobi bilan Maʼmuriyat boʻlimiga kirish mumkin emas. Vakolatli xodim logini bilan kiring.'
+              );
+            }
+          }
+        } catch {
+          // ignore
+        }
       }
       setIsAuthLoading(false);
 
@@ -721,6 +736,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
   const handleLogout = async () => {
     await signOutFirebase();
+    try {
+      const unifiedRaw = window.localStorage.getItem('asaka_ziyo_unified_auth_v1');
+      if (unifiedRaw) {
+        const parsed = JSON.parse(unifiedRaw);
+        if (parsed?.subjectType === 'employee') {
+          window.localStorage.removeItem('asaka_ziyo_unified_auth_v1');
+          window.dispatchEvent(new CustomEvent('asaka-unified-auth-changed', { detail: null }));
+        }
+      }
+    } catch {
+      // ignore
+    }
     setIsAuthenticated(false);
     setAdminUser(null);
     setLoginInput('');
@@ -2162,20 +2189,26 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <option value="users_moderation">Foydalanuvchilar va Moderatsiya</option>
               <option value="system_security">Tizim, Bazalar va Xavfsizlik</option>
             </select>
-            <select
-              value={activeRole}
-              onChange={(e) => setActiveRole(e.target.value as UserRole)}
-              className="px-3 py-1.5 rounded-xl bg-gold/15 border border-gold/40 text-xs font-bold text-gold"
-              title="Faol Administrator Roli (RBAC)"
-            >
-              {Object.keys(DEFAULT_RBAC_MATRIX)
-                .slice(0, 8)
-                .map((rKey) => (
-                  <option key={rKey} value={rKey}>
-                    Rol: {DEFAULT_RBAC_MATRIX[rKey].labelUz}
-                  </option>
-                ))}
-            </select>
+            {adminUser?.role === 'SUPER_ADMIN' ? (
+              <select
+                value={activeRole}
+                onChange={(e) => setActiveRole(e.target.value as UserRole)}
+                className="px-3 py-1.5 rounded-xl bg-gold/15 border border-gold/40 text-xs font-bold text-gold"
+                title="Faol Administrator Roli (RBAC — faqat Super Admin)"
+              >
+                {Object.keys(DEFAULT_RBAC_MATRIX)
+                  .slice(0, 8)
+                  .map((rKey) => (
+                    <option key={rKey} value={rKey}>
+                      Rol: {DEFAULT_RBAC_MATRIX[rKey].labelUz}
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <span className="px-3 py-1.5 rounded-xl bg-gold/15 border border-gold/40 text-xs font-bold text-gold">
+                Rol: {DEFAULT_RBAC_MATRIX[activeRole]?.labelUz || activeRole}
+              </span>
+            )}
           </div>
         </div>
 
@@ -2292,7 +2325,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         {[
           { id: 'dashboard', label: 'Boshqaruv Paneli', icon: Sliders, mod: 'dashboard' as EnterpriseModuleId },
           { id: 'editorial_cms', label: 'Medialar & Maqolalar CMS', icon: FileText, mod: 'articles' as EnterpriseModuleId },
-          { id: 'social_posts', label: 'Postlar (FB/IG/YT/Media)', icon: Film, mod: 'articles' as EnterpriseModuleId },
+          { id: 'social_posts', label: 'Postlar (FB/IG/YT/TikTok/MP4)', icon: Film, mod: 'articles' as EnterpriseModuleId },
+          { id: 'community_management', label: 'Hamjamiyat (Community)', icon: Users, mod: 'comments_moderation' as EnterpriseModuleId },
           { id: 'media_storage', label: 'Media Storage Manager', icon: Database, mod: 'database_backup' as EnterpriseModuleId },
           { id: 'brand_intro', label: 'Logo Video Intro', icon: Play, mod: 'app_config_integrations' as EnterpriseModuleId },
           { id: 'rbac_auth', label: 'Xodimlar, RBAC & Sessiyalar', icon: ShieldCheck, mod: 'users_profiles' as EnterpriseModuleId },
@@ -2357,6 +2391,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         />
       ) : activeTab === 'social_posts' ? (
         <AdminMediaPostsManager
+          onStatus={(msg) => {
+            setSaveSuccessMsg(msg);
+            setTimeout(() => setSaveSuccessMsg(null), 4000);
+          }}
+        />
+      ) : activeTab === 'community_management' ? (
+        <CommunityManagementAdminPanel
           onStatus={(msg) => {
             setSaveSuccessMsg(msg);
             setTimeout(() => setSaveSuccessMsg(null), 4000);

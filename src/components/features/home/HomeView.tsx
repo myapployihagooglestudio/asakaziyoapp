@@ -36,6 +36,7 @@ import {
   EditorialTimelineItem,
   SolarPrayerArc,
 } from '../../ui/EditorialPortalPrimitives';
+import { StoriesTray } from '../community/StoriesTray';
 import { triggerTactileHaptic } from '../../../utils/motionSystem';
 import { resolveAsakaDateContext } from '../../../../telegram/services/dateCalendarService';
 import { toNewUzbekAlphabet } from '../../../utils/newUzbekAlphabet';
@@ -592,6 +593,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </span>
         </motion.button>
       )}
+
+      {/* 1B. ASAKA ZIYO COMMUNITY STORIES TRAY */}
+      <StoriesTray
+        onNavigatePath={(path) => {
+          if (onNavigatePath) onNavigatePath(path);
+          else if (path === '/community') onNavigate('community');
+        }}
+      />
 
       {/* 2. DARYO.UZ-INSPIRED DAILY HIGHLIGHTS CIRCULAR STORY STRIP */}
       <EditorialStoryStrip

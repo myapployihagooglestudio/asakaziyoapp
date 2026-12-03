@@ -74,10 +74,11 @@ const SECTION_META: Partial<Record<NavigationTab, { labelKey: string; fallback: 
   favorites: { labelKey: 'favorites', fallback: 'Sevimlilar' },
   notifications: { labelKey: 'notifications', fallback: 'Bildirishnomalar' },
   messages: { labelKey: 'messages', fallback: 'Xabarlar' },
-  admin: { labelKey: 'admin', fallback: 'Admin Konsol' },
+  admin: { labelKey: 'admin', fallback: 'Maʼmuriyat' },
   settings: { labelKey: 'settings', fallback: 'Sozlamalar' },
   profile: { labelKey: 'profile', fallback: 'Profil' },
   premium: { labelKey: 'premium', fallback: 'Premium Obuna' },
+  community: { labelKey: 'community', fallback: 'Hamjamiyat' },
 };
 
 const QUICK_RIBBON_LINKS: Array<{
@@ -88,6 +89,7 @@ const QUICK_RIBBON_LINKS: Array<{
   fallback: string;
 }> = [
   { id: 'home', tab: 'home', path: '/', labelKey: 'home', fallback: 'Asosiy' },
+  { id: 'community', tab: 'community', path: '/community', labelKey: 'community', fallback: 'Hamjamiyat' },
   { id: 'news', tab: 'media_center', path: '/media/news', labelKey: 'news', fallback: 'Yangiliklar' },
   { id: 'articles', tab: 'media_center', path: '/media/articles', labelKey: 'articles', fallback: 'Maqolalar' },
   { id: 'quran', tab: 'quran', labelKey: 'quran', fallback: 'Qurʼon' },
@@ -144,9 +146,11 @@ export const Header: React.FC<HeaderProps> = ({
     const syncAdmin = () => setIsAdmin(isAdminAuthenticated());
     window.addEventListener('storage', syncAdmin);
     window.addEventListener('asaka-admin-auth-changed', syncAdmin);
+    window.addEventListener('asaka-unified-auth-changed', syncAdmin);
     return () => {
       window.removeEventListener('storage', syncAdmin);
       window.removeEventListener('asaka-admin-auth-changed', syncAdmin);
+      window.removeEventListener('asaka-unified-auth-changed', syncAdmin);
     };
   }, []);
 

@@ -212,9 +212,13 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
     refreshAuth();
     window.addEventListener('storage', refreshAuth);
     window.addEventListener('focus', refreshAuth);
+    window.addEventListener('asaka-admin-auth-changed', refreshAuth);
+    window.addEventListener('asaka-unified-auth-changed', refreshAuth);
     return () => {
       window.removeEventListener('storage', refreshAuth);
       window.removeEventListener('focus', refreshAuth);
+      window.removeEventListener('asaka-admin-auth-changed', refreshAuth);
+      window.removeEventListener('asaka-unified-auth-changed', refreshAuth);
     };
   }, []);
 
@@ -665,6 +669,21 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
 
       // 5. HAMJAMIYAT VA AI
       {
+        id: 'community',
+        path: '/community',
+        category: 'community',
+        title: { 'uz-Latn': 'Hamjamiyat', 'uz-Cyrl': 'Ҳамжамият', ru: 'Сообщество', en: 'Community' },
+        description: {
+          'uz-Latn': 'Chatlar, guruhlar, Stories, faollik reytingi, tadbirlar va AI Moderator',
+          'uz-Cyrl': 'Чатлар, гуруҳлар, Stories, фаоллик рейтинги, тадбирлар ва AI Модератор',
+          ru: 'Чаты, группы, Stories, рейтинг активности, события и ИИ-модератор',
+          en: 'Live chats, groups, Stories, activity leaderboard, events, and AI Moderator',
+        },
+        keywords: 'community hamjamiyat chat guruh stories reyting tadbirlar dm',
+        icon: <Users className="w-5 h-5" />,
+        accent: 'emerald',
+      },
+      {
         id: 'ai_assistant',
         path: '/ai-assistant',
         category: 'community',
@@ -781,19 +800,19 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
         keywords: 'settings sozlamalar til mavzu theme dark light',
         icon: <Settings className="w-5 h-5" />,
       },
-      // Strict RBAC: Admin console is ONLY rendered if admin session is authenticated
+      // Strict RBAC: Ma'muriyat console is ONLY rendered if authorized admin/staff session is authenticated
       {
         id: 'admin',
         path: '/admin',
         category: 'personal',
-        title: { 'uz-Latn': 'Admin Konsoli', 'uz-Cyrl': 'Админ Консоли', ru: 'Консоль Админа', en: 'Admin Console' },
+        title: { 'uz-Latn': 'Maʼmuriyat', 'uz-Cyrl': 'Маъмурият', ru: 'Администрация', en: 'Administration' },
         description: {
-          'uz-Latn': 'Tahririyat CMS, media yuklash va tizim boshqaruvi',
-          'uz-Cyrl': 'Таҳририят CMS, медиа юклаш ва тизим бошқаруви',
-          ru: 'Редакционная CMS, загрузка медиа и управление',
-          en: 'Editorial CMS, media uploads, and platform administration',
+          'uz-Latn': 'Tahririyat CMS, media yuklash, hamjamiyat va tizim boshqaruvi',
+          'uz-Cyrl': 'Таҳририят CMS, медиа юклаш, ҳамжамият ва тизим бошқаруви',
+          ru: 'Редакционная CMS, управление медиа, сообществом и системой',
+          en: 'Editorial CMS, media uploads, community & system administration',
         },
-        keywords: 'admin boshqaruv cms',
+        keywords: 'admin mamuriyat maʼmuriyat boshqaruv cms',
         icon: <Shield className="w-5 h-5" />,
         accent: 'gold',
         adminOnly: true,

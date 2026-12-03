@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { SURAHS_LIST } from '../../../data/quranData';
+import { SURAHS_LIST, VERIFIED_AYAHS } from '../../../data/quranData';
 import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { PageHero } from '../../ui/PageHero';
+import { FeatureErrorBoundary } from '../../ui/FeatureErrorBoundary';
 import {
   MorphingTabs,
   AnimatedProgressRing,
   InteractiveCounter,
-  StaggerGrid,
-  StaggerCard,
 } from '../../ui/MotionPrimitives';
 import {
   getActiveUnifiedUserId,
@@ -190,7 +189,7 @@ function clearOfflineSync(uid: string): void {
   }
 }
 
-export const HifzIstiqomatView: React.FC = () => {
+const HifzIstiqomatInner: React.FC = () => {
   const [userId, setUserId] = useState<string>(() => resolveCurrentHifzUserId());
   const [activeSubTab, setActiveSubTab] = useState<'hifz' | 'murojaa' | 'istiqomat'>('hifz');
   const [searchQuery, setSearchQuery] = useState('');
@@ -198,12 +197,18 @@ export const HifzIstiqomatView: React.FC = () => {
   const [store, setStore] = useState<HifzIstiqomatStore>(() => readLocalCache(resolveCurrentHifzUserId()));
   const [syncStatus, setSyncStatus] = useState<'loading' | 'synced' | 'saving' | 'pending_offline'>('loading');
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [revelationFilter, setRevelationFilter] = useState<'all' | 'Makkah' | 'Madina'>('all');
+  const [visibleLimit, setVisibleLimit] = useState<number>(30);
 
   // Interactive Ayah Memorization Studio state
   const [studioSurahNum, setStudioSurahNum] = useState<number | null>(null);
   const [studioAyahs, setStudioAyahs] = useState<SurahAyahItem[]>([]);
   const [studioLoading, setStudioLoading] = useState(false);
   const [studioError, setStudioError] = useState<string | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [studyMode, setStudyMode] = useState<'read' | 'hide_arabic'>('read');
   const [revealedAyahs, setRevealedAyahs] = useState<Record<number, boolean>>({});
   const [reciterId, setReciterId] = useState<string>(HIFZ_RECITERS[0].id);
@@ -213,6 +218,7 @@ export const HifzIstiqomatView: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const repeatRemainingRef = useRef<number>(1);
+  const studioAbortRef = useRef<AbortController | null>(null);
 
   // Track auth identity changes dynamically
   useEffect(() => {
@@ -309,13 +315,21 @@ export const HifzIstiqomatView: React.FC = () => {
     void syncWithServer(userId);
   }, [userId, syncWithServer]);
 
-  // Automatically flush offline queue when internet comes back
+  // Automatically flush offline queue when internet comes back and track online/offline state
   useEffect(() => {
     const handleOnline = () => {
+      setIsOffline(false);
       void syncWithServer(userId);
     };
+    const handleOffline = () => {
+      setIsOffline(true);
+    };
     window.addEventListener('online', handleOnline);
-    return () => window.removeEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, [userId, syncWithServer]);
 
   const persistStore = useCallback(
@@ -332,10 +346,17 @@ export const HifzIstiqomatView: React.FC = () => {
     [userId, syncWithServer]
   );
 
-  // Load Arabic Uthmani + Uzbek translation for Surah Memorization Studio
+  // Load Arabic Uthmani + Uzbek translation with cancellation, exponential backoff, and fallback sources
   const openSurahStudio = useCallback(async (surahNumber: number, focusAyah?: number) => {
+    if (studioAbortRef.current) {
+      studioAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    studioAbortRef.current = controller;
+
     setStudioSurahNum(surahNumber);
     setStudioError(null);
+    setAudioError(null);
     setRevealedAyahs({});
     setPlayingAyahNum(null);
     setIsPlaying(false);
@@ -343,7 +364,14 @@ export const HifzIstiqomatView: React.FC = () => {
       audioRef.current.pause();
     }
 
-    // Load cached surah text immediately if available (offline support)
+    const scrollToAyah = () => {
+      if (!focusAyah) return;
+      setTimeout(() => {
+        document.getElementById(`hifz-ayah-${focusAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 160);
+    };
+
+    // 1. Load cached surah text immediately if available (offline & instant load)
     try {
       const cachedRaw = localStorage.getItem(`${SURAH_TEXT_CACHE_PREFIX}${surahNumber}`);
       if (cachedRaw) {
@@ -351,56 +379,122 @@ export const HifzIstiqomatView: React.FC = () => {
         if (Array.isArray(parsed) && parsed.length > 0) {
           setStudioAyahs(parsed);
           setStudioLoading(false);
-          if (focusAyah) {
-            setTimeout(() => {
-              document.getElementById(`hifz-ayah-${focusAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 150);
-          }
+          scrollToAyah();
           return;
         }
       }
     } catch {
-      // ignore
+      // ignore corrupted cache
     }
 
     setStudioLoading(true);
     setStudioAyahs([]);
+
+    const fetchWithBackoff = async (url: string, retries = 2): Promise<Response> => {
+      let lastErr: unknown;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const resp = await fetch(url, { signal: controller.signal });
+          if (resp.ok) return resp;
+          lastErr = new Error(`HTTP ${resp.status}`);
+        } catch (err: any) {
+          if (err?.name === 'AbortError') throw err;
+          lastErr = err;
+        }
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 350 * Math.pow(2, attempt)));
+        }
+      }
+      throw lastErr || new Error('Tarmoq xatoligi');
+    };
+
     try {
-      const res = await fetch(
-        `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,uz.sodik`
-      );
-      if (!res.ok) throw new Error('Sura oyatlarini yuklab boʻlmadi');
-      const json = await res.json();
-      const editions = Array.isArray(json?.data) ? json.data : [];
-      const arEdition = editions[0]?.ayahs || [];
-      const uzEdition = editions[1]?.ayahs || [];
-      const combined: SurahAyahItem[] = arEdition.map((a: any, idx: number) => ({
-        numberInSurah: Number(a.numberInSurah || idx + 1),
-        textAr: String(a.text || ''),
-        textUz: String(uzEdition[idx]?.text || ''),
-      }));
-      if (combined.length === 0) throw new Error('Oyatlar topilmadi');
+      let combined: SurahAyahItem[] = [];
+
+      // Source A: api.alquran.cloud (Uthmani Arabic + Shayx Muhammad Sodiq Uzbek translation)
+      try {
+        const res = await fetchWithBackoff(
+          `https://api.alquran.cloud/v1/surah/${surahNumber}/editions/quran-uthmani,uz.sodik`
+        );
+        const json = await res.json();
+        const editions = Array.isArray(json?.data) ? json.data : [];
+        const arEdition = Array.isArray(editions[0]?.ayahs) ? editions[0].ayahs : [];
+        const uzEdition = Array.isArray(editions[1]?.ayahs) ? editions[1].ayahs : [];
+        combined = arEdition.map((a: any, idx: number) => ({
+          numberInSurah: Number(a?.numberInSurah || idx + 1),
+          textAr: String(a?.text || ''),
+          textUz: String(uzEdition[idx]?.text || ''),
+        }));
+      } catch (primaryErr: any) {
+        if (primaryErr?.name === 'AbortError') return;
+        // Source B: jsDelivr static Quran CDN fallback
+        try {
+          const [arRes, uzRes] = await Promise.all([
+            fetchWithBackoff(
+              `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/${surahNumber}.json`,
+              1
+            ),
+            fetchWithBackoff(
+              `https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/uzb-muhammadsodikmu/${surahNumber}.json`,
+              1
+            ).catch(() => null),
+          ]);
+          const arJson = await arRes.json();
+          const uzJson = uzRes ? await uzRes.json().catch(() => null) : null;
+          const arList = Array.isArray(arJson?.chapter) ? arJson.chapter : [];
+          const uzList = Array.isArray(uzJson?.chapter) ? uzJson.chapter : [];
+          combined = arList.map((a: any, idx: number) => ({
+            numberInSurah: Number(a?.verse || idx + 1),
+            textAr: String(a?.text || ''),
+            textUz: String(uzList[idx]?.text || ''),
+          }));
+        } catch (cdnErr: any) {
+          if (cdnErr?.name === 'AbortError') return;
+          // Source C: Built-in verified local ayahs fallback (works 100% offline)
+          const localVerified = VERIFIED_AYAHS[surahNumber];
+          if (Array.isArray(localVerified) && localVerified.length > 0) {
+            combined = localVerified.map((v) => ({
+              numberInSurah: v.numberInSurah,
+              textAr: v.textAr,
+              textUz: v.translationUz || '',
+            }));
+          }
+        }
+      }
+
+      if (controller.signal.aborted) return;
+
+      if (combined.length === 0) {
+        throw new Error(
+          typeof navigator !== 'undefined' && !navigator.onLine
+            ? 'Internet aloqasi yoʻq va ushbu sura hali oflayn keshga saqlanmagan.'
+            : 'Sura oyatlarini yuklab boʻlmadi. Qayta urinib koʻring.'
+        );
+      }
+
       setStudioAyahs(combined);
       try {
         localStorage.setItem(`${SURAH_TEXT_CACHE_PREFIX}${surahNumber}`, JSON.stringify(combined));
       } catch {
         // ignore quota
       }
-      if (focusAyah) {
-        setTimeout(() => {
-          document.getElementById(`hifz-ayah-${focusAyah}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 180);
-      }
+      scrollToAyah();
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       setStudioError(err?.message || 'Oyat matnini yuklashda xatolik yuz berdi.');
     } finally {
-      setStudioLoading(false);
+      if (!controller.signal.aborted) {
+        setStudioLoading(false);
+      }
     }
   }, []);
 
-  // Stop audio on unmount or closing studio
+  // Stop audio and cancel pending fetches on unmount
   useEffect(() => {
     return () => {
+      if (studioAbortRef.current) {
+        studioAbortRef.current.abort();
+      }
       if (audioRef.current) {
         audioRef.current.pause();
       }
@@ -415,6 +509,7 @@ export const HifzIstiqomatView: React.FC = () => {
   }, [playbackRate]);
 
   const playAyahAudio = (surahNum: number, ayahNum: number) => {
+    setAudioError(null);
     if (playingAyahNum === ayahNum && isPlaying && audioRef.current) {
       audioRef.current.pause();
       setIsPlaying(false);
@@ -435,7 +530,10 @@ export const HifzIstiqomatView: React.FC = () => {
       if (repeatRemainingRef.current > 1) {
         repeatRemainingRef.current -= 1;
         audio.currentTime = 0;
-        void audio.play().catch(() => setIsPlaying(false));
+        void audio.play().catch(() => {
+          setIsPlaying(false);
+          setAudioError('Audio takrorlashda xatolik yuz berdi.');
+        });
       } else {
         setIsPlaying(false);
       }
@@ -443,11 +541,15 @@ export const HifzIstiqomatView: React.FC = () => {
 
     audio.onerror = () => {
       setIsPlaying(false);
+      setAudioError('Audio faylni yuklab boʻlmadi. Internet aloqasini tekshiring yoki boshqa qorini tanlang.');
     };
 
     setPlayingAyahNum(ayahNum);
     setIsPlaying(true);
-    void audio.play().catch(() => setIsPlaying(false));
+    void audio.play().catch(() => {
+      setIsPlaying(false);
+      setAudioError('Brauzer audio ijrosini blokladi yoki audio yuklanmadi. Qayta bosing.');
+    });
   };
 
   const today = getTodayIso();
@@ -489,6 +591,9 @@ export const HifzIstiqomatView: React.FC = () => {
       if (filterMode === 'in_progress' && !(mem && mem.memorizedAyahs > 0 && mem.memorizedAyahs < s.numberOfAyahs)) {
         return false;
       }
+      if (revelationFilter !== 'all' && s.revelationType !== revelationFilter) {
+        return false;
+      }
       if (!q) return true;
       return (
         s.nameUz.toLowerCase().includes(q) ||
@@ -497,7 +602,14 @@ export const HifzIstiqomatView: React.FC = () => {
         String(s.number) === q
       );
     });
-  }, [searchQuery, filterMode, store.memorized]);
+  }, [searchQuery, filterMode, revelationFilter, store.memorized]);
+
+  const displayedSurahs = useMemo(() => {
+    if (searchQuery.trim() || filterMode !== 'all' || revelationFilter !== 'all') {
+      return filteredSurahs;
+    }
+    return filteredSurahs.slice(0, visibleLimit);
+  }, [filteredSurahs, searchQuery, filterMode, revelationFilter, visibleLimit]);
 
   const handleUpdateSurahProgress = (surahNumber: number, totalAyahs: number, deltaOrFull: number | 'full' | 'reset') => {
     const existing = store.memorized[surahNumber];
@@ -729,6 +841,22 @@ export const HifzIstiqomatView: React.FC = () => {
               />
             </div>
           </div>
+
+          {audioError && (
+            <div
+              role="status"
+              className="rounded-xl bg-amber-500/12 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-2"
+            >
+              <span>{audioError}</span>
+              <button
+                type="button"
+                onClick={() => setAudioError(null)}
+                className="text-[11px] font-bold underline cursor-pointer shrink-0"
+              >
+                Yopish
+              </button>
+            </div>
+          )}
 
           {/* Study Controls: Mode + Reciter + Speed + Repeat */}
           <div className="pt-3 border-t border-[#064E3B]/10 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1064,50 +1192,116 @@ export const HifzIstiqomatView: React.FC = () => {
         layoutId="hifz-sub-tabs"
       />
 
+      {isOffline && (
+        <div
+          role="status"
+          className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-200"
+        >
+          <div className="flex items-center gap-2">
+            <CloudOff className="w-4 h-4 shrink-0" />
+            <span>
+              Oflayn rejim faol: barcha 114 sura roʻyxati va keshlangan oyatlar mavjud. Progress saqlanadi va internet qaytganda avtomatik sinxronlanadi.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* TAB 1: HIFZ 114 SURAHS */}
       {activeSubTab === 'hifz' && (
         <div className="space-y-5">
-          <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center justify-between">
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-[#587068] dark:text-[#9CAFA7] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Sura nomi yoki raqami boʻyicha qidirish..."
+                placeholder="Sura nomi, maʼnosi yoki raqami (1–114)..."
                 className="w-full pl-10 pr-4 py-2.5 min-h-[44px] rounded-2xl az-liquid-glass-pill text-sm text-[#091813] dark:text-[#F7F4EC] placeholder:text-[#6B827A] dark:placeholder:text-[#7E968D] focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
 
-            <MorphingTabs
-              items={[
-                { id: 'all', label: 'Barchasi', count: 114 },
-                { id: 'in_progress', label: 'Jarayonda' },
-                { id: 'memorized', label: 'Yodlangan' },
-              ]}
-              activeId={filterMode}
-              onChange={(id) => setFilterMode(id as 'all' | 'memorized' | 'in_progress')}
-              layoutId="hifz-filter-tabs"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <MorphingTabs
+                items={[
+                  { id: 'all', label: 'Barchasi', count: SURAHS_LIST.length },
+                  { id: 'in_progress', label: 'Jarayonda' },
+                  { id: 'memorized', label: 'Yodlangan' },
+                ]}
+                activeId={filterMode}
+                onChange={(id) => setFilterMode(id as 'all' | 'memorized' | 'in_progress')}
+                layoutId="hifz-filter-tabs"
+              />
+
+              <div className="inline-flex items-center rounded-xl border border-[#064E3B]/15 dark:border-white/10 bg-white/70 dark:bg-white/[0.04] p-0.5 text-xs">
+                {(['all', 'Makkah', 'Madina'] as const).map((rev) => (
+                  <button
+                    key={rev}
+                    type="button"
+                    onClick={() => setRevelationFilter(rev)}
+                    className={`px-2.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      revelationFilter === rev
+                        ? 'bg-[#064E3B] dark:bg-[#C8A85E] text-[#F7F4EC] dark:text-[#04120D]'
+                        : 'text-[#526B62] dark:text-[#9AB0A7] hover:text-[#091813] dark:hover:text-white'
+                    }`}
+                  >
+                    {rev === 'all' ? 'Barcha nozil' : rev === 'Makkah' ? 'Makkiy' : 'Madaniy'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between text-xs text-[#587068] dark:text-[#9CAFA7] px-1">
+            <span>
+              Jami Qurʼoni Karim suralari: <strong className="text-[#091813] dark:text-[#F7F4EC]">{SURAHS_LIST.length} ta</strong>
+              {filteredSurahs.length !== SURAHS_LIST.length && (
+                <> · Filtr natijasi: <strong className="text-[#091813] dark:text-[#F7F4EC]">{filteredSurahs.length} ta</strong></>
+              )}
+            </span>
+            {displayedSurahs.length < filteredSurahs.length && (
+              <button
+                type="button"
+                onClick={() => setVisibleLimit(114)}
+                className="font-semibold text-[#064E3B] dark:text-[#C8A85E] hover:underline cursor-pointer"
+              >
+                Barcha {filteredSurahs.length} surani koʻrsatish
+              </button>
+            )}
           </div>
 
           {filteredSurahs.length === 0 ? (
-            <Card className="p-10 text-center">
+            <Card className="p-10 text-center space-y-3">
               <p className="text-sm text-[#587068] dark:text-[#9CAFA7]">
                 Tanlangan filtr boʻyicha sura topilmadi. Boshqa soʻrov kiriting yoki «Barchasi»ni tanlang.
               </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setFilterMode('all');
+                  setRevelationFilter('all');
+                }}
+                className="px-4 py-2 rounded-xl bg-[#064E3B] dark:bg-[#C8A85E] text-[#F7F4EC] dark:text-[#04120D] text-xs font-bold cursor-pointer"
+              >
+                Filtrlarni tozalash
+              </button>
             </Card>
           ) : (
-            <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {filteredSurahs.map((surah) => {
-                const mem = store.memorized[surah.number];
-                const memorizedAyahs = mem?.memorizedAyahs || 0;
-                const pct = Math.round((memorizedAyahs / surah.numberOfAyahs) * 100);
-                const isDone = memorizedAyahs >= surah.numberOfAyahs;
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {displayedSurahs.map((surah) => {
+                  const mem = store.memorized[surah.number];
+                  const memorizedAyahs = mem?.memorizedAyahs || 0;
+                  const pct = Math.round((memorizedAyahs / surah.numberOfAyahs) * 100);
+                  const isDone = memorizedAyahs >= surah.numberOfAyahs;
 
-                return (
-                  <StaggerCard key={surah.number}>
-                    <Card elevated className="p-5 h-full flex flex-col justify-between gap-4">
+                  return (
+                    <Card
+                      key={surah.number}
+                      elevated
+                      className="p-5 h-full flex flex-col justify-between gap-4 transition-transform duration-150 hover:-translate-y-0.5"
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <div className="space-y-1">
                           <div className="text-xs text-[#587068] dark:text-[#9CAFA7] font-mono-numbers">
@@ -1184,10 +1378,29 @@ export const HifzIstiqomatView: React.FC = () => {
                         </div>
                       </div>
                     </Card>
-                  </StaggerCard>
-                );
-              })}
-            </StaggerGrid>
+                  );
+                })}
+              </div>
+
+              {displayedSurahs.length < filteredSurahs.length && (
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => Math.min(114, prev + 30))}
+                    className="px-5 py-2.5 min-h-[44px] rounded-xl bg-[#064E3B] dark:bg-[#C8A85E] text-[#F7F4EC] dark:text-[#04120D] text-xs font-bold hover:brightness-105 transition cursor-pointer"
+                  >
+                    Yana 30 ta sura yuklash ({displayedSurahs.length} / {filteredSurahs.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit(114)}
+                    className="px-4 py-2.5 min-h-[44px] rounded-xl border border-[#064E3B]/20 dark:border-white/15 text-xs font-semibold text-[#091813] dark:text-[#F7F4EC] hover:bg-[#064E3B]/5 cursor-pointer"
+                  >
+                    Barcha 114 surani ochish
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -1218,13 +1431,13 @@ export const HifzIstiqomatView: React.FC = () => {
               </Button>
             </Card>
           ) : (
-            <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {stats.dueReviews.map((entry) => {
                 const surah = SURAHS_LIST.find((s) => s.number === entry.surahNumber);
                 const nextInterval =
                   MUROJAA_INTERVALS_DAYS[Math.min(entry.stage + 1, MUROJAA_INTERVALS_DAYS.length - 1)];
                 return (
-                  <StaggerCard key={entry.surahNumber}>
+                  <div key={entry.surahNumber}>
                     <Card elevated className="p-5 flex items-center justify-between gap-4">
                       <div className="space-y-1">
                         <div className="text-xs text-[#8B6B2E] dark:text-[#C8A85E] font-semibold">
@@ -1246,10 +1459,10 @@ export const HifzIstiqomatView: React.FC = () => {
                         </Button>
                       </div>
                     </Card>
-                  </StaggerCard>
+                  </div>
                 );
               })}
-            </StaggerGrid>
+            </div>
           )}
         </div>
       )}
@@ -1346,3 +1559,12 @@ export const HifzIstiqomatView: React.FC = () => {
     </div>
   );
 };
+
+export const HifzIstiqomatView: React.FC = () => (
+  <FeatureErrorBoundary
+    featureName="Hifz va Istiqomat"
+    fallbackHint="114 sura yodlash sahifasida kutilmagan xatolik yuz berdi. Saqlangan hifz natijalaringiz xavfsiz — «Qayta yuklash» tugmasini bosing."
+  >
+    <HifzIstiqomatInner />
+  </FeatureErrorBoundary>
+);

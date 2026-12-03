@@ -11,6 +11,7 @@ import {
   AudioWaveformBars,
 } from '../../ui/MotionPrimitives';
 import { Play, Pause, Volume2, Video, Image as ImageIcon, Search, Headphones } from 'lucide-react';
+import { UniversalMediaEmbed } from '../../ui/UniversalMediaEmbed';
 
 export const MediaCenterView: React.FC = () => {
   const [posts, setPosts] = useState<MediaPost[]>(() =>
@@ -219,22 +220,24 @@ export const MediaCenterView: React.FC = () => {
               <StaggerCard key={post.id}>
                 <Card elevated className="overflow-hidden h-full flex flex-col justify-between">
                   <div>
-                    <div className="relative aspect-video bg-[#04120D] overflow-hidden">
+                    <div className="relative bg-[#04120D] overflow-hidden">
                       {post.type === 'video' && post.mediaUrl ? (
-                        <video
-                          src={post.mediaUrl}
-                          poster={post.thumbnail || '/images/asaka_islamic_architecture_1793634657962.jpg'}
-                          controls
-                          preload="metadata"
-                          className="w-full h-full object-cover"
+                        <UniversalMediaEmbed
+                          originalUrl={post.mediaUrl}
+                          mediaUrl={post.mediaUrl}
+                          previewImage={post.thumbnail || '/images/asaka_islamic_architecture_1793634657962.jpg'}
+                          title={post.title}
+                          compact
                         />
                       ) : (
-                        <img
-                          src={post.thumbnail || post.mediaUrl || '/images/asaka_islamic_architecture_1793634657962.jpg'}
-                          alt={post.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.03]"
-                        />
+                        <div className="aspect-video overflow-hidden">
+                          <img
+                            src={post.thumbnail || post.mediaUrl || '/images/asaka_islamic_architecture_1793634657962.jpg'}
+                            alt={post.title}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                          />
+                        </div>
                       )}
                     </div>
 

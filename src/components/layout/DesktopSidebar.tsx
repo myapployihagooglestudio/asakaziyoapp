@@ -85,10 +85,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     };
     window.addEventListener('storage', syncAdmin);
     window.addEventListener('asaka-admin-auth-changed', syncAdmin);
+    window.addEventListener('asaka-unified-auth-changed', syncAdmin);
     window.addEventListener('resize', onResize, { passive: true });
     return () => {
       window.removeEventListener('storage', syncAdmin);
       window.removeEventListener('asaka-admin-auth-changed', syncAdmin);
+      window.removeEventListener('asaka-unified-auth-changed', syncAdmin);
       window.removeEventListener('resize', onResize);
     };
   }, []);
@@ -157,8 +159,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       ],
     },
     {
-      title: 'Xizmatlar va AI',
+      title: 'Hamjamiyat va Xizmatlar',
       items: [
+        { id: 'community', path: '/community', labelKey: 'community', fallback: 'Hamjamiyat', icon: <Users className="w-[18px] h-[18px] text-[#064E3B] dark:text-[#34D399]" /> },
         { id: 'ai_assistant', labelKey: 'ai_assistant', fallback: 'AI Ustoz', icon: <Bot className="w-[18px] h-[18px]" /> },
         { id: 'mosques', labelKey: 'mosques', fallback: 'Masjidlar va Qibla', icon: <MapPin className="w-[18px] h-[18px]" /> },
         { id: 'calendar', labelKey: 'calendar', fallback: 'Hijriy Taqvim', icon: <Calendar className="w-[18px] h-[18px]" /> },
@@ -177,8 +180,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           ? [
               {
                 id: 'admin' as NavigationTab,
+                path: '/admin',
                 labelKey: 'admin',
-                fallback: 'Admin Panel',
+                fallback: 'Maʼmuriyat',
                 icon: <Shield className="w-[18px] h-[18px] text-[#C8A85E]" />,
               },
             ]

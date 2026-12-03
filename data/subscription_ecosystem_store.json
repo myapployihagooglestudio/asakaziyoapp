@@ -2067,10 +2067,11 @@
     "web_subtest_1795605268225_547f18_isolated_b::ai_ustoz_unlimited::2026-11-25": 2,
     "guest_agent_user::ai_ustoz_unlimited::2026-11-25": 1,
     "guest_agent_user::ai_ustoz_unlimited::2026-12-02": 3,
-    "web_365a4448de474f54::ai_ustoz_unlimited::2026-12-02": 1
+    "web_365a4448de474f54::ai_ustoz_unlimited::2026-12-02": 1,
+    "guest_agent_user::ai_ustoz_unlimited::2026-12-03": 1
   },
   "featureUsageTotals": {
-    "ai_ustoz_unlimited": 24,
+    "ai_ustoz_unlimited": 25,
     "unlimited_playlists": 9,
     "advanced_hifz_analytics": 3,
     "ai_deep_reasoning_mode": 3,
@@ -2389,7 +2390,7 @@
     "guest_agent_user": {
       "userId": "guest_agent_user",
       "firstSeenAt": "2026-11-25T11:20:29.045Z",
-      "lastSeenAt": "2026-12-02T19:30:57.945Z",
+      "lastSeenAt": "2026-12-03T12:48:03.555Z",
       "platforms": [
         "web"
       ]
@@ -2593,6 +2594,14 @@
       "lastSeenAt": "2026-11-30T06:11:19.392Z",
       "platforms": [
         "telegram_miniapp",
+        "web"
+      ]
+    },
+    "tg:8016487043": {
+      "userId": "tg:8016487043",
+      "firstSeenAt": "2026-12-03T09:56:58.093Z",
+      "lastSeenAt": "2026-12-03T09:56:58.101Z",
+      "platforms": [
         "web"
       ]
     }
@@ -4714,5 +4723,5 @@
       "createdAt": "2026-11-25T05:12:24.650Z"
     }
   ],
-  "updatedAt": "2026-12-02T19:30:57.945Z"
+  "updatedAt": "2026-12-03T12:48:03.556Z"
 }

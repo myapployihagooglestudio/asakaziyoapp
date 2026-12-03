@@ -67,6 +67,7 @@ const TAB_TO_CANONICAL_PATH: Record<NavigationTab, string> = {
   reminder_dashboard: '/reminders',
   display: '/display',
   masjid_tv: '/masjid-tv',
+  community: '/community',
   all_sections: '/all',
 };
 
@@ -81,13 +82,16 @@ const STATIC_PATH_TO_TAB: Record<string, NavigationTab> = {
   '/dua': 'dhikr',
   '/ai-assistant': 'ai_assistant',
   '/ai': 'ai_assistant',
-  '/community': 'ask_imam',
+  '/community': 'community',
+  '/hamjamiyat': 'community',
   '/search': 'search',
   '/favorites': 'favorites',
   '/profile': 'profile',
   '/notifications': 'notifications',
   '/settings': 'settings',
   '/admin': 'admin',
+  '/mamuriyat': 'admin',
+  '/ma-muriyat': 'admin',
   '/calendar': 'calendar',
   '/fasting': 'fasting',
   '/library': 'library',
@@ -204,6 +208,28 @@ export function parseAppRoute(rawPathname: string, rawHash = '', rawSearch = '')
   }
 
   const lower = pathname.toLowerCase();
+
+  // Admin / Ma'muriyat direct URL & nested subroutes (preserve on refresh)
+  if (
+    lower === '/admin' ||
+    lower.startsWith('/admin/') ||
+    lower === '/mamuriyat' ||
+    lower.startsWith('/mamuriyat/') ||
+    lower === '/ma-muriyat' ||
+    lower.startsWith('/ma-muriyat/')
+  ) {
+    return { pathname, tab: 'admin' };
+  }
+
+  // Community / Hamjamiyat direct URL & nested subroutes
+  if (
+    lower === '/community' ||
+    lower.startsWith('/community/') ||
+    lower === '/hamjamiyat' ||
+    lower.startsWith('/hamjamiyat/')
+  ) {
+    return { pathname, tab: 'community' };
+  }
 
   // Quran subroutes
   if (lower === '/quran/audio') {

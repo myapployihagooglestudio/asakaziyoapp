@@ -19,9 +19,11 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
     const syncAdmin = () => setIsAdmin(isAdminAuthenticated());
     window.addEventListener('storage', syncAdmin);
     window.addEventListener('asaka-admin-auth-changed', syncAdmin);
+    window.addEventListener('asaka-unified-auth-changed', syncAdmin);
     return () => {
       window.removeEventListener('storage', syncAdmin);
       window.removeEventListener('asaka-admin-auth-changed', syncAdmin);
+      window.removeEventListener('asaka-unified-auth-changed', syncAdmin);
     };
   }, []);
 

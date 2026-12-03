@@ -2640,7 +2640,7 @@ export class EditorialCmsService {
   public listSocialPosts(params: {
     platform?: SocialMediaPlatform | 'all';
     contentType?: SocialMediaContentType | 'all';
-    filterTab?: 'all' | 'facebook' | 'instagram' | 'youtube' | 'reels' | 'shorts' | 'photos' | 'videos';
+    filterTab?: 'all' | 'facebook' | 'instagram' | 'youtube' | 'tiktok' | 'reels' | 'shorts' | 'photos' | 'videos';
     includeAllStatuses?: boolean;
     includeDeleted?: boolean;
     search?: string;
@@ -2680,6 +2680,9 @@ export class EditorialCmsService {
           break;
         case 'youtube':
           list = list.filter((p) => p.platform === 'youtube');
+          break;
+        case 'tiktok':
+          list = list.filter((p) => p.platform === 'tiktok');
           break;
         case 'reels':
           list = list.filter((p) => p.contentType === 'reel');
@@ -2751,6 +2754,7 @@ export class EditorialCmsService {
     let contentType: SocialMediaContentType = (input.contentType || prev?.contentType || 'post') as SocialMediaContentType;
     let originalUrl = String(input.originalUrl ?? prev?.originalUrl ?? '').trim();
     let embedUrl = input.embedUrl ?? prev?.embedUrl;
+    let detectedAspectRatio = input.aspectRatio || prev?.aspectRatio || 'auto';
 
     if (platform !== 'direct' || (originalUrl && /^https?:\/\//i.test(originalUrl))) {
       const detected = detectSocialUrlStatic(originalUrl);
@@ -2761,13 +2765,19 @@ export class EditorialCmsService {
       contentType = (input.contentType || detected.contentType) as SocialMediaContentType;
       originalUrl = detected.normalizedUrl;
       embedUrl = input.embedUrl || detected.embedUrl;
+      if (!input.aspectRatio && detected.aspectRatio) {
+        detectedAspectRatio = detected.aspectRatio;
+      }
     }
 
     const title = String(input.title || prev?.title || '').trim();
     if (!title) throw new Error('Post sarlavhasi majburiy.');
 
     const mediaAssetId = input.mediaAssetId ?? prev?.mediaAssetId;
-    const mediaUrl = input.mediaUrl ?? prev?.mediaUrl;
+    const mediaUrl =
+      input.mediaUrl ??
+      prev?.mediaUrl ??
+      (platform === 'direct' && originalUrl ? originalUrl : undefined);
     const linkedAsset = mediaAssetId ? this.store.mediaLibrary.find((a) => a.id === mediaAssetId) : undefined;
     const downloadAllowed = computeDownloadAllowed({ platform, mediaAssetId, mediaUrl });
 
@@ -2784,6 +2794,7 @@ export class EditorialCmsService {
       originalUrl: originalUrl || mediaUrl || '',
       embedUrl: platform === 'direct' ? undefined : embedUrl,
       contentType,
+      aspectRatio: detectedAspectRatio,
       title,
       description: String(input.description ?? prev?.description ?? ''),
       previewImage: String(
@@ -2809,7 +2820,7 @@ export class EditorialCmsService {
       externalAvailability:
         platform === 'direct' ? 'active' : input.externalAvailability || prev?.externalAvailability || 'active',
       lastAvailabilityCheckAt: prev?.lastAvailabilityCheckAt,
-      availabilityMessage: prev?.availabilityMessage,
+      availabilityMessage: input.availabilityMessage ?? prev?.availabilityMessage,
       isDeleted: false,
       views: prev?.views || 0,
     };

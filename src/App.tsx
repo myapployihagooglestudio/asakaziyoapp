@@ -192,6 +192,11 @@ const AllSectionsHubView = lazy(() =>
     default: m.AllSectionsHubView,
   }))
 );
+const CommunityHubView = lazy(() =>
+  import('./components/features/community/CommunityHubView').then((m) => ({
+    default: m.CommunityHubView,
+  }))
+);
 const OnboardingModal = lazy(() =>
   import('./components/ui/OnboardingModal').then((m) => ({ default: m.OnboardingModal }))
 );
@@ -1073,6 +1078,8 @@ export default function App() {
         {activeTab === 'library' && <DigitalLibraryView />}
 
         {activeTab === 'ask_imam' && <AskImamView />}
+
+        {activeTab === 'community' && <CommunityHubView onNavigatePath={handleNavigatePath} />}
 
         {activeTab === 'ai_assistant' && (
           <AiAssistantView

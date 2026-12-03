@@ -1421,31 +1421,65 @@ service cloud.firestore {
 
     // Strictly isolated server/admin-only Unified Auth, Permanent Profiles, Sessions & Audit Logs (zero public read!)
     match /unified_users/{docId} {
-      allow read: if isAdmin();
-      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('unified_users', docId));
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('unified_users', docId));
     }
 
     match /unified_employees/{docId} {
-      allow read: if isAdmin();
-      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('unified_employees', docId));
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('unified_employees', docId));
     }
 
     match /auth_sessions/{docId} {
-      allow read: if isAdmin();
-      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('auth_sessions', docId));
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('auth_sessions', docId));
     }
 
     match /telegram_auth_tokens/{docId} {
-      allow read: if isAdmin();
-      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('telegram_auth_tokens', docId));
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('telegram_auth_tokens', docId));
     }
 
     match /auth_audit_logs/{docId} {
-      allow read: if isAdmin();
-      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('auth_audit_logs', docId));
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('auth_audit_logs', docId));
+    }
+
+    // 40. ASAKA ZIYO Hamjamiyat (Social Community Ecosystem) — Server-Gate & Admin Verified Collections
+    match /community_profiles/{docId} {
+      allow read: if isAnyAdmin() || (isSignedIn() && request.auth.uid == docId);
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('community_profiles', docId));
+    }
+
+    match /community_groups/{docId} {
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('community_groups', docId));
+    }
+
+    match /community_messages/{docId} {
+      // Admin-only direct Firestore read so realSenderId on anonymous admin messages is NEVER exposed to client SDKs
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('community_messages', docId));
+    }
+
+    match /community_stories/{docId} {
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('community_stories', docId));
+    }
+
+    match /community_events/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('community_events', docId));
+    }
+
+    match /community_reports/{docId} {
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('community_reports', docId));
+    }
+
+    match /community_audit_logs/{docId} {
+      allow read: if isAnyAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAnyAdmin() || isVerifiedServerWrite('community_audit_logs', docId));
     }
   }
 }
-
-
-
