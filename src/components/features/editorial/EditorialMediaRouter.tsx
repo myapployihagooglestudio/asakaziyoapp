@@ -20,6 +20,8 @@ import {
   EventsPortalPage,
   EventDetailPage,
 } from './AnnouncementsEventsPages';
+import { MediaLentaPage } from './MediaLentaPage';
+import { MediaPostsPage, MediaPostDetailPage } from './MediaPostsPages';
 
 interface EditorialMediaRouterProps {
   currentPath: string;
@@ -90,6 +92,35 @@ export const EditorialMediaRouter: React.FC<EditorialMediaRouterProps> = ({
     switch (mediaRoute.view) {
       case 'hub':
         return <MediaPortalHubPage onNavigatePath={onNavigatePath} />;
+      case 'lenta':
+        return (
+          <MediaLentaPage
+            locale={locale}
+            onNavigatePath={onNavigatePath}
+            onToggleFavorite={onToggleFavorite}
+            isFavorited={isFavorited}
+          />
+        );
+      case 'posts':
+        return (
+          <MediaPostsPage
+            initialTab={mediaRoute.initialTab || 'all'}
+            locale={locale}
+            onNavigatePath={onNavigatePath}
+            onToggleFavorite={onToggleFavorite}
+            isFavorited={isFavorited}
+          />
+        );
+      case 'post_detail':
+        return (
+          <MediaPostDetailPage
+            slug={mediaRoute.slug}
+            locale={locale}
+            onNavigatePath={onNavigatePath}
+            onToggleFavorite={onToggleFavorite}
+            isFavorited={isFavorited}
+          />
+        );
       case 'articles':
         return (
           <ArticlesPortalPage

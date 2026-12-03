@@ -190,8 +190,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   return (
     <aside
       aria-label="Asosiy yon navigatsiya"
-      className={`hidden md:flex flex-col shrink-0 az-liquid-glass border-y-0 border-l-0 rounded-none py-4 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto transition-[width,padding] duration-200 ${
-        effectiveCollapsed ? 'w-[76px] px-2.5' : 'w-[266px] px-3.5'
+      className={`hidden md:flex flex-col shrink-0 bg-white/85 dark:bg-[#09120F]/92 border-r border-[#091813]/[0.08] dark:border-white/[0.08] py-4 sticky top-[104px] h-[calc(100vh-104px)] overflow-y-auto transition-[width,padding] duration-200 ${
+        effectiveCollapsed ? 'w-[74px] px-2.5' : 'w-[258px] px-3.5'
       }`}
     >
       {/* Top Row: Live Asaka Next-Prayer Compact Card + Collapse Toggle (Desktop) */}

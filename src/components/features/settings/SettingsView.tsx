@@ -33,8 +33,10 @@ import {
   Clock,
   Sparkles,
   Send,
+  Play,
 } from 'lucide-react';
 import { usePWAInstall } from '../../../hooks/usePWAInstall';
+import { triggerReplayBrandIntro } from '../../../utils/unifiedAuthClient';
 import { triggerApkDownload, fetchVerifiedApkInfo, ASAKA_ZIYO_APK_RELEASE, APKReleaseInfo } from '../../../utils/apkPackage';
 import {
   AppPermissionKey,
@@ -913,6 +915,45 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <span>{getLocalizedText('Oʻrnatish Yoʻriqnomasi')}</span>
               </button>
             )}
+          </div>
+        </Card>
+
+        {/* 8.5 Brand Logo Video Intro & PWA Install Experience */}
+        <Card elevated className="p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#064E3B]/10 dark:bg-[#C8A85E]/15 flex items-center justify-center text-[#064E3B] dark:text-[#C8A85E]">
+                <Play className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                  {getLocalizedText('ASAKA ZIYO Kirish Videosi va PWA Ilova')}
+                </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  {getLocalizedText('Rasmiy logo intro videosini istalgan vaqtda qayta koʻring yoki ilovani bosh ekranga oʻrnating.')}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => triggerReplayBrandIntro()}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] rounded-xl border border-[#064E3B]/25 dark:border-[#C8A85E]/40 text-xs font-bold text-[#064E3B] dark:text-[#C8A85E] hover:bg-[#064E3B]/5 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{getLocalizedText('Kirish videosini qayta koʻrish')}</span>
+              </button>
+              {!isInstalled && !isStandalone && onOpenInstallModal && (
+                <button
+                  type="button"
+                  onClick={onOpenInstallModal}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[40px] rounded-xl bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410] text-xs font-bold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{getLocalizedText('ASAKA ZIYO’ni oʻrnatish')}</span>
+                </button>
+              )}
+            </div>
           </div>
         </Card>
 

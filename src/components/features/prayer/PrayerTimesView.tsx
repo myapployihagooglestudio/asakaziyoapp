@@ -667,17 +667,184 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
             </div>
           </div>
 
-          <div className="space-y-2 max-w-2xl">
-            <MaskedSplitText
-              as="h1"
-              text={`${t('prayer:title')} — ${activeRecord.cityName}`}
-              className="az-type-hero text-[#F7F4EC]"
-            />
-            <p className="az-type-body text-[#C8D6D0]">
-              {isAsakaManual
-                ? t('prayer:subtitle')
-                : `${activeRecord.regionName}, ${activeRecord.countryName} uchun global namoz taqvimi va jonli ob-havo markazi`}
-            </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-6 space-y-2">
+              <MaskedSplitText
+                as="h1"
+                text={`${t('prayer:title')} — ${activeRecord.cityName}`}
+                className="az-type-hero text-[#F7F4EC]"
+              />
+              <p className="az-type-body text-[#C8D6D0]">
+                {isAsakaManual
+                  ? t('prayer:subtitle')
+                  : `${activeRecord.regionName}, ${activeRecord.countryName} uchun global namoz taqvimi va jonli ob-havo markazi`}
+              </p>
+            </div>
+
+            {/* Muslim.uz-Inspired Semicircular Solar/Lunar Prayer Arc Timeline */}
+            {(() => {
+              const arcSlots = activePrayerTimes.filter((p) =>
+                ['bomdod', 'quyosh', 'peshin', 'asr', 'shom', 'xufton'].includes(p.key)
+              );
+              const currentSlot = prayerCalculation.currentPrayer || arcSlots[0];
+              const nextSlot =
+                arcSlots.find((s) => s.key === liveNextPrayerKey) ||
+                prayerCalculation.nextPrayer ||
+                arcSlots[0];
+
+              const startMin = 0;
+              const totalDayMin = 24 * 60;
+              const parseMins = (hhmm?: string) => {
+                if (!hhmm || !hhmm.includes(':')) return 0;
+                const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10));
+                return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : 0;
+              };
+              const nowMins = parseMins((liveLocalClock || activeRecord.localTimeNow || '12:00').slice(0, 5));
+              const dayRatio = Math.min(1, Math.max(0.03, (nowMins - startMin) / totalDayMin));
+
+              const cx = 180;
+              const cy = 128;
+              const r = 104;
+              const arcLength = Math.PI * r;
+              const dashOffset = arcLength * (1 - dayRatio);
+
+              const pointOnArc = (ratio: number) => {
+                const angle = Math.PI * (1 - Math.min(1, Math.max(0, ratio)));
+                return {
+                  x: cx + r * Math.cos(angle),
+                  y: cy - r * Math.sin(angle),
+                };
+              };
+
+              const nowPt = pointOnArc(dayRatio);
+
+              return (
+                <div className="lg:col-span-6 rounded-[24px] bg-[#04110C]/80 backdrop-blur-xl border border-white/[0.12] px-5 pt-4 pb-5 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.8)]">
+                  <div className="flex items-start justify-between gap-2 text-xs">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.14em] text-[#98B4AA] font-semibold">
+                        Joriy: {currentSlot ? getLocalizedPrayerName(currentSlot.key, currentSlot.nameUz) : 'Bomdod'}
+                      </div>
+                      <div className="font-mono-numbers text-sm sm:text-base font-bold text-[#EAE6DB] tabular-nums mt-0.5">
+                        {currentSlot?.time || '--:--'}
+                      </div>
+                    </div>
+
+                    <div className="text-center">
+                      <div className="font-mono-numbers text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F7F4EC] tabular-nums leading-none">
+                        {(liveLocalClock || activeRecord.localTimeNow || '--:--').slice(0, 5)}
+                      </div>
+                      <div className="text-[11px] font-mono-numbers text-[#DFC37E] font-semibold tabular-nums mt-1">
+                        {liveCountdownText} {liveIsTomorrow ? '· Ertaga' : 'qoldi'}
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase tracking-[0.14em] text-[#98B4AA] font-semibold">
+                        Navbatdagi: {getLocalizedPrayerName(liveNextPrayerKey, liveNextPrayerName)}
+                      </div>
+                      <div className="font-mono-numbers text-sm sm:text-base font-bold text-[#DFC37E] tabular-nums mt-0.5">
+                        {nextSlot?.time || '--:--'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* SVG Semicircular Day Arc */}
+                  <div className="mt-1">
+                    <svg
+                      viewBox="0 0 360 142"
+                      className="w-full max-w-[360px] mx-auto h-auto overflow-visible"
+                      role="img"
+                      aria-label={`Namoz vaqtlari kunlik yoy grafigi: joriy vaqt ${liveLocalClock || activeRecord.localTimeNow}`}
+                    >
+                      <defs>
+                        <linearGradient id="azPrayerArcGold" x1="0%" y1="0%" x2="100%" y2="0%">
+                          <stop offset="0%" stopColor="#10B981" />
+                          <stop offset="55%" stopColor="#C8A85E" />
+                          <stop offset="100%" stopColor="#F4D37B" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Background track */}
+                      <path
+                        d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.14)"
+                        strokeWidth="10"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Elapsed golden-emerald arc */}
+                      <path
+                        d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
+                        fill="none"
+                        stroke="url(#azPrayerArcGold)"
+                        strokeWidth="10"
+                        strokeLinecap="round"
+                        strokeDasharray={arcLength}
+                        strokeDashoffset={dashOffset}
+                      />
+
+                      {/* 6 Prayer Nodes along arc */}
+                      {arcSlots.map((slot) => {
+                        const ratio = Math.min(0.97, Math.max(0.03, parseMins(slot.time) / totalDayMin));
+                        const pt = pointOnArc(ratio);
+                        const isNext = slot.key === liveNextPrayerKey;
+                        const isPassed = parseMins(slot.time) <= nowMins;
+                        return (
+                          <g key={slot.key}>
+                            <circle
+                              cx={pt.x}
+                              cy={pt.y}
+                              r={isNext ? 7 : 5.5}
+                              fill={isNext ? '#064E3B' : isPassed ? '#10B981' : '#0A251D'}
+                              stroke={isNext ? '#F4D37B' : '#F7F4EC'}
+                              strokeWidth="2.2"
+                            />
+                            <title>{`${slot.nameUz}: ${slot.time}`}</title>
+                          </g>
+                        );
+                      })}
+
+                      {/* Current Solar/Lunar indicator marker */}
+                      <circle
+                        cx={nowPt.x}
+                        cy={nowPt.y}
+                        r="8.5"
+                        fill="#F4D37B"
+                        stroke="#04110C"
+                        strokeWidth="3"
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Compact Node Legend */}
+                  <div className="grid grid-cols-6 gap-1 text-center pt-1 border-t border-white/[0.08]">
+                    {arcSlots.map((slot) => {
+                      const isNext = slot.key === liveNextPrayerKey;
+                      return (
+                        <div key={slot.key} className="min-w-0">
+                          <div
+                            className={`text-[10px] truncate ${
+                              isNext ? 'text-[#DFC37E] font-bold' : 'text-[#92AEA4]'
+                            }`}
+                          >
+                            {getLocalizedPrayerName(slot.key, slot.nameUz)}
+                          </div>
+                          <div
+                            className={`font-mono-numbers text-[11px] tabular-nums ${
+                              isNext ? 'text-[#F7F4EC] font-bold' : 'text-[#C5D6CF]'
+                            }`}
+                          >
+                            {slot.time}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* TOP SECTION: GLOBAL LOCATION SWITCHER BAR */}
@@ -1103,16 +1270,18 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
                             toggleAdhanAudio(prayerTrackId, alertSettings.volume);
                           }}
                           title={isThisTrackPlaying ? 'Azonni toʻxtatish' : 'Ushbu namoz azonini tinglash'}
-                          className={`p-1.5 rounded-lg border transition-all cursor-pointer flex items-center gap-1 text-[10px] font-bold ${
+                          className={`min-h-[38px] px-2.5 rounded-xl border transition-colors cursor-pointer flex items-center gap-1.5 text-[11px] font-bold ${
                             isThisTrackPlaying
-                              ? 'bg-[#C8A85E] text-[#030706] border-[#C8A85E] shadow'
-                              : 'bg-[#C8A85E]/12 text-[#8A6621] dark:text-[#C8A85E] border-[#C8A85E]/35 hover:bg-[#C8A85E]/22'
+                              ? 'bg-[#C8A85E] text-[#030706] border-[#C8A85E] shadow-xs'
+                              : isNext
+                              ? 'bg-white/10 text-[#E3CC93] border-white/20 hover:bg-white/15'
+                              : 'bg-[#C8A85E]/12 text-[#8C6D32] dark:text-[#E3CC93] border-[#C8A85E]/35 hover:bg-[#C8A85E]/22'
                           }`}
                         >
                           {isThisTrackPlaying ? (
-                            <Pause className="w-3 h-3" />
+                            <Pause className="w-3.5 h-3.5" />
                           ) : (
-                            <Play className="w-3 h-3" />
+                            <Play className="w-3.5 h-3.5" />
                           )}
                           <span>Azon</span>
                         </button>
@@ -1122,9 +1291,10 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
                           type="button"
                           onClick={() => setShowAzanModal(true)}
                           title="Toʻliq ovozli azon yoqilgan (Sozlash uchun bosing)"
-                          className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/30 cursor-pointer"
+                          aria-label="Toʻliq ovozli azon"
+                          className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/30 flex items-center justify-center cursor-pointer"
                         >
-                          <Volume2 className="w-3.5 h-3.5" />
+                          <Volume2 className="w-4 h-4" />
                         </button>
                       )}
                       {mode === 'chime' && (
@@ -1132,9 +1302,10 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
                           type="button"
                           onClick={() => setShowAzanModal(true)}
                           title="Mayin ohang (Chime) yoqilgan"
-                          className="p-1.5 rounded-lg bg-sky-500/20 text-sky-600 dark:text-sky-400 hover:bg-sky-500/30 cursor-pointer"
+                          aria-label="Mayin ohang"
+                          className="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-600 dark:text-sky-400 hover:bg-sky-500/30 flex items-center justify-center cursor-pointer"
                         >
-                          <Music className="w-3.5 h-3.5" />
+                          <Music className="w-4 h-4" />
                         </button>
                       )}
                       {mode === 'silent' && (
@@ -1142,9 +1313,10 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
                           type="button"
                           onClick={() => setShowAzanModal(true)}
                           title="Ovozsiz bildirishnoma"
-                          className="p-1.5 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 hover:bg-amber-500/30 cursor-pointer"
+                          aria-label="Ovozsiz bildirishnoma"
+                          className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 hover:bg-amber-500/30 flex items-center justify-center cursor-pointer"
                         >
-                          <Bell className="w-3.5 h-3.5" />
+                          <Bell className="w-4 h-4" />
                         </button>
                       )}
                       {mode === 'off' && (
@@ -1152,9 +1324,10 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
                           type="button"
                           onClick={() => setShowAzanModal(true)}
                           title="Bildirishnoma oʻchirilgan"
-                          className="p-1.5 rounded-lg bg-stone-500/20 text-stone-500 dark:text-stone-400 hover:bg-stone-500/30 cursor-pointer"
+                          aria-label="Bildirishnoma oʻchirilgan"
+                          className="w-9 h-9 rounded-xl bg-stone-500/20 text-stone-500 dark:text-stone-400 hover:bg-stone-500/30 flex items-center justify-center cursor-pointer"
                         >
-                          <BellOff className="w-3.5 h-3.5" />
+                          <BellOff className="w-4 h-4" />
                         </button>
                       )}
                     </div>
@@ -1167,16 +1340,16 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
                   )}
 
                   {/* Explicit Sections for Azon and Iqomat */}
-                  <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#064E3B]/10 dark:border-white/[0.08] text-xs">
-                    <div className={`p-2.5 rounded-xl border ${isNext ? 'bg-black/35 border-white/[0.12]' : 'bg-[#F2EFE7] dark:bg-[#0B1612] border-[#064E3B]/10 dark:border-white/[0.08]'}`}>
-                      <div className={`text-[11px] font-medium ${isNext ? 'text-[#C8D6D0]' : 'text-[#5F776F] dark:text-[#8FA69D]'}`}>Azon vaqti</div>
-                      <div className={`text-lg sm:text-xl font-bold font-mono-numbers tracking-tight mt-0.5 ${isNext ? 'text-[#F7F4EC]' : 'text-[#091813] dark:text-[#F7F4EC]'}`}>
+                  <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-[#091813]/[0.08] dark:border-white/[0.08] text-xs">
+                    <div className={`p-3 rounded-xl border ${isNext ? 'bg-black/35 border-white/[0.12]' : 'bg-[#F8F7F4] dark:bg-[#101C18] border-[#091813]/[0.08] dark:border-white/[0.08]'}`}>
+                      <div className={`text-[11px] font-medium ${isNext ? 'text-[#C8D6D0]' : 'text-[#556C64] dark:text-[#8FA79E]'}`}>Azon vaqti</div>
+                      <div className={`text-lg sm:text-xl font-extrabold font-mono-numbers tracking-tight mt-0.5 tabular-nums ${isNext ? 'text-[#F7F4EC]' : 'text-[#091813] dark:text-[#F5F2EA]'}`}>
                         {item.time}
                       </div>
                     </div>
-                    <div className="bg-[#C8A85E]/12 dark:bg-[#C8A85E]/10 p-2.5 rounded-xl border border-[#C8A85E]/30 text-right">
-                      <div className="text-[10px] text-[#8A6621] dark:text-[#C8A85E] uppercase font-bold">Jamoat (Iqomat)</div>
-                      <div className="text-lg sm:text-xl font-bold font-mono-numbers text-[#8A6621] dark:text-[#F7F4EC] mt-0.5">
+                    <div className={`p-3 rounded-xl border text-right ${isNext ? 'bg-[#C8A85E]/15 border-[#C8A85E]/35' : 'bg-[#C8A85E]/[0.09] dark:bg-[#C8A85E]/10 border-[#C8A85E]/30'}`}>
+                      <div className="text-[10px] text-[#8C6D32] dark:text-[#E3CC93] uppercase font-bold tracking-wider">Jamoat (Iqomat)</div>
+                      <div className={`text-lg sm:text-xl font-extrabold font-mono-numbers mt-0.5 tabular-nums ${isNext ? 'text-[#F7F4EC]' : 'text-[#8C6D32] dark:text-[#F5F2EA]'}`}>
                         {item.iqamahTime || '—'}
                       </div>
                     </div>

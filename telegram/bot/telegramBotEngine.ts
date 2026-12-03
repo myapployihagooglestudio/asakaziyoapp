@@ -57,6 +57,7 @@ import { AppReleaseService } from '../services/appReleaseService';
 import type { GlobalPrayerEcosystemService } from '../../src/services/globalPrayerEcosystemServer';
 import type { QuranEcosystemService } from '../../src/services/quranEcosystemServer';
 import type { SubscriptionEcosystemService } from '../../src/services/subscriptionEcosystemServer';
+import type { UnifiedAuthService } from '../../src/services/unifiedAuthService';
 import { UnifiedSyncEngine } from '../sync/syncEngine';
 import { TelegramAcademyQuizService } from '../services/academyQuizService';
 import { TelegramSupportService } from '../support/supportService';
@@ -127,6 +128,7 @@ export interface TelegramBotEngineOptions {
   globalPrayerEcosystem?: GlobalPrayerEcosystemService;
   quranEcosystem?: QuranEcosystemService;
   subscriptionEcosystem?: SubscriptionEcosystemService;
+  unifiedAuthService?: UnifiedAuthService;
   serverWriteFirestoreDoc?: (
     collectionName: string,
     docId: string,
@@ -271,6 +273,7 @@ export class TelegramBotEngine {
   public readonly globalPrayerEcosystem?: GlobalPrayerEcosystemService;
   public readonly quranEcosystem?: QuranEcosystemService;
   public readonly subscriptionEcosystem?: SubscriptionEcosystemService;
+  public readonly unifiedAuthService?: UnifiedAuthService;
 
   public readonly instanceId: string = `tg_${process.env.K_REVISION || os.hostname() || 'node'}_${process.pid}_${crypto.randomBytes(3).toString('hex')}`;
   public readonly deploymentId: string =
@@ -326,6 +329,7 @@ export class TelegramBotEngine {
     this.globalPrayerEcosystem = options.globalPrayerEcosystem;
     this.quranEcosystem = options.quranEcosystem;
     this.subscriptionEcosystem = options.subscriptionEcosystem;
+    this.unifiedAuthService = options.unifiedAuthService;
     this.config = options.config || loadTelegramPlatformConfig();
     this.logger = createTelegramLogger('TelegramPlatform', Boolean(options.silentLogger));
     this.apiClient = new TelegramApiClient(this.config, this.logger, options.fetchImpl);
@@ -2684,6 +2688,7 @@ export class TelegramBotEngine {
             globalPrayerEcosystem: this.globalPrayerEcosystem,
             quranEcosystem: this.quranEcosystem,
             subscriptionEcosystem: this.subscriptionEcosystem,
+            unifiedAuthService: this.unifiedAuthService,
           });
           return {
             ok: true,

@@ -213,28 +213,52 @@ export const NewsPortalPage: React.FC<{
                 </div>
               </article>
 
-              <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#064E3B]/12 dark:border-white/[0.08] pt-5 lg:pt-0 lg:pl-6 space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#064E3B] dark:text-[#C8A85E]">
-                  {localizeUi('Muhim xabarlar lentasi', locale)}
-                </h3>
-                <div className="divide-y divide-[#064E3B]/10 dark:divide-white/[0.08]">
-                  {(importantNews.length > 0 ? importantNews : items.slice(0, 4)).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onNavigatePath(`/media/news/${item.slug}`)}
-                      className="w-full text-left py-3.5 first:pt-1 group cursor-pointer block"
-                    >
-                      <div className="flex items-center gap-2 text-[11px] text-[#526B62] dark:text-[#8FA69D] font-mono-numbers mb-1">
-                        <span>{formatEditorialDate(item.publishedAt, locale)}</span>
-                        <span>·</span>
-                        <span className="truncate">{item.sourceName}</span>
-                      </div>
-                      <h4 className="font-serif text-base font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] transition-colors leading-snug">
-                        {localizeEditorialField(item.title, locale, item.translations?.[locale]?.title).text}
-                      </h4>
-                    </button>
-                  ))}
+              <aside className="lg:col-span-4 bg-white dark:bg-[#0C1512] rounded-2xl border border-[#091813]/[0.1] dark:border-white/[0.08] p-5 space-y-3">
+                <div className="pb-2.5 border-b border-[#091813]/[0.1] dark:border-white/[0.08]">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#064E3B] dark:text-[#34D399]">
+                    {localizeUi('Tasma · Jonli lenta', locale)}
+                  </span>
+                  <h3 className="font-serif text-lg font-bold text-[#091813] dark:text-[#F5F2EA]">
+                    {localizeUi('Muhim xabarlar lentasi', locale)}
+                  </h3>
+                </div>
+                <div className="divide-y divide-[#091813]/[0.08] dark:divide-white/[0.08]">
+                  {(importantNews.length > 0 ? importantNews : items.slice(0, 6)).map((item) => {
+                    const dt = new Date(item.publishedAt);
+                    const hhmm = !Number.isNaN(dt.getTime())
+                      ? dt.toLocaleTimeString('uz-UZ', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          timeZone: 'Asia/Tashkent',
+                          hour12: false,
+                        })
+                      : formatEditorialDate(item.publishedAt, locale);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onNavigatePath(`/media/news/${item.slug}`)}
+                        className="w-full text-left py-3 first:pt-1 last:pb-1 group cursor-pointer flex items-start gap-3"
+                      >
+                        <span className="font-mono-numbers text-xs font-bold text-[#064E3B] dark:text-[#34D399] pt-0.5 w-11 shrink-0">
+                          {hhmm}
+                        </span>
+                        <span className="min-w-0 flex-1 space-y-1">
+                          <span className="block font-serif text-[14.5px] font-semibold text-[#091813] dark:text-[#F5F2EA] group-hover:text-[#064E3B] dark:group-hover:text-[#34D399] transition-colors leading-snug line-clamp-2">
+                            {item.isBreaking && (
+                              <span className="font-sans text-rose-700 dark:text-rose-400 font-extrabold uppercase text-[10px] tracking-wider mr-1.5">
+                                Tezkor:
+                              </span>
+                            )}
+                            {localizeEditorialField(item.title, locale, item.translations?.[locale]?.title).text}
+                          </span>
+                          <span className="block text-[11px] text-[#556C64] dark:text-[#8FA79E] truncate">
+                            {item.sourceName} · {formatEditorialDate(item.publishedAt, locale)}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </aside>
             </div>

@@ -26,6 +26,12 @@ import { GlobalPrayerWeatherAdminPanel } from './GlobalPrayerWeatherAdminPanel';
 import { UltimateEcosystemAdminPanel } from './UltimateEcosystemAdminPanel';
 import { EditorialCmsAdminPanel } from './EditorialCmsAdminPanel';
 import {
+  AdminMediaPostsManager,
+  AdminMediaStorageManager,
+  AdminBrandIntroManager,
+  AdminAuthRbacManager,
+} from './EcosystemUpgradeManagers';
+import {
   Shield,
   ShieldCheck,
   Clock,
@@ -236,7 +242,11 @@ type AdminTab =
   | 'audit_logs'
   | 'enterprise_workspace'
   | 'ultimate_ecosystem'
-  | 'editorial_cms';
+  | 'editorial_cms'
+  | 'social_posts'
+  | 'media_storage'
+  | 'brand_intro'
+  | 'rbac_auth';
 
 const TELEGRAM_CONFIG_KEY = 'asaka_ziyo_telegram_config';
 
@@ -2282,6 +2292,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         {[
           { id: 'dashboard', label: 'Boshqaruv Paneli', icon: Sliders, mod: 'dashboard' as EnterpriseModuleId },
           { id: 'editorial_cms', label: 'Medialar & Maqolalar CMS', icon: FileText, mod: 'articles' as EnterpriseModuleId },
+          { id: 'social_posts', label: 'Postlar (FB/IG/YT/Media)', icon: Film, mod: 'articles' as EnterpriseModuleId },
+          { id: 'media_storage', label: 'Media Storage Manager', icon: Database, mod: 'database_backup' as EnterpriseModuleId },
+          { id: 'brand_intro', label: 'Logo Video Intro', icon: Play, mod: 'app_config_integrations' as EnterpriseModuleId },
+          { id: 'rbac_auth', label: 'Xodimlar, RBAC & Sessiyalar', icon: ShieldCheck, mod: 'users_profiles' as EnterpriseModuleId },
           { id: 'ultimate_ecosystem', label: 'Qurʼon Storage & Premium Markazi', icon: Sparkles, mod: 'quran_reciters_audio' as EnterpriseModuleId },
           { id: 'enterprise_workspace', label: 'Qurʼon 114 Audio & Azon Kutubxonasi', icon: Music, mod: 'quran_reciters_audio' as EnterpriseModuleId },
           { id: 'analytics', label: 'Analitika & Engagement', icon: BarChart3, mod: 'engagement_analytics' as EnterpriseModuleId },
@@ -2339,6 +2353,34 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
           onRecordAudit={(msg) => {
             setSaveSuccessMsg(msg);
             setTimeout(() => setSaveSuccessMsg(null), 3500);
+          }}
+        />
+      ) : activeTab === 'social_posts' ? (
+        <AdminMediaPostsManager
+          onStatus={(msg) => {
+            setSaveSuccessMsg(msg);
+            setTimeout(() => setSaveSuccessMsg(null), 4000);
+          }}
+        />
+      ) : activeTab === 'media_storage' ? (
+        <AdminMediaStorageManager
+          onStatus={(msg) => {
+            setSaveSuccessMsg(msg);
+            setTimeout(() => setSaveSuccessMsg(null), 4000);
+          }}
+        />
+      ) : activeTab === 'brand_intro' ? (
+        <AdminBrandIntroManager
+          onStatus={(msg) => {
+            setSaveSuccessMsg(msg);
+            setTimeout(() => setSaveSuccessMsg(null), 4000);
+          }}
+        />
+      ) : activeTab === 'rbac_auth' ? (
+        <AdminAuthRbacManager
+          onStatus={(msg) => {
+            setSaveSuccessMsg(msg);
+            setTimeout(() => setSaveSuccessMsg(null), 4000);
           }}
         />
       ) : activeTab === 'ultimate_ecosystem' ? (

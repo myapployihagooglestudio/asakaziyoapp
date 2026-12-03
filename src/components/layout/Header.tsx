@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
-import { NavigationTab } from '../../types';
+import { NavigationTab, PrayerSchedule } from '../../types';
 import { LanguageSelector } from '../ui/LanguageSelector';
 import { PREMIUM_EASE } from '../ui/MotionPrimitives';
 import { isAdminAuthenticated } from '../../utils/firebaseClient';
+import { getNextPrayerCalculation } from '../../utils/prayerTimeUtils';
+import { toNewUzbekAlphabet } from '../../utils/newUzbekAlphabet';
 import {
   Shield,
   Bookmark,
@@ -23,12 +25,16 @@ import {
   Grid2x2,
   X,
   ChevronRight,
+  Clock,
 } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
 interface HeaderProps {
   activeTab: NavigationTab | 'not_found';
+  currentPath?: string;
   onSelectTab: (tab: NavigationTab) => void;
+  onNavigatePath?: (path: string) => void;
+  prayerSchedule?: PrayerSchedule;
   favoritesCount: number;
   unreadNotificationsCount?: number;
   unreadMessagesCount?: number;
@@ -74,9 +80,30 @@ const SECTION_META: Partial<Record<NavigationTab, { labelKey: string; fallback: 
   premium: { labelKey: 'premium', fallback: 'Premium Obuna' },
 };
 
+const QUICK_RIBBON_LINKS: Array<{
+  id: string;
+  tab: NavigationTab;
+  path?: string;
+  labelKey: string;
+  fallback: string;
+}> = [
+  { id: 'home', tab: 'home', path: '/', labelKey: 'home', fallback: 'Asosiy' },
+  { id: 'news', tab: 'media_center', path: '/media/news', labelKey: 'news', fallback: 'Yangiliklar' },
+  { id: 'articles', tab: 'media_center', path: '/media/articles', labelKey: 'articles', fallback: 'Maqolalar' },
+  { id: 'quran', tab: 'quran', labelKey: 'quran', fallback: 'Qurʼon' },
+  { id: 'prayer', tab: 'prayer', labelKey: 'prayer', fallback: 'Namoz vaqtlari' },
+  { id: 'hadith', tab: 'hadith', labelKey: 'hadith', fallback: 'Hadislar' },
+  { id: 'dhikr', tab: 'dhikr', labelKey: 'dhikr', fallback: 'Zikr va duolar' },
+  { id: 'media', tab: 'media_center', path: '/media', labelKey: 'media_center', fallback: 'Medialar' },
+  { id: 'hifz', tab: 'hifz_istiqomat', labelKey: 'hifz_istiqomat', fallback: 'Hifz' },
+];
+
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
+  currentPath = '/',
   onSelectTab,
+  onNavigatePath,
+  prayerSchedule,
   favoritesCount,
   unreadNotificationsCount = 0,
   unreadMessagesCount = 0,
@@ -87,11 +114,30 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSearch,
   onOpenTvMode,
 }) => {
-  const { t } = useTranslation(['navigation', 'common']);
+  const { t, i18n } = useTranslation(['navigation', 'common', 'prayer']);
+  const currentLang = i18n.language || 'uz-Latn';
+  const localizeHeaderCopy = (uz: string, cyrl: string, ru: string, en: string) => {
+    if (currentLang === 'uz-Cyrl') return cyrl;
+    if (currentLang === 'ru') return ru;
+    if (currentLang === 'en') return en;
+    if (currentLang === 'uz-Latn-new') return toNewUzbekAlphabet(uz);
+    return uz;
+  };
   const [toolsOpen, setToolsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminAuthenticated());
+  const [nextPrayer, setNextPrayer] = useState(() =>
+    prayerSchedule?.times ? getNextPrayerCalculation(prayerSchedule.times) : null,
+  );
   const { isInstallable, isInstalled, isIOS, promptInstall } = usePWAInstall();
+
+  useEffect(() => {
+    if (!prayerSchedule?.times) return;
+    const tick = () => setNextPrayer(getNextPrayerCalculation(prayerSchedule.times));
+    tick();
+    const timer = setInterval(tick, 15000);
+    return () => clearInterval(timer);
+  }, [prayerSchedule?.times]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -136,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
   }> = [
     {
       id: 'messages',
-      label: 'Rasmiy Xabarlar kanali',
+      label: localizeHeaderCopy('Rasmiy Xabarlar kanali', 'Расмий Хабарлар канали', 'Официальный канал новостей', 'Official Broadcast Channel'),
       icon: <MessageSquareText className="w-4 h-4" />,
       badge: unreadMessagesCount,
     },
@@ -148,7 +194,7 @@ export const Header: React.FC<HeaderProps> = ({
     },
     {
       id: 'profile',
-      label: 'Shaxsiy profil',
+      label: localizeHeaderCopy('Shaxsiy profil', 'Шахсий профил', 'Личный профиль', 'Personal Profile'),
       icon: <User className="w-4 h-4" />,
     },
     {
@@ -169,76 +215,88 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full az-liquid-glass border-x-0 border-t-0 rounded-none pt-safe transition-all duration-300 ${
-        isScrolled ? 'az-glass-scrolled' : ''
+      className={`sticky top-0 z-40 w-full bg-white/94 dark:bg-[#08110E]/94 backdrop-blur-xl border-b border-[#091813]/[0.09] dark:border-white/[0.08] pt-safe transition-shadow duration-200 ${
+        isScrolled ? 'shadow-[0_10px_28px_-16px_rgba(6,24,18,0.18)] dark:shadow-[0_12px_32px_-14px_rgba(0,0,0,0.85)]' : ''
       }`}
     >
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-2.5 sm:gap-4 h-16">
-          {/* Zone 1: Minimalist Brand Mark + Interactive Breadcrumb Trail */}
+        <div className="flex items-center justify-between gap-2.5 sm:gap-4 h-14 sm:h-16">
+          {/* Zone 1: Editorial Masthead Brand Mark + Breadcrumb */}
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => handleNavClick('home')}
               className="group flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
             >
-              <div className="relative w-9 h-9 rounded-2xl overflow-hidden bg-white ring-1 ring-[#064E3B]/15 dark:ring-white/15 shadow-xs transition-transform duration-200 group-hover:scale-[1.03]">
+              <div className="relative w-9 h-9 rounded-xl overflow-hidden bg-white ring-1 ring-[#064E3B]/18 dark:ring-white/15 shadow-xs transition-transform duration-150 group-hover:scale-[1.03]">
                 <img
                   src="/assets/aistudio/IMG_20261114_084331_924_8f6ccba1.jpg"
                   alt="ASAKA ZIYO"
                   className="w-full h-full object-cover"
                 />
               </div>
-              <span className="font-display text-[15px] font-extrabold tracking-[-0.02em] text-[#0B1B16] dark:text-[#F7F5F0] leading-none">
-                {t('common:appName', 'ASAKA ZIYO')}
-              </span>
+              <div className="flex flex-col">
+                <span className="font-display text-[15px] sm:text-base font-extrabold tracking-[-0.025em] text-[#091813] dark:text-[#F5F2EA] leading-none">
+                  {t('common:appName', 'ASAKA ZIYO')}
+                </span>
+                <span className="hidden sm:block text-[10px] font-semibold tracking-[0.06em] uppercase text-[#064E3B] dark:text-[#34D399] mt-0.5 leading-none">
+                  {localizeHeaderCopy('Islomiy Media & Xizmatlar', 'Исломий Медиа & Хизматлар', 'Исламское Медиа и Сервисы', 'Islamic Media & Services')}
+                </span>
+              </div>
             </button>
 
             {activeSection && activeTab !== 'home' && (
               <nav
                 aria-label="Sahifa yoʻnalishi"
-                className="hidden md:flex items-center gap-1.5 pl-2.5 border-l border-[#064E3B]/12 dark:border-white/[0.1] min-w-0"
+                className="hidden lg:flex items-center gap-1.5 pl-3 border-l border-[#091813]/12 dark:border-white/[0.1] min-w-0"
               >
                 <button
                   type="button"
                   onClick={() => handleNavClick('home')}
-                  className="text-xs font-medium text-[#5F776F] dark:text-[#8FA69D] hover:text-[#064E3B] dark:hover:text-[#F7F4EC] transition-colors cursor-pointer shrink-0"
+                  className="text-xs font-medium text-[#556C64] dark:text-[#8FA79E] hover:text-[#064E3B] dark:hover:text-[#F5F2EA] transition-colors cursor-pointer shrink-0"
                 >
                   {t('navigation:home', 'Bosh sahifa')}
                 </button>
                 <ChevronRight className="w-3.5 h-3.5 text-[#7C938B] dark:text-[#6B8279] shrink-0" aria-hidden="true" />
-                <span className="text-xs font-semibold text-[#0B1B16] dark:text-[#F7F4EC] truncate">
+                <span className="text-xs font-bold text-[#091813] dark:text-[#F5F2EA] truncate">
                   {t(`navigation:${activeSection.labelKey}`, activeSection.fallback)}
                 </span>
               </nav>
             )}
           </div>
 
-          {/* Zone 2: Center Interactive Command Bar */}
+          {/* Zone 2: Center Editorial Search Command Bar */}
           {onOpenSearch && (
             <button
               type="button"
               onClick={onOpenSearch}
-              className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-4 rounded-full bg-[#EFECE3]/80 dark:bg-white/[0.06] border border-[#064E3B]/12 dark:border-white/[0.1] hover:border-[#064E3B]/28 dark:hover:border-white/[0.24] text-left transition-colors cursor-pointer group"
+              className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-4 rounded-xl bg-[#F4F2EC] dark:bg-white/[0.05] border border-[#091813]/[0.09] dark:border-white/[0.09] hover:border-[#064E3B]/30 dark:hover:border-emerald-400/30 text-left transition-colors cursor-pointer group"
               aria-label="Global Qidiruv (Ctrl+K)"
             >
-              <span className="flex items-center gap-2.5 text-xs text-[#546D65] dark:text-[#91A9A0] group-hover:text-[#0B1B16] dark:group-hover:text-[#F7F4EC] truncate">
+              <span className="flex items-center gap-2.5 text-xs text-[#556C64] dark:text-[#8FA79E] group-hover:text-[#091813] dark:group-hover:text-[#F5F2EA] truncate">
                 <Search className="w-3.5 h-3.5 shrink-0 text-[#064E3B] dark:text-emerald-400" />
-                <span className="truncate">Qurʼon, hadis, namoz yoki boʻlim qidirish...</span>
+                <span className="truncate">
+                  {localizeHeaderCopy(
+                    'Yangilik, maqola, Qurʼon, hadis qidirish...',
+                    'Янгилик, мақола, Қуръон, ҳадис қидириш...',
+                    'Поиск новостей, статей, Корана, хадисов...',
+                    'Search news, articles, Quran, hadiths...'
+                  )}
+                </span>
               </span>
-              <kbd className="hidden lg:inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[#FAF8F2] dark:bg-white/[0.07] border border-[#064E3B]/10 dark:border-white/[0.08] text-[10px] font-mono-numbers font-semibold text-[#5F776F] dark:text-[#9AB0A7] shrink-0">
+              <kbd className="hidden lg:inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-white dark:bg-white/[0.07] border border-[#091813]/10 dark:border-white/[0.08] text-[10px] font-mono-numbers font-semibold text-[#556C64] dark:text-[#9AB0A7] shrink-0">
                 ⌘K
               </kbd>
             </button>
           )}
 
-          {/* Zone 3: Calm Utility Cluster (WCAG 44px touch targets, zero decorative dots) */}
+          {/* Zone 3: Calm Utility Cluster (WCAG 44px touch targets) */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {onOpenSearch && (
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#334F46] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
+                className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-[#2A433B] dark:text-[#D4DDD8] hover:bg-[#064E3B]/7 dark:hover:bg-white/[0.07] transition-colors cursor-pointer"
                 aria-label="Global Qidiruv"
               >
                 <Search className="w-[18px] h-[18px]" />
@@ -429,6 +487,72 @@ export const Header: React.FC<HeaderProps> = ({
               </AnimatePresence>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Desktop Editorial Category Ribbon + Live Asaka Next Prayer (hidden on mobile to preserve <= 15vh cap) */}
+      <div className="hidden md:block border-t border-[#091813]/[0.07] dark:border-white/[0.06] bg-[#FAF9F6]/90 dark:bg-[#060D0A]/90">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-4">
+          <nav
+            aria-label="Asosiy kategoriyalar"
+            className="flex items-center gap-1 overflow-x-auto no-scrollbar"
+          >
+            {QUICK_RIBBON_LINKS.map((link) => {
+              const isCurrent = link.path
+                ? link.path === '/'
+                  ? activeTab === 'home' && currentPath === '/'
+                  : link.path === '/media'
+                    ? currentPath === '/media'
+                    : currentPath === link.path || currentPath.startsWith(`${link.path}/`)
+                : activeTab === link.tab;
+
+              return (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    if (link.path && onNavigatePath) {
+                      onNavigatePath(link.path);
+                    } else {
+                      onSelectTab(link.tab);
+                    }
+                  }}
+                  className={`relative px-2.5 h-10 inline-flex items-center text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'text-[#064E3B] dark:text-[#34D399]'
+                      : 'text-[#3F5850] dark:text-[#9AB0A7] hover:text-[#091813] dark:hover:text-[#F5F2EA]'
+                  }`}
+                >
+                  <span>{t(`navigation:${link.labelKey}`, link.fallback)}</span>
+                  {isCurrent && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-[#064E3B] dark:bg-[#34D399]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {nextPrayer?.nextPrayer && (
+            <button
+              type="button"
+              onClick={() => handleNavClick('prayer')}
+              className="shrink-0 inline-flex items-center gap-2 text-[11px] font-semibold text-[#3F5850] dark:text-[#A8BFB6] hover:text-[#064E3B] dark:hover:text-[#34D399] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Clock className="w-3.5 h-3.5 text-[#064E3B] dark:text-[#C8A85E]" aria-hidden="true" />
+              <span>Asaka · {t(`prayer:${nextPrayer.nextPrayer.key}`, nextPrayer.nextPrayer.nameUz)}</span>
+              <span className="font-mono-numbers font-bold text-[#091813] dark:text-[#F5F2EA]">
+                {nextPrayer.nextPrayer.time}
+              </span>
+              <span aria-hidden="true" className="opacity-35">·</span>
+              <span className="font-mono-numbers text-[#064E3B] dark:text-[#E3CC93] font-bold">
+                {nextPrayer.countdownText}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </header>

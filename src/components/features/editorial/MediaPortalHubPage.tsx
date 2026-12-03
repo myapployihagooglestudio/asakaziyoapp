@@ -229,40 +229,62 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
             </div>
           </article>
 
-          {/* Important News Feed Column */}
-          <div className="lg:col-span-4 flex flex-col justify-between bg-white/80 dark:bg-[#0B1713] rounded-2xl border border-[#064E3B]/12 dark:border-white/[0.08] p-5 sm:p-6">
+          {/* Daryo.uz-style Chronological Tasma ("Soʻnggi va muhim yangiliklar") */}
+          <div className="lg:col-span-4 flex flex-col justify-between bg-white dark:bg-[#0C1512] rounded-2xl border border-[#091813]/[0.1] dark:border-white/[0.08] p-5 sm:p-6">
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#064E3B]/10 dark:border-white/[0.08]">
-                <h2 className="font-serif text-lg font-semibold text-[#091813] dark:text-[#F7F4EC]">
-                  {localizeUi('Eng muhim yangiliklar', locale)}
-                </h2>
+              <div className="flex items-center justify-between pb-3 border-b border-[#091813]/[0.1] dark:border-white/[0.08]">
+                <div>
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#064E3B] dark:text-[#34D399]">
+                    {localizeUi('Tasma · Jonli lenta', locale)}
+                  </span>
+                  <h2 className="font-serif text-lg font-bold text-[#091813] dark:text-[#F5F2EA]">
+                    {localizeUi('Eng muhim yangiliklar', locale)}
+                  </h2>
+                </div>
                 <button
                   type="button"
                   onClick={() => onNavigatePath('/media/news')}
-                  className="text-xs font-semibold text-[#064E3B] dark:text-[#C8A85E] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-[#064E3B] dark:text-[#C8A85E] hover:underline cursor-pointer"
                 >
                   {localizeUi('Barchasi', locale)}
                 </button>
               </div>
-              <div className="divide-y divide-[#064E3B]/10 dark:divide-white/[0.08]">
-                {data.latestNews.slice(0, 4).map((item) => {
+              <div className="divide-y divide-[#091813]/[0.08] dark:divide-white/[0.08]">
+                {data.latestNews.slice(0, 6).map((item) => {
                   const locTitle = localizeEditorialField(item.title, locale, item.translations?.[locale]?.title).text;
+                  const parsed = new Date(item.publishedAt);
+                  const hhmm = !Number.isNaN(parsed.getTime())
+                    ? parsed.toLocaleTimeString('uz-UZ', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'Asia/Tashkent',
+                        hour12: false,
+                      })
+                    : formatEditorialDate(item.publishedAt, locale);
                   return (
                     <article
                       key={item.id}
                       onClick={() => onNavigatePath(`/media/news/${item.slug}`)}
-                      className="py-3.5 first:pt-1 last:pb-1 group cursor-pointer space-y-1.5"
+                      className="py-3 first:pt-1 last:pb-1 group cursor-pointer flex items-start gap-3"
                     >
-                      <div className="flex items-center gap-2 text-[11px] text-[#526B62] dark:text-[#8FA69D]">
-                        <span className="font-semibold text-[#064E3B] dark:text-[#C8A85E]">
-                          {item.isBreaking ? 'Tezkor' : item.sourceName}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">{formatEditorialDate(item.publishedAt, locale)}</span>
+                      <span className="font-mono-numbers text-xs font-bold text-[#064E3B] dark:text-[#34D399] pt-0.5 w-11 shrink-0">
+                        {hhmm}
+                      </span>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h3 className="text-[13.5px] font-semibold text-[#091813] dark:text-[#F5F2EA] group-hover:text-[#064E3B] dark:group-hover:text-[#34D399] transition-colors leading-snug line-clamp-2">
+                          {item.isBreaking && (
+                            <span className="text-rose-700 dark:text-rose-400 font-extrabold uppercase text-[10px] tracking-wider mr-1.5">
+                              Tezkor:
+                            </span>
+                          )}
+                          {locTitle}
+                        </h3>
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#556C64] dark:text-[#8FA79E]">
+                          <span className="truncate">{item.sourceName}</span>
+                          <span aria-hidden="true" className="opacity-45">·</span>
+                          <span className="tabular-nums shrink-0">{formatEditorialDate(item.publishedAt, locale)}</span>
+                        </div>
                       </div>
-                      <h3 className="text-sm font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] transition-colors leading-snug line-clamp-2">
-                        {locTitle}
-                      </h3>
                     </article>
                   );
                 })}
@@ -272,9 +294,9 @@ export const MediaPortalHubPage: React.FC<MediaPortalHubPageProps> = ({ onNaviga
             <button
               type="button"
               onClick={() => onNavigatePath('/media/news')}
-              className="mt-4 w-full py-2.5 min-h-[42px] rounded-xl border border-[#064E3B]/15 dark:border-white/[0.1] text-xs font-semibold text-[#091813] dark:text-[#F7F4EC] hover:bg-[#064E3B]/6 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+              className="mt-4 w-full py-2.5 min-h-[42px] rounded-xl bg-[#F2F0EA] dark:bg-white/[0.06] hover:bg-[#E7E4DC] dark:hover:bg-white/[0.1] text-xs font-bold text-[#064E3B] dark:text-[#E3CC93] transition-colors cursor-pointer"
             >
-              {localizeUi('Yangiliklar portaliga oʻtish', locale)}
+              {localizeUi('Yangiliklar portaliga oʻtish →', locale)}
             </button>
           </div>
         </section>

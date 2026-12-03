@@ -23,6 +23,9 @@ import {
   Trash2,
   Edit3,
   AlertCircle,
+  Play,
+  Smartphone,
+  RefreshCw,
 } from 'lucide-react';
 import { auth } from '../../../utils/firebaseClient';
 import {
@@ -35,6 +38,14 @@ import {
   onAuthStateChanged,
 } from 'firebase/auth';
 import { saveUserProfile, getAppUserId } from '../../../utils/databaseService';
+import {
+  StoredUnifiedAuthSession,
+  clearUnifiedAuthSession,
+  getStoredUnifiedAuth,
+  logoutUnifiedSession,
+  subscribeToUnifiedAuth,
+  triggerReplayBrandIntro,
+} from '../../../utils/unifiedAuthClient';
 
 interface UserProfileViewProps {
   favorites: any[];
@@ -58,6 +69,93 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ favorites, onN
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [unifiedAuth, setUnifiedAuth] = useState<StoredUnifiedAuthSession | null>(() => getStoredUnifiedAuth());
+  const [activeSessions, setActiveSessions] = useState<any[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
+  useEffect(() => {
+    return subscribeToUnifiedAuth((next) => setUnifiedAuth(next));
+  }, []);
+
+  const loadUnifiedSessions = async (token: string) => {
+    setLoadingSessions(true);
+    try {
+      const res = await fetch('/api/auth/sessions', {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const json = await res.json();
+      if (res.ok && json?.ok) {
+        setActiveSessions(Array.isArray(json.sessions) ? json.sessions : []);
+      }
+    } catch {
+      // ignore offline
+    } finally {
+      setLoadingSessions(false);
+    }
+  };
+
+  useEffect(() => {
+    if (unifiedAuth?.accessToken) {
+      void loadUnifiedSessions(unifiedAuth.accessToken);
+    } else {
+      setActiveSessions([]);
+    }
+  }, [unifiedAuth?.accessToken]);
+
+  const handleUnifiedLogout = async () => {
+    await logoutUnifiedSession();
+    setStatusMsg('Sessiyadan chiqildi. Profilingiz saqlanib qoldi — qayta kirganingizda barcha maʼlumotlaringiz tiklanadi.');
+  };
+
+  const handleRevokeOneSession = async (sessionId: string) => {
+    if (!unifiedAuth?.accessToken) return;
+    const res = await fetch(`/api/auth/sessions/${encodeURIComponent(sessionId)}/revoke`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${unifiedAuth.accessToken}` },
+    });
+    if (res.ok) {
+      if (sessionId === unifiedAuth.sessionId) {
+        clearUnifiedAuthSession();
+      } else {
+        await loadUnifiedSessions(unifiedAuth.accessToken);
+      }
+      setStatusMsg('Sessiya muvaffaqiyatli yopildi.');
+    }
+  };
+
+  const executeUnifiedAccountDelete = async () => {
+    if (!unifiedAuth?.accessToken) return;
+    if (deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      setAuthError('Tasdiqlash uchun DELETE soʻzini aniq kiriting.');
+      return;
+    }
+    setIsDeletingAccount(true);
+    setAuthError(null);
+    try {
+      const res = await fetch('/api/auth/account', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${unifiedAuth.accessToken}`,
+        },
+        body: JSON.stringify({ confirmation: 'DELETE' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) {
+        throw new Error(json?.error || 'Akkauntni oʻchirib boʻlmadi.');
+      }
+      clearUnifiedAuthSession();
+      setShowDeleteModal(false);
+      setDeleteConfirmText('');
+      setStatusMsg('Akkauntingiz va barcha sessiyalaringiz butunlay oʻchirildi.');
+    } catch (err: any) {
+      setAuthError(err?.message || 'Akkauntni oʻchirishda xatolik.');
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -330,8 +428,114 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ favorites, onN
         </div>
       )}
 
+      {/* Unified Permanent Profile & Active Sessions Card */}
+      <Card elevated className="p-6 space-y-5 border-[#064E3B]/20 dark:border-[#C8A85E]/25">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#064E3B] dark:text-[#C8A85E]">
+              {unifiedAuth?.subjectType === 'employee'
+                ? `Xodim Profilingiz · ${unifiedAuth.employee?.role}`
+                : unifiedAuth?.subjectType === 'user'
+                ? 'Doimiy Telegram Profilingiz · Barcha platformalarda yagona'
+                : 'ASAKA ZIYO Yagona Profil Tizimi'}
+            </p>
+            <h2 className="text-lg font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
+              {unifiedAuth?.subjectType === 'employee'
+                ? `${unifiedAuth.employee?.fullName} (@${unifiedAuth.employee?.loginId})`
+                : unifiedAuth?.subjectType === 'user'
+                ? `${unifiedAuth.user?.firstName || ''} ${unifiedAuth.user?.lastName || ''}`.trim() || 'Telegram Foydalanuvchi'
+                : 'Hozircha mehmon sifatida koʻryapsiz'}
+            </h2>
+            {unifiedAuth?.subjectType === 'user' && unifiedAuth.user && (
+              <p className="text-xs text-[#587068] dark:text-[#9CAFA7] font-mono-numbers">
+                Profil ID: {unifiedAuth.user.internalUserId}
+                {unifiedAuth.user.telegramUsername ? ` · @${unifiedAuth.user.telegramUsername}` : ''}
+                {' · '}Chiqish profilingizni oʻchirmaydi.
+              </p>
+            )}
+            {unifiedAuth?.subjectType === 'employee' && unifiedAuth.employee && (
+              <p className="text-xs text-[#587068] dark:text-[#9CAFA7]">
+                Email: {unifiedAuth.employee.email} · Holat: {unifiedAuth.employee.status}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => triggerReplayBrandIntro()}
+              className="min-h-[40px]"
+            >
+              <Play className="w-3.5 h-3.5 mr-1.5" />
+              <span>Kirish videosi</span>
+            </Button>
+            {unifiedAuth && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleUnifiedLogout()}
+                className="min-h-[40px] text-rose-600 dark:text-rose-300 border-rose-500/35"
+              >
+                <LogOut className="w-3.5 h-3.5 mr-1.5" />
+                <span>Sessiyadan chiqish</span>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Active Devices / Sessions List */}
+        {unifiedAuth && (
+          <div className="pt-4 border-t border-black/[0.06] dark:border-white/[0.08] space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#587068] dark:text-[#9CAFA7] flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>Faol Qurilmalar va Sessiyalar ({activeSessions.length})</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => void loadUnifiedSessions(unifiedAuth.accessToken)}
+                className="text-xs text-[#064E3B] dark:text-[#C8A85E] font-semibold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingSessions ? 'animate-spin' : ''}`} />
+                <span>Yangilash</span>
+              </button>
+            </div>
+            {activeSessions.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {activeSessions.map((sess) => {
+                  const isCurrent = sess.sessionId === unifiedAuth.sessionId;
+                  return (
+                    <div
+                      key={sess.sessionId}
+                      className="p-3 rounded-xl border border-black/[0.08] dark:border-white/[0.08] flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#091813] dark:text-[#F7F4EC] truncate">
+                          {sess.platform?.toUpperCase() || 'WEB'} {isCurrent ? '(Joriy qurilma)' : ''}
+                        </p>
+                        <p className="text-[11px] text-[#587068] dark:text-[#9CAFA7] truncate">
+                          {sess.deviceLabel || 'Brauzer'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleRevokeOneSession(sess.sessionId)}
+                        className="px-2.5 py-1.5 rounded-lg border border-rose-500/35 text-rose-600 dark:text-rose-300 font-semibold shrink-0 cursor-pointer"
+                      >
+                        Yopish
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </Card>
+
       {/* Auth Box if Not Logged In */}
-      {!currentUser && (
+      {!currentUser && !unifiedAuth && (
         <Card elevated className="p-6 sm:p-8 space-y-6 max-w-xl mx-auto">
           <div className="text-center space-y-1.5">
             <h2 className="text-lg sm:text-xl font-display font-bold text-[#091813] dark:text-[#F7F4EC]">
@@ -604,13 +808,16 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ favorites, onN
             Akkauntni oʻchirish yoʻriqnomasi
           </a>
         </p>
-        {currentUser && (
+        {(currentUser || unifiedAuth?.subjectType === 'user') && (
           <div>
             <Button
               variant="outline"
               size="sm"
               disabled={isDeletingAccount}
-              onClick={() => setShowDeleteModal(true)}
+              onClick={() => {
+                setDeleteConfirmText('');
+                setShowDeleteModal(true);
+              }}
               className="min-h-[44px] text-rose-600 dark:text-rose-400 border-rose-500/35 hover:bg-rose-500/10"
             >
               <Trash2 className="w-4 h-4 mr-1.5" />
@@ -631,6 +838,20 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ favorites, onN
           <p className="text-sm text-[#3B554D] dark:text-[#A4B9B1] leading-relaxed">
             Haqiqatan ham akkauntingizni va barcha shaxsiy maʼlumotlaringizni butunlay oʻchirib yubormoqchimisiz? Bu amalni ortga qaytarib boʻlmaydi.
           </p>
+          {unifiedAuth?.subjectType === 'user' && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-rose-600 dark:text-rose-300">
+                Tasdiqlash uchun <strong>DELETE</strong> soʻzini kiriting:
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="DELETE"
+                className={inputClassName}
+              />
+            </div>
+          )}
           <div className="flex items-center justify-end gap-2.5">
             <Button
               variant="outline"
@@ -644,7 +865,13 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({ favorites, onN
               variant="primary"
               size="sm"
               className="min-h-[44px] !bg-rose-600 hover:!bg-rose-700 !text-white"
-              onClick={executeDeleteAccount}
+              onClick={() => {
+                if (unifiedAuth?.subjectType === 'user') {
+                  void executeUnifiedAccountDelete();
+                } else {
+                  void executeDeleteAccount();
+                }
+              }}
             >
               <Trash2 className="w-4 h-4 mr-1.5" />
               <span>Ha, butunlay oʻchirish</span>

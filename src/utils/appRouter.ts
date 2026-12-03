@@ -2,6 +2,9 @@ import { NavigationTab } from '../types';
 
 export type MediaSubRoute =
   | { view: 'hub' }
+  | { view: 'lenta' }
+  | { view: 'posts'; initialTab?: 'all' | 'facebook' | 'instagram' | 'youtube' | 'reels' | 'shorts' | 'photos' | 'videos' }
+  | { view: 'post_detail'; slug: string }
   | { view: 'articles'; categorySlug?: string; sectionTag?: string; preset?: 'recommended' | 'most_read' | 'saved' }
   | { view: 'article_detail'; slug: string }
   | { view: 'news' }
@@ -124,9 +127,17 @@ export function resolveTelegramStartParamPath(startParam?: string | null): strin
   if (raw.startsWith('gallery_')) return `/media/gallery/${raw.slice('gallery_'.length)}`;
   if (raw.startsWith('announcement_')) return `/media/announcements/${raw.slice('announcement_'.length)}`;
   if (raw.startsWith('event_')) return `/media/events/${raw.slice('event_'.length)}`;
+  if (raw.startsWith('post_')) return `/media/posts/${raw.slice('post_'.length)}`;
   if (raw.startsWith('surah_')) return `/quran/surah/${raw.slice('surah_'.length)}`;
   const alias: Record<string, string> = {
     media: '/media',
+    lenta: '/media/lenta',
+    media_lenta: '/media/lenta',
+    posts: '/media/posts',
+    postlar: '/media/posts',
+    media_posts: '/media/posts',
+    videos: '/media/videos',
+    youtube: '/media/youtube',
     media_articles: '/media/articles',
     articles: '/media/articles',
     maqolalar: '/media/articles',
@@ -210,6 +221,22 @@ export function parseAppRoute(rawPathname: string, rawHash = '', rawSearch = '')
   // Media editorial portal & independent content subroutes
   if (lower === '/media') {
     return { pathname, tab: 'media_center', mediaRoute: { view: 'hub' } };
+  }
+  if (lower === '/media/lenta') {
+    return { pathname, tab: 'media_center', mediaRoute: { view: 'lenta' } };
+  }
+  if (lower === '/media/posts') {
+    return { pathname, tab: 'media_center', mediaRoute: { view: 'posts', initialTab: 'all' } };
+  }
+  if (lower === '/media/videos') {
+    return { pathname, tab: 'media_center', mediaRoute: { view: 'posts', initialTab: 'videos' } };
+  }
+  if (lower === '/media/youtube') {
+    return { pathname, tab: 'media_center', mediaRoute: { view: 'posts', initialTab: 'youtube' } };
+  }
+  const postSlug = pathname.match(/^\/media\/posts\/([^/]+)$/i);
+  if (postSlug) {
+    return { pathname, tab: 'media_center', mediaRoute: { view: 'post_detail', slug: decodeURIComponent(postSlug[1]) } };
   }
   if (lower === '/media/articles') {
     return { pathname, tab: 'media_center', mediaRoute: { view: 'articles' } };

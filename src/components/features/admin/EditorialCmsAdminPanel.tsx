@@ -559,25 +559,27 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
       )}
 
       {/* Sub-navigation */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-        {navItems.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setSubTab(tab.id)}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              subTab === tab.id
-                ? 'bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410]'
-                : 'border border-[#064E3B]/15 dark:border-white/10 text-[#334F46] dark:text-[#B5C6BF] hover:bg-[#064E3B]/5'
-            }`}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-            {tab.count !== undefined && (
-              <span className="font-mono-numbers opacity-75">({tab.count})</span>
-            )}
-          </button>
-        ))}
+      <div className="rounded-2xl bg-white dark:bg-[#0C1512] p-2 border border-[#091813]/[0.09] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(9,24,19,0.03)]">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+          {navItems.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSubTab(tab.id)}
+              className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                subTab === tab.id
+                  ? 'bg-[#064E3B] text-[#F7F4EC] dark:bg-[#C8A85E] dark:text-[#071410] shadow-xs'
+                  : 'text-[#334F46] dark:text-[#B5C6BF] hover:bg-[#F8F7F4] dark:hover:bg-white/[0.06]'
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+              {tab.count !== undefined && (
+                <span className="font-mono-numbers opacity-75">· {tab.count}</span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* TAB 1: ARTICLES + RICH BLOCK EDITOR */}

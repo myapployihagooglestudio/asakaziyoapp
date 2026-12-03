@@ -1093,6 +1093,30 @@
     "/editorial_authors/{docId}": {
       "schema": "UserProfile",
       "description": "Verified editorial authors and editorial board profiles"
+    },
+    "/editorial_social_posts/{docId}": {
+      "schema": "MediaPost",
+      "description": "Admin-managed Facebook, Instagram, YouTube, Reels, Shorts, and direct uploaded Media Posts Center records"
+    },
+    "/unified_users/{docId}": {
+      "schema": "UserProfile",
+      "description": "Permanent unified ASAKA ZIYO user profiles keyed by Telegram user ID (zero duplicates across platforms)"
+    },
+    "/unified_employees/{docId}": {
+      "schema": "AdminUser",
+      "description": "Permanent unified ASAKA ZIYO employee profiles with RBAC roles and salted password hashes"
+    },
+    "/auth_sessions/{docId}": {
+      "schema": "UserProfile",
+      "description": "Server-managed access/refresh token sessions with revocation and active device tracking"
+    },
+    "/telegram_auth_tokens/{docId}": {
+      "schema": "UserProfile",
+      "description": "Short-lived cryptographically random single-use Telegram login tokens with replay protection"
+    },
+    "/auth_audit_logs/{docId}": {
+      "schema": "NotificationItem",
+      "description": "Immutable authentication, session revocation, RBAC change, and brand intro audit logs"
     }
   }
 }

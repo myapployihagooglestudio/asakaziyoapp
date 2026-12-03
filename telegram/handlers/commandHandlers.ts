@@ -25,6 +25,7 @@ import { TelegramStyleManager } from '../style/styleManager';
 import type { GlobalPrayerEcosystemService } from '../../src/services/globalPrayerEcosystemServer';
 import type { QuranEcosystemService } from '../../src/services/quranEcosystemServer';
 import type { SubscriptionEcosystemService } from '../../src/services/subscriptionEcosystemServer';
+import type { UnifiedAuthService } from '../../src/services/unifiedAuthService';
 import {
   buildGlobalRegionPickerKeyboard,
   buildWeatherInlineKeyboard,
@@ -124,6 +125,7 @@ export interface CommandHandlerContext {
   globalPrayerEcosystem?: GlobalPrayerEcosystemService;
   quranEcosystem?: QuranEcosystemService;
   subscriptionEcosystem?: SubscriptionEcosystemService;
+  unifiedAuthService?: UnifiedAuthService;
 }
 
 export function parseBotCommand(text: string | undefined): { command: string; args: string } | null {
@@ -364,9 +366,51 @@ export async function handleBotCommand(
 
   switch (parsed.command) {
     case '/start': {
-      // Handle deep-link payloads: /start article_<id>, news_<id>, announcement_<id>, hadith_<id>, audio_<id>, video_<id>, apk, prayer, quran
+      // Handle deep-link payloads: /start auth_<token>, article_<id>, news_<id>, announcement_<id>, hadith_<id>, audio_<id>, video_<id>, apk, prayer, quran
       const deepLink = parsed.args.trim();
       if (deepLink) {
+        if (deepLink.startsWith('auth_')) {
+          const authToken = deepLink.slice('auth_'.length).trim();
+          if (!ctx.unifiedAuthService) {
+            await ctx.apiClient.sendMessage({
+              chat_id: chatId,
+              text: '⚠️ Web kirish xizmati hozircha faol emas. Iltimos keyinroq urinib koʻring.',
+              disable_web_page_preview: true,
+            });
+            return { handled: true, command: '/start' };
+          }
+          const fromUser = message.from;
+          const confirmRes = await ctx.unifiedAuthService.confirmTelegramLoginToken({
+            token: authToken,
+            telegramUser: {
+              id: fromUser?.id || Number(user.telegramId),
+              username: fromUser?.username || user.username,
+              first_name: fromUser?.first_name || user.firstName || 'Foydalanuvchi',
+              last_name: fromUser?.last_name || user.lastName,
+              language_code: fromUser?.language_code || user.language,
+            },
+          });
+          if (confirmRes.ok) {
+            const p = confirmRes.profile;
+            const fullName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
+            await ctx.apiClient.sendMessage({
+              chat_id: chatId,
+              text:
+                `✅ ASAKA ZIYO tizimiga kirish tasdiqlandi!\n\n` +
+                `👤 Profil: ${fullName || 'Foydalanuvchi'}${p.telegramUsername ? ` (@${p.telegramUsername})` : ''}\n` +
+                `🆔 Umumiy ID: ${p.internalUserId}\n\n` +
+                `Endi brauzeringizdagi ASAKA ZIYO sahifasiga qayting — ilova avtomatik ravishda ochiladi.`,
+              disable_web_page_preview: true,
+            });
+          } else {
+            await ctx.apiClient.sendMessage({
+              chat_id: chatId,
+              text: `❌ Kirish tasdiqlanmadi: ${confirmRes.error}\n\nIltimos, ASAKA ZIYO sahifasida «Telegram orqali kirish» tugmasini qaytadan bosing.`,
+              disable_web_page_preview: true,
+            });
+          }
+          return { handled: true, command: '/start' };
+        }
         if (deepLink === 'apk' || deepLink === 'android' || deepLink.startsWith('app_release_')) {
           await sendAndroidAppScreen(false);
           return { handled: true, command: '/start' };

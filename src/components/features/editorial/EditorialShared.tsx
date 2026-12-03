@@ -18,6 +18,10 @@ import {
   Home,
   Search,
   AlertCircle,
+  Sparkles,
+  Share2,
+  Video,
+  Youtube,
 } from 'lucide-react';
 import { SupportedLocale } from '../../../types';
 import { toNewUzbekAlphabet } from '../../../utils/newUzbekAlphabet';
@@ -36,12 +40,16 @@ export function localizeUi(text: string, locale: SupportedLocale): string {
 }
 
 export const MEDIA_HUB_SECTIONS: MediaNavItem[] = [
+  { id: 'lenta', path: '/media/lenta', label: 'Lenta', subtitle: 'Yagona media oqimi', icon: <Sparkles className="w-4 h-4" /> },
+  { id: 'posts', path: '/media/posts', label: 'Postlar', subtitle: 'FB, IG, YouTube va Media', icon: <Share2 className="w-4 h-4" /> },
   { id: 'news', path: '/media/news', label: 'Yangiliklar', subtitle: 'Tasdiqlangan xabarlar', icon: <Newspaper className="w-4 h-4" /> },
   { id: 'articles', path: '/media/articles', label: 'Maqolalar', subtitle: 'Tahririy maqolalar', icon: <BookOpen className="w-4 h-4" /> },
-  { id: 'audio', path: '/media/audio', label: 'Audiolar', subtitle: 'Tilovat va podkast', icon: <Headphones className="w-4 h-4" /> },
+  { id: 'videos', path: '/media/videos', label: 'Videolar', subtitle: 'Video va darslar', icon: <Video className="w-4 h-4" /> },
   { id: 'reels', path: '/media/reels', label: 'Reels', subtitle: '9:16 qisqa videolar', icon: <Film className="w-4 h-4" /> },
+  { id: 'youtube', path: '/media/youtube', label: 'YouTube', subtitle: 'Rasmiy video va Shorts', icon: <Youtube className="w-4 h-4" /> },
+  { id: 'audio', path: '/media/audio', label: 'Audio', subtitle: 'Tilovat va podkast', icon: <Headphones className="w-4 h-4" /> },
   { id: 'photo-stories', path: '/media/photo-stories', label: 'Rasmli maqolalar', subtitle: 'Foto-hikoyalar', icon: <Camera className="w-4 h-4" /> },
-  { id: 'gallery', path: '/media/gallery', label: 'Foto galereya', subtitle: 'Hujjatli suratlar', icon: <Images className="w-4 h-4" /> },
+  { id: 'gallery', path: '/media/gallery', label: 'Rasmlar', subtitle: 'Foto galereya', icon: <Images className="w-4 h-4" /> },
   { id: 'announcements', path: '/media/announcements', label: 'Eʼlonlar', subtitle: 'Masjid va taʼlim', icon: <Megaphone className="w-4 h-4" /> },
   { id: 'events', path: '/media/events', label: 'Tadbirlar', subtitle: 'Taqvim va arxiv', icon: <CalendarDays className="w-4 h-4" /> },
   { id: 'talks', path: '/media/talks', label: 'Suhbatlar', subtitle: 'Maʼrifiy muloqot', icon: <MessageSquareText className="w-4 h-4" /> },
@@ -123,11 +131,15 @@ export const MediaSubNavRail: React.FC<{
 }> = ({ currentPath, locale, onNavigatePath }) => {
   const quickTabs = [
     { path: '/media', label: 'Media Markaz' },
+    { path: '/media/lenta', label: 'Lenta' },
+    { path: '/media/posts', label: 'Postlar' },
     { path: '/media/news', label: 'Yangiliklar' },
     { path: '/media/articles', label: 'Maqolalar' },
-    { path: '/media/audio', label: 'Audiolar' },
+    { path: '/media/videos', label: 'Videolar' },
     { path: '/media/reels', label: 'Reels' },
-    { path: '/media/gallery', label: 'Galereya' },
+    { path: '/media/youtube', label: 'YouTube' },
+    { path: '/media/audio', label: 'Audio' },
+    { path: '/media/gallery', label: 'Rasmlar' },
     { path: '/media/announcements', label: 'Eʼlonlar' },
     { path: '/media/events', label: 'Tadbirlar' },
   ];

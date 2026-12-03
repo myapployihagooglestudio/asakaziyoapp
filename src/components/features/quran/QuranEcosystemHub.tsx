@@ -428,7 +428,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
   return (
     <div className="space-y-5">
       {/* Unified Qur'on Ecosystem Sub-Navigation Bar */}
-      <div className="rounded-3xl az-liquid-glass p-2.5 border border-[#064E3B]/12 dark:border-white/[0.09]">
+      <div className="rounded-2xl bg-white dark:bg-[#0C1512] p-2 border border-[#091813]/[0.09] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(9,24,19,0.03)]">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {navItems.map((tab) => {
             const active = section === tab.id;
@@ -437,21 +437,21 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setSection(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[#064E3B] dark:bg-[#10B981] text-white dark:text-[#04120D] shadow-sm'
-                    : 'text-[#334F46] dark:text-[#C5D4CE] hover:bg-[#064E3B]/8 dark:hover:bg-white/[0.07]'
+                    ? 'bg-[#064E3B] dark:bg-[#C8A85E] text-[#F7F4EC] dark:text-[#071410] shadow-xs'
+                    : 'text-[#334F46] dark:text-[#C5D4CE] hover:bg-[#F8F7F4] dark:hover:bg-white/[0.06]'
                 }`}
               >
                 {tab.icon}
                 <span>{tab.label}</span>
                 {typeof tab.count === 'number' && tab.count > 0 && (
                   <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono-numbers ${
-                      active ? 'bg-black/20 text-white dark:text-[#04120D]' : 'bg-[#064E3B]/10 dark:bg-white/10'
+                    className={`font-mono-numbers text-[11px] opacity-80 ${
+                      active ? 'text-[#E3CC93] dark:text-[#071410]' : 'text-[#556C64] dark:text-[#8FA79E]'
                     }`}
                   >
-                    {tab.count}
+                    · {tab.count}
                   </span>
                 )}
               </button>
@@ -472,23 +472,23 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
       {/* SECTION 2: QORILAR & 114-SURAH PERSISTENT AUDIO LIBRARY */}
       {section === 'qorilar' && (
         <div className="space-y-5">
-          <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-[#06281E] via-[#071A14] to-[#050D0B] text-[#F7F4EC] border border-[#C8A85E]/25">
+          <div className="rounded-2xl p-5 sm:p-7 bg-gradient-to-br from-[#06281E] via-[#071A14] to-[#050D0B] text-[#F7F4EC] border border-[#C8A85E]/25">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="text-[11px] uppercase tracking-[0.16em] text-[#C8A85E] font-bold">
                   ASAKA ZIYO · Qorilar Kutubxonasi
                 </div>
-                <h2 className="mt-1 text-xl sm:text-2xl font-display font-extrabold">
+                <h2 className="mt-1.5 text-2xl sm:text-3xl font-serif font-bold tracking-tight">
                   Tasdiqlangan Qorilar va 114 Sura Tilovati
                 </h2>
-                <p className="mt-1 text-xs text-[#A3B8B0] max-w-2xl">
-                  Admin panel orqali yuklangan doimiy server audiolari hamda rasmiy qiroatlar. Har bir surani bir bosishda tinglang yoki offline xotiraga saqlang.
+                <p className="mt-1.5 text-xs sm:text-sm text-[#B7C9C2] max-w-2xl leading-relaxed">
+                  Admin panel orqali yuklangan doimiy server audiolari hamda rasmiy qiroatlar. Har bir surani bir bosishda tinglang yoki oflayn xotiraga saqlang.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void loadEcosystemData()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold cursor-pointer self-start sm:self-center"
+                className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold cursor-pointer self-start sm:self-center shrink-0"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingQaris ? 'animate-spin' : ''}`} />
                 <span>Yangilash</span>
@@ -497,7 +497,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
           </div>
 
           {/* Qari Selector Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {qaris.map((q) => {
               const selected = q.id === selectedQariId;
               return (
@@ -505,33 +505,37 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                   key={q.id}
                   type="button"
                   onClick={() => setSelectedQariId(q.id)}
-                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                  className={`text-left p-4 rounded-2xl border transition-colors cursor-pointer ${
                     selected
-                      ? 'bg-[#064E3B] text-white border-[#C8A85E] shadow-md'
-                      : 'az-liquid-glass border-[#064E3B]/12 dark:border-white/[0.09] hover:border-[#064E3B]/35'
+                      ? 'bg-[#064E3B] text-white border-[#C8A85E] shadow-sm'
+                      : 'bg-white dark:bg-[#0C1512] border-[#091813]/[0.09] dark:border-white/[0.08] hover:border-[#064E3B]/40 dark:hover:border-[#C8A85E]/40'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-3 min-w-0">
                       {q.avatarUrl ? (
                         <img
                           src={q.avatarUrl}
                           alt={q.nameUz}
-                          className="w-10 h-10 rounded-xl object-cover border border-[#C8A85E]/40 shrink-0"
+                          className="w-11 h-11 rounded-xl object-cover border border-[#C8A85E]/40 shrink-0"
                         />
                       ) : null}
                       <div className="min-w-0">
-                        <div className="font-bold text-sm truncate">{q.nameUz}</div>
-                        <div className="font-arabic text-base opacity-85 mt-0.5 truncate">{q.nameAr}</div>
+                        <div className={`font-bold text-sm truncate ${selected ? 'text-white' : 'text-[#091813] dark:text-[#F5F2EA]'}`}>
+                          {q.nameUz}
+                        </div>
+                        <div className={`font-arabic text-base mt-0.5 truncate ${selected ? 'text-[#E3CC93]' : 'text-[#8C6D32] dark:text-[#C8A85E]'}`}>
+                          {q.nameAr}
+                        </div>
                       </div>
                     </div>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-black/15 dark:bg-white/10 shrink-0">
+                    <span className={`text-[11px] font-semibold shrink-0 ${selected ? 'text-[#E3CC93]' : 'text-[#556C64] dark:text-[#8FA79E]'}`}>
                       {q.styleUz}
                     </span>
                   </div>
-                  <div className="mt-3 flex items-center justify-between text-[11px] opacity-85">
+                  <div className={`mt-3 pt-2.5 border-t flex items-center justify-between text-[11px] ${selected ? 'border-white/15 text-[#D8E5DF]' : 'border-[#091813]/[0.07] dark:border-white/[0.07] text-[#556C64] dark:text-[#8FA79E]'}`}>
                     <span>{q.countryUz}</span>
-                    <span className="font-mono-numbers font-semibold">
+                    <span className="font-mono-numbers font-bold">
                       {q.isCompleteReady
                         ? '114/114 sura tayyor'
                         : q.publishedSurahsCount > 0
@@ -547,29 +551,29 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
           </div>
 
           {/* 114-Surah Search & Tracklist */}
-          <div className="rounded-3xl az-liquid-glass p-4 sm:p-5 border border-[#064E3B]/12 dark:border-white/[0.09] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-2xl bg-white dark:bg-[#0C1512] p-4 sm:p-6 border border-[#091813]/[0.09] dark:border-white/[0.08] space-y-4 shadow-[0_1px_2px_rgba(9,24,19,0.03)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#091813]/[0.08] dark:border-white/[0.08]">
               <div>
-                <h3 className="font-bold text-base text-[#091813] dark:text-[#F7F4EC]">
+                <h3 className="font-serif font-bold text-lg text-[#091813] dark:text-[#F5F2EA]">
                   {activeQari?.nameUz} — 114 Sura Roʻyxati
                 </h3>
-                <p className="text-xs text-[#5F776F] dark:text-[#8FA69D]">
+                <p className="text-xs text-[#556C64] dark:text-[#8FA79E]">
                   Pleyer boshqa boʻlimlarga oʻtganda ham toʻxtamasdan ijro etishda davom etadi.
                 </p>
               </div>
               <div className="relative w-full sm:w-72">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#5F776F]" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#556C64]" />
                 <input
                   type="text"
                   value={surahQuery}
                   onChange={(e) => setSurahQuery(e.target.value)}
                   placeholder="Sura nomi yoki raqami (1-114)..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F7F5F0] dark:bg-[#0D1915] border border-[#064E3B]/15 dark:border-white/10 text-xs focus:outline-none focus:border-[#064E3B]"
+                  className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-xl bg-[#F8F7F4] dark:bg-[#101C18] border border-[#091813]/[0.12] dark:border-white/[0.1] text-sm text-[#091813] dark:text-[#F5F2EA] focus:outline-none focus:border-[#064E3B] dark:focus:border-[#C8A85E]"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[540px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[580px] overflow-y-auto pr-1">
               {filteredSurahs.map((s) => {
                 const isCurrent =
                   playerState?.currentTrack?.qariId === activeQari?.id &&
@@ -581,28 +585,28 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                 return (
                   <div
                     key={s.surahNumber}
-                    className={`flex items-center justify-between gap-3 p-3 rounded-2xl border transition-colors ${
+                    className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
                       isCurrent
-                        ? 'bg-[#064E3B]/12 dark:bg-emerald-500/15 border-[#064E3B] dark:border-emerald-400/40'
-                        : 'bg-white/60 dark:bg-white/[0.03] border-[#064E3B]/10 dark:border-white/[0.07]'
+                        ? 'bg-[#064E3B]/[0.08] dark:bg-emerald-500/15 border-[#064E3B] dark:border-emerald-400/50'
+                        : 'bg-[#F8F7F4]/70 dark:bg-[#101C18]/75 border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-8 h-8 rounded-xl bg-[#064E3B]/10 dark:bg-white/10 text-[#064E3B] dark:text-[#C8A85E] font-mono-numbers text-xs font-bold flex items-center justify-center shrink-0">
-                        {s.surahNumber}
+                      <span className="w-9 h-9 rounded-xl bg-[#064E3B]/10 dark:bg-white/[0.08] text-[#064E3B] dark:text-[#E3CC93] font-mono-numbers text-xs font-bold flex items-center justify-center shrink-0">
+                        {String(s.surahNumber).padStart(2, '0')}
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-xs text-[#091813] dark:text-[#F7F4EC] truncate">
+                          <span className="font-bold text-sm text-[#091813] dark:text-[#F5F2EA] truncate">
                             {s.nameUz}
                           </span>
-                          <span className="font-arabic text-sm text-[#8A6B2D] dark:text-[#C8A85E] shrink-0">
+                          <span className="font-arabic text-base text-[#8C6D32] dark:text-[#E3CC93] shrink-0">
                             {s.nameAr}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#5F776F] dark:text-[#8FA69D] flex items-center gap-2">
+                        <div className="text-[11px] text-[#556C64] dark:text-[#8FA79E] flex items-center gap-1.5 tabular-nums">
                           <span>{s.numberOfAyahs} oyat</span>
-                          <span>·</span>
+                          <span aria-hidden="true">·</span>
                           <span>
                             {s.audioSource === 'uploaded_persistent'
                               ? 'Server MP3'
@@ -620,8 +624,9 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                           <button
                             type="button"
                             onClick={() => handlePlaySurah(s)}
-                            className="w-9 h-9 rounded-xl bg-[#064E3B] dark:bg-[#10B981] text-white dark:text-[#04120D] flex items-center justify-center cursor-pointer hover:opacity-90"
+                            className="w-11 h-11 rounded-xl bg-[#064E3B] dark:bg-[#10B981] text-white dark:text-[#04120D] flex items-center justify-center cursor-pointer hover:opacity-90 transition-opacity"
                             title="Tinglash"
+                            aria-label={`${s.nameUz} surasini tinglash`}
                           >
                             {isCurrent && playerState?.isPlaying ? (
                               <Pause className="w-4 h-4 fill-current" />
@@ -633,12 +638,13 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                             type="button"
                             onClick={() => void handleDownloadSurah(s)}
                             disabled={isDownloaded}
-                            className={`w-9 h-9 rounded-xl flex items-center justify-center border cursor-pointer ${
+                            className={`w-11 h-11 rounded-xl flex items-center justify-center border cursor-pointer transition-colors ${
                               isDownloaded
-                                ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-500'
-                                : 'border-[#064E3B]/15 dark:border-white/15 hover:bg-[#064E3B]/10'
+                                ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-600 dark:text-emerald-400'
+                                : 'bg-white dark:bg-[#0C1512] border-[#091813]/[0.12] dark:border-white/[0.12] text-[#334F46] dark:text-[#C5D4CE] hover:border-[#064E3B]'
                             }`}
                             title={isDownloaded ? 'Ilova ichida oflayn saqlangan' : 'Ilova ichida oflayn saqlash'}
+                            aria-label={isDownloaded ? 'Oflayn saqlangan' : 'Oflayn saqlash'}
                           >
                             {isDownloaded ? <CheckCircle2 className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
                           </button>
@@ -651,7 +657,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                                 `${String(s.surahNumber).padStart(3, '0')}_${s.nameUz}_${activeQari.id}.mp3`
                               )
                             }
-                            className="h-9 px-2.5 rounded-xl flex items-center justify-center gap-1 border border-[#064E3B]/15 dark:border-white/15 hover:bg-[#064E3B]/10 text-[11px] font-semibold cursor-pointer"
+                            className="h-11 px-3 rounded-xl flex items-center justify-center gap-1.5 bg-white dark:bg-[#0C1512] border border-[#091813]/[0.12] dark:border-white/[0.12] hover:border-[#064E3B] text-xs font-semibold text-[#2C473E] dark:text-[#C5D4CE] cursor-pointer transition-colors"
                             title="MP3 faylni qurilmaga yuklab olish"
                           >
                             <Download className="w-3.5 h-3.5" />
@@ -659,7 +665,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                           </button>
                         </>
                       ) : (
-                        <span className="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-1 rounded-lg font-semibold">
+                        <span className="text-[11px] text-[#8C6D32] dark:text-[#E3CC93] font-semibold">
                           Hali yuklanmagan
                         </span>
                       )}

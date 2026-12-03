@@ -64,10 +64,10 @@ export const PageHero: React.FC<PageHeroProps> = ({
 
   return (
     <motion.section
-      initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+      initial={prefersReduced ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.42, ease: PREMIUM_EASE }}
-      className={`relative rounded-[28px] overflow-hidden border p-6 sm:p-8 lg:p-10 ${VARIANT_CLASSES[variant]} ${className}`}
+      transition={{ duration: 0.36, ease: PREMIUM_EASE }}
+      className={`relative rounded-[22px] overflow-hidden border p-5 sm:p-7 lg:p-9 ${VARIANT_CLASSES[variant]} ${className}`}
     >
       {resolvedImageSrc && (
         <>
@@ -75,26 +75,26 @@ export const PageHero: React.FC<PageHeroProps> = ({
             src={resolvedImageSrc}
             alt={imageAlt}
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.16] mix-blend-luminosity scale-[1.03] pointer-events-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] mix-blend-luminosity scale-[1.02] pointer-events-none"
           />
           <div
             aria-hidden="true"
             className={`absolute inset-0 pointer-events-none ${
               isDarkSurface
-                ? 'bg-gradient-to-r from-[#030706]/94 via-[#061510]/86 to-[#072118]/72'
-                : 'bg-gradient-to-r from-[#FAF8F2]/94 via-[#FAF8F2]/86 to-[#FAF8F2]/70 dark:from-[#060E0B]/94 dark:via-[#081410]/86 dark:to-[#0A1A14]/75'
+                ? 'bg-gradient-to-r from-[#040B08]/95 via-[#061510]/88 to-[#072118]/74'
+                : 'bg-gradient-to-r from-[#FFFFFF]/96 via-[#FFFFFF]/90 to-[#F8F7F4]/76 dark:from-[#060E0B]/95 dark:via-[#081410]/88 dark:to-[#0A1A14]/76'
             }`}
           />
         </>
       )}
 
-      {isDarkSurface && <GeometricPattern opacity={0.04} />}
+      {isDarkSurface && <GeometricPattern opacity={0.035} />}
 
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div className={`${aside ? 'lg:col-span-7' : 'lg:col-span-10'} space-y-3`}>
+        <div className={`${aside ? 'lg:col-span-7' : 'lg:col-span-10'} space-y-2.5`}>
           {kicker && (
             <div
-              className={`az-type-overline ${
+              className={`az-editorial-kicker ${
                 isDarkSurface
                   ? 'text-[#34D399]'
                   : 'text-[#064E3B] dark:text-[#10B981]'
@@ -107,7 +107,7 @@ export const PageHero: React.FC<PageHeroProps> = ({
           <MaskedSplitText
             as="h1"
             text={title}
-            className={`az-type-hero ${
+            className={`${variant === 'editorial' ? 'font-serif font-bold tracking-[-0.02em] text-2xl sm:text-3xl lg:text-4xl leading-[1.14]' : 'az-type-hero'} ${
               isDarkSurface
                 ? 'text-[#F7F4EC]'
                 : 'text-[#091813] dark:text-[#F7F4EC]'

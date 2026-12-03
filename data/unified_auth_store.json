@@ -1,0 +1,199 @@
+{
+  "employees": [
+    {
+      "employeeId": "admin-asaka-ziyo-root",
+      "loginId": "menageradmin",
+      "fullName": "Asaka Ziyo Bosh Maʼmuri",
+      "email": "asakaziyo@admin.uz",
+      "role": "SUPER_ADMIN",
+      "permissions": [
+        "*"
+      ],
+      "avatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "status": "active",
+      "passwordHash": "",
+      "passwordSalt": "",
+      "createdAt": "2026-12-02T20:38:56.814Z",
+      "updatedAt": "2026-12-02T20:38:56.814Z",
+      "isSystemRoot": true
+    },
+    {
+      "employeeId": "emp_mx6l9g30_96222f",
+      "loginId": "subadmin1",
+      "fullName": "Sub Admin",
+      "email": "subadmin@asakaziyo.uz",
+      "role": "ADMIN",
+      "permissions": [
+        "articles:write",
+        "news:write",
+        "media:write",
+        "posts:write",
+        "audio:write",
+        "prayer:write",
+        "announcements:write",
+        "events:write",
+        "intro:write",
+        "users:read",
+        "users:status",
+        "employees:manage_non_super",
+        "audit:read"
+      ],
+      "avatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "status": "active",
+      "passwordHash": "c431fbe18ec4be70bdff74122518c40658185d24f7764dfceef433d3469b6428c9d9864d3d5a3057333d8d89f0cfb176a8febe8cb65e9e49e98866afee850ac0",
+      "passwordSalt": "e5a9ab6e610d6b2f9c9a8149ba28d45ff74f80b8e855a413",
+      "createdAt": "2026-12-02T20:38:56.940Z",
+      "updatedAt": "2026-12-02T20:38:56.940Z",
+      "isSystemRoot": false
+    },
+    {
+      "employeeId": "emp_mx6l9g7e_27ba80",
+      "loginId": "editor1",
+      "fullName": "Editorial Staff",
+      "email": "editor1@asakaziyo.uz",
+      "role": "EDITOR",
+      "permissions": [
+        "articles:write",
+        "news:write",
+        "announcements:write",
+        "events:write",
+        "posts:write"
+      ],
+      "avatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "status": "active",
+      "passwordHash": "19df5a6155322d671252910e80d6c3c829d22844f60ec9fa176a9e821df3533a63ace65f711856b3efc075a0ef2fc84e55076b61add1ac1cea6116325cae4812",
+      "passwordSalt": "3c10df33695f3afaac1e80f7e98930e9b3fbe95b9b3a5d3c",
+      "createdAt": "2026-12-02T20:38:57.098Z",
+      "updatedAt": "2026-12-02T20:38:57.229Z",
+      "isSystemRoot": false,
+      "lastLoginAt": "2026-12-02T20:38:57.229Z"
+    }
+  ],
+  "users": [],
+  "sessions": [
+    {
+      "sessionId": "ses_mx6l9gb5_c051307484d1",
+      "subjectType": "employee",
+      "subjectId": "emp_mx6l9g7e_27ba80",
+      "role": "EDITOR",
+      "accessTokenHash": "6fbac7d8a4c3ded16bfd80e6460c33f21488502a39803abee5edbe2f24807d22",
+      "refreshTokenHash": "e6114fe804ddd8fa2682ac1150b3f87c7cb67a68d69f98e8c5762af5b256b52d",
+      "deviceLabel": "Web Browser",
+      "platform": "web",
+      "ipMasked": "unknown",
+      "createdAt": "2026-12-02T20:38:57.233Z",
+      "lastUsedAt": "2026-12-02T20:38:57.233Z",
+      "expiresAt": "2026-12-03T08:38:57.233Z",
+      "refreshExpiresAt": "2027-01-01T20:38:57.233Z",
+      "revoked": false
+    },
+    {
+      "sessionId": "ses_mx6l9gb2_9a0914100d1f",
+      "subjectType": "employee",
+      "subjectId": "emp_mx6l9g7e_27ba80",
+      "role": "EDITOR",
+      "accessTokenHash": "2f4e80bd5631401d4209143f975820091c82c526432fe592a85a7d76b4210ea2",
+      "refreshTokenHash": "5306af5ba9314d195259a78cbb62f585058a4fbc7c4b22edf8b6ebe71fc68eae",
+      "deviceLabel": "Web Browser",
+      "platform": "web",
+      "ipMasked": "unknown",
+      "createdAt": "2026-12-02T20:38:57.230Z",
+      "lastUsedAt": "2026-12-02T20:38:57.233Z",
+      "expiresAt": "2026-12-03T08:38:57.230Z",
+      "refreshExpiresAt": "2027-01-01T20:38:57.230Z",
+      "revoked": true,
+      "revokedAt": "2026-12-02T20:38:57.233Z"
+    }
+  ],
+  "telegramTokens": [
+    {
+      "token": "e79ef4c2035d6f3d38d1cdb0ac02e2843235efccef07e517",
+      "status": "pending",
+      "createdAt": "2026-12-02T20:38:57.236Z",
+      "expiresAt": "2026-12-02T20:48:57.236Z",
+      "platform": "web",
+      "deviceLabel": "Chrome"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "aud-mx6l9gb8-65706a",
+      "timestamp": "2026-12-02T20:38:57.236Z",
+      "action": "telegram_login_started",
+      "actorId": "tg_token_e79ef4c2",
+      "actorType": "system",
+      "details": "Telegram orqali kirish bir martalik tokeni yaratildi (web).",
+      "ipMasked": "unknown"
+    },
+    {
+      "id": "aud-mx6l9gb5-d76205",
+      "timestamp": "2026-12-02T20:38:57.233Z",
+      "action": "session_refreshed",
+      "actorId": "emp_mx6l9g7e_27ba80",
+      "actorType": "employee",
+      "details": "Xodim sessiyasi yangilandi (ses_mx6l9gb5_c051307484d1).",
+      "ipMasked": "unknown"
+    },
+    {
+      "id": "aud-mx6l9gb4-931e4c",
+      "timestamp": "2026-12-02T20:38:57.232Z",
+      "action": "employee_login_success",
+      "actorId": "emp_mx6l9g7e_27ba80",
+      "actorType": "employee",
+      "details": "Xodim (editor1, rol: EDITOR) muvaffaqiyatli tizimga kirdi.",
+      "ipMasked": "unknown"
+    },
+    {
+      "id": "aud-mx6l9g7f-11e798",
+      "timestamp": "2026-12-02T20:38:57.099Z",
+      "action": "employee_created",
+      "actorId": "emp_root_super_admin",
+      "actorType": "employee",
+      "targetId": "emp_mx6l9g7e_27ba80",
+      "details": "Yangi xodim yaratildi: editor1 (EDITOR)."
+    },
+    {
+      "id": "aud-mx6l9g31-e81c36",
+      "timestamp": "2026-12-02T20:38:56.941Z",
+      "action": "employee_created",
+      "actorId": "emp_root_super_admin",
+      "actorType": "employee",
+      "targetId": "emp_mx6l9g30_96222f",
+      "details": "Yangi xodim yaratildi: subadmin1 (ADMIN)."
+    },
+    {
+      "id": "aud-mx6l9fzl-1ef089",
+      "timestamp": "2026-12-02T20:38:56.817Z",
+      "action": "employee_login_failed",
+      "actorId": "admin",
+      "actorType": "system",
+      "details": "Notoʻgʻri login bilan xodim kirish urinishi.",
+      "ipMasked": "unknown"
+    },
+    {
+      "id": "aud-mx6l9fzk-fd47d4",
+      "timestamp": "2026-12-02T20:38:56.817Z",
+      "action": "employee_login_failed",
+      "actorId": "admin",
+      "actorType": "system",
+      "details": "Notoʻgʻri login bilan xodim kirish urinishi.",
+      "ipMasked": "unknown"
+    }
+  ],
+  "passwordResetRequests": [],
+  "brandIntro": {
+    "id": "brandIntro",
+    "active": true,
+    "videoUrl": "/assets/aistudio/gemini_generated_video_7af275c0_939dfe5e.mp4",
+    "fallbackLogoUrl": "/images/asaka-ziyo-logo-seal.jpg",
+    "showMode": "first_visit",
+    "version": 1,
+    "titleUz": "ASAKA ZIYO",
+    "subtitleUz": "Ilmiy-maʼrifiy islomiy raqamli platforma",
+    "durationSec": 6,
+    "aspectRatio": "9:16",
+    "mimeType": "video/mp4",
+    "updatedAt": "2026-12-02T20:38:56.428Z",
+    "updatedBy": "system"
+  }
+}

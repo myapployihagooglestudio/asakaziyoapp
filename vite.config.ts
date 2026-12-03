@@ -124,14 +124,18 @@ export default defineConfig(({ command }) => {
           globIgnores: ['**/*.apk', '**/*.aab', '**/*.mp4', '**/*.mp3'],
           runtimeCaching: [
             {
-              urlPattern: /\/api\/editorial\/(overview|articles|news|audio|reels|galleries|announcements|events|categories)/i,
+              urlPattern: /\/api\/(auth|admin|editorial\/admin|hifz|database\/istiqomat)/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /\/api\/editorial\/(overview|lenta|posts|articles|news|audio|reels|galleries|announcements|events|categories)/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'asaka-editorial-api-v1',
-                networkTimeoutSeconds: 4,
+                cacheName: 'asaka-editorial-api-v2',
+                networkTimeoutSeconds: 10,
                 expiration: {
                   maxEntries: 120,
-                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                  maxAgeSeconds: 60 * 60 * 24,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

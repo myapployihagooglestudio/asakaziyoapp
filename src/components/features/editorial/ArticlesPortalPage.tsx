@@ -354,9 +354,9 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
           {heroArticle && (
             <article
               onClick={() => onNavigatePath(`/media/articles/${heroArticle.slug}`)}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch bg-white dark:bg-[#0B1713] rounded-2xl border border-[#064E3B]/12 dark:border-white/[0.08] overflow-hidden cursor-pointer group"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch bg-white dark:bg-[#0C1512] rounded-2xl border border-[#091813]/[0.09] dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-[#C8A85E]/40 overflow-hidden cursor-pointer group transition-colors shadow-[0_1px_2px_rgba(9,24,19,0.03)]"
             >
-              <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto overflow-hidden">
+              <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto overflow-hidden bg-[#091511]">
                 <EditorialImage
                   src={heroArticle.coverImage}
                   alt={heroArticle.title}
@@ -366,8 +366,8 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
               </div>
               <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between space-y-5">
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#526B62] dark:text-[#8FA69D]">
-                    <span className="font-semibold text-[#064E3B] dark:text-[#C8A85E]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#556C64] dark:text-[#8FA79E]">
+                    <span className="font-bold uppercase tracking-wider text-[11px] text-[#064E3B] dark:text-[#34D399]">
                       {localizeCategoryName(catMap.get(heroArticle.categorySlug), locale)}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -375,16 +375,16 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">{heroArticle.readTimeMinutes} daq</span>
                   </div>
-                  <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] transition-colors leading-tight [text-wrap:balance]">
+                  <h2 className="font-serif text-2xl sm:text-[1.85rem] font-bold text-[#091813] dark:text-[#F5F2EA] group-hover:text-[#064E3B] dark:group-hover:text-[#34D399] transition-colors leading-[1.18] tracking-[-0.015em] [text-wrap:balance]">
                     {localizeEditorialField(heroArticle.title, locale, heroArticle.translations?.[locale]?.title).text}
                   </h2>
-                  <p className="text-sm text-[#4A635A] dark:text-[#9AB0A7] leading-relaxed line-clamp-3">
+                  <p className="text-sm text-[#486058] dark:text-[#9AB0A7] leading-relaxed line-clamp-3">
                     {localizeEditorialField(heroArticle.excerpt, locale, heroArticle.translations?.[locale]?.excerpt).text}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-[#064E3B]/10 dark:border-white/[0.08] flex items-center justify-between text-xs text-[#526B62] dark:text-[#8FA69D]">
-                  <span>{authorMap.get(heroArticle.authorId)?.name || 'ASAKA ZIYO Tahririyati'}</span>
+                <div className="pt-4 border-t border-[#091813]/[0.08] dark:border-white/[0.08] flex items-center justify-between text-xs text-[#556C64] dark:text-[#8FA79E]">
+                  <span className="font-medium">{authorMap.get(heroArticle.authorId)?.name || 'ASAKA ZIYO Tahririyati'}</span>
                   <span className="inline-flex items-center gap-1.5 tabular-nums">
                     <Eye className="w-3.5 h-3.5" />
                     {heroArticle.viewsCount.toLocaleString()}
@@ -396,7 +396,7 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
 
           {/* Tier 2: Horizontal Featured Pair */}
           {secondaryFeatured.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {secondaryFeatured.map((art) => {
                 const locTitle = localizeEditorialField(art.title, locale, art.translations?.[locale]?.title).text;
                 const locExcerpt = localizeEditorialField(art.excerpt, locale, art.translations?.[locale]?.excerpt).text;
@@ -404,9 +404,9 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
                   <article
                     key={art.id}
                     onClick={() => onNavigatePath(`/media/articles/${art.slug}`)}
-                    className="group cursor-pointer grid grid-cols-1 sm:grid-cols-12 gap-4 bg-white/85 dark:bg-[#0B1713] p-4 rounded-2xl border border-[#064E3B]/10 dark:border-white/[0.08] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/40 transition-colors"
+                    className="group cursor-pointer grid grid-cols-1 sm:grid-cols-12 gap-4 bg-white dark:bg-[#0C1512] p-4 rounded-2xl border border-[#091813]/[0.09] dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-[#C8A85E]/40 transition-colors"
                   >
-                    <div className="sm:col-span-5 aspect-[4/3] sm:aspect-auto rounded-xl overflow-hidden">
+                    <div className="sm:col-span-5 aspect-[16/10] sm:aspect-auto rounded-xl overflow-hidden bg-[#091511]">
                       <EditorialImage
                         src={art.coverImage}
                         alt={locTitle}
@@ -415,21 +415,21 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
                     </div>
                     <div className="sm:col-span-7 flex flex-col justify-between space-y-2">
                       <div className="space-y-1.5">
-                        <div className="text-[11px] text-[#526B62] dark:text-[#8FA69D] flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold text-[#064E3B] dark:text-[#C8A85E]">
+                        <div className="text-[11px] text-[#556C64] dark:text-[#8FA79E] flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
                             {localizeCategoryName(catMap.get(art.categorySlug), locale)}
                           </span>
                           <span>·</span>
                           <span>{formatEditorialDate(art.publishedAt, locale)}</span>
                         </div>
-                        <h3 className="font-serif text-lg font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] leading-snug line-clamp-2">
+                        <h3 className="font-serif text-lg font-bold text-[#091813] dark:text-[#F5F2EA] group-hover:text-[#064E3B] dark:group-hover:text-[#34D399] leading-snug line-clamp-2">
                           {locTitle}
                         </h3>
-                        <p className="text-xs text-[#4A635A] dark:text-[#9AB0A7] line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-[#486058] dark:text-[#9AB0A7] line-clamp-2 leading-relaxed">
                           {locExcerpt}
                         </p>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] text-[#526B62] dark:text-[#8FA69D] pt-2">
+                      <div className="flex items-center justify-between text-[11px] text-[#556C64] dark:text-[#8FA79E] pt-2 border-t border-[#091813]/[0.06] dark:border-white/[0.06]">
                         <span className="truncate">{authorMap.get(art.authorId)?.name}</span>
                         <span className="tabular-nums shrink-0">{art.readTimeMinutes} daq · {art.viewsCount.toLocaleString()}</span>
                       </div>
@@ -440,9 +440,9 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
             </div>
           )}
 
-          {/* Tier 3: Editorial 3-Column Grid */}
+          {/* Tier 3: Editorial 3-Column Broadsheet Grid (Desktop) / Daryo Horizontal Rows (Mobile) */}
           {restArticles.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-4 border-t border-[#064E3B]/10 dark:border-white/[0.08]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 pt-4 border-t border-[#091813]/[0.09] dark:border-white/[0.08]">
               {restArticles.map((art) => {
                 const locTitle = localizeEditorialField(art.title, locale, art.translations?.[locale]?.title).text;
                 const locExcerpt = localizeEditorialField(art.excerpt, locale, art.translations?.[locale]?.excerpt).text;
@@ -450,38 +450,40 @@ export const ArticlesPortalPage: React.FC<ArticlesPortalPageProps> = ({
                   <article
                     key={art.id}
                     onClick={() => onNavigatePath(`/media/articles/${art.slug}`)}
-                    className="group cursor-pointer flex flex-col justify-between space-y-3"
+                    className="group cursor-pointer bg-white dark:bg-[#0C1512] rounded-2xl border border-[#091813]/[0.09] dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-[#C8A85E]/40 transition-colors p-4 flex flex-col justify-between gap-3"
                   >
-                    <div className="space-y-3">
-                      <div className="aspect-[16/10] rounded-xl overflow-hidden">
+                    <div className="flex sm:flex-col gap-3.5 sm:gap-3">
+                      <div className="order-2 sm:order-1 w-28 h-20 sm:w-full sm:h-auto sm:aspect-[16/10] rounded-xl overflow-hidden shrink-0 bg-[#091511]">
                         <EditorialImage
                           src={art.coverImage}
                           alt={locTitle}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#526B62] dark:text-[#8FA69D]">
-                        <span className="font-semibold text-[#064E3B] dark:text-[#C8A85E]">
-                          {localizeCategoryName(catMap.get(art.categorySlug), locale)}
-                        </span>
-                        <span>·</span>
-                        <span>{formatEditorialDate(art.publishedAt, locale)}</span>
-                        <span>·</span>
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Clock className="w-3 h-3" />
-                          {art.readTimeMinutes} daq
-                        </span>
+                      <div className="order-1 sm:order-2 flex-1 min-w-0 space-y-2">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#556C64] dark:text-[#8FA79E]">
+                          <span className="font-bold uppercase tracking-wider text-[#064E3B] dark:text-[#34D399]">
+                            {localizeCategoryName(catMap.get(art.categorySlug), locale)}
+                          </span>
+                          <span>·</span>
+                          <span>{formatEditorialDate(art.publishedAt, locale)}</span>
+                          <span className="hidden sm:inline">·</span>
+                          <span className="hidden sm:inline-flex items-center gap-1 tabular-nums">
+                            <Clock className="w-3 h-3" />
+                            {art.readTimeMinutes} daq
+                          </span>
+                        </div>
+                        <h3 className="font-serif text-[16px] sm:text-lg font-bold text-[#091813] dark:text-[#F5F2EA] group-hover:text-[#064E3B] dark:group-hover:text-[#34D399] leading-snug line-clamp-2 sm:line-clamp-3">
+                          {locTitle}
+                        </h3>
+                        <p className="hidden sm:line-clamp-2 text-xs text-[#486058] dark:text-[#9AB0A7] leading-relaxed">
+                          {locExcerpt}
+                        </p>
                       </div>
-                      <h3 className="font-serif text-lg font-semibold text-[#091813] dark:text-[#F7F4EC] group-hover:text-[#064E3B] dark:group-hover:text-[#C8A85E] leading-snug line-clamp-2">
-                        {locTitle}
-                      </h3>
-                      <p className="text-xs text-[#4A635A] dark:text-[#9AB0A7] line-clamp-2 leading-relaxed">
-                        {locExcerpt}
-                      </p>
                     </div>
-                    <div className="pt-2 border-t border-[#064E3B]/8 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-[#526B62] dark:text-[#8FA69D]">
+                    <div className="pt-2.5 border-t border-[#091813]/[0.07] dark:border-white/[0.06] flex items-center justify-between text-[11px] text-[#556C64] dark:text-[#8FA79E]">
                       <span className="truncate">{authorMap.get(art.authorId)?.name}</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#064E3B] dark:text-[#C8A85E]">
+                      <span className="inline-flex items-center gap-1 font-bold text-[#064E3B] dark:text-[#34D399] shrink-0">
                         <span>Oʻqish</span>
                         <ArrowRight className="w-3 h-3" />
                       </span>

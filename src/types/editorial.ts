@@ -318,6 +318,51 @@ export interface MediaLibraryAsset {
   credit: string;
   uploadedBy: string;
   uploadedAt: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: string;
+}
+
+export type LentaFilterKey =
+  | 'all'
+  | 'latest'
+  | 'videos'
+  | 'photos'
+  | 'reels'
+  | 'audio'
+  | 'articles'
+  | 'announcements';
+
+export interface LentaFeedItem {
+  feedKey: string;
+  id: string;
+  slug: string;
+  sourceKind:
+    | 'social_post'
+    | 'article'
+    | 'news'
+    | 'audio'
+    | 'reel'
+    | 'gallery'
+    | 'announcement'
+    | 'event';
+  filterBucket: Exclude<LentaFilterKey, 'all' | 'latest'>;
+  platform?: 'facebook' | 'instagram' | 'youtube' | 'direct' | 'asaka_ziyo';
+  contentType?: string;
+  title: string;
+  summary: string;
+  coverImage?: string;
+  mediaUrl?: string;
+  originalUrl?: string;
+  embedUrl?: string;
+  authorName: string;
+  categoryLabel: string;
+  publishedAt: string;
+  routePath: string;
+  downloadAllowed?: boolean;
+  externalAvailability?: 'active' | 'unavailable_or_private' | 'unchecked';
+  viewsCount: number;
+  aspectHint?: '16:9' | '9:16' | '4:3' | '1:1';
 }
 
 export interface EditorialPersistenceDiagnostics {

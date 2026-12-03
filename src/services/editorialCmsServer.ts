@@ -16,6 +16,8 @@ import {
   EditorialRevision,
   EditorialSearchQueryStat,
   EditorialWorkflowStatus,
+  LentaFeedItem,
+  LentaFilterKey,
   MediaLibraryAsset,
 } from '../types/editorial';
 import {
@@ -23,6 +25,15 @@ import {
   AudioStorageError,
   buildImmutableEditorialMediaPath,
 } from './firebaseAudioStorage';
+import {
+  SocialMediaPost,
+  SocialMediaPlatform,
+  SocialMediaContentType,
+  computeDownloadAllowed,
+  detectSocialUrlStatic,
+  resolveSocialPostUrl,
+  checkExternalPostAvailability,
+} from './socialMediaPostsHelper';
 
 export interface EditorialCmsStore {
   version: number;
@@ -36,6 +47,7 @@ export interface EditorialCmsStore {
   galleries: EditorialGalleryItem[];
   announcements: EditorialAnnouncementItem[];
   events: EditorialEventItem[];
+  socialPosts: SocialMediaPost[];
   mediaLibrary: MediaLibraryAsset[];
   analytics: {
     pageViews: number;
@@ -247,6 +259,7 @@ function buildDefaultStore(): EditorialCmsStore {
     galleries: [],
     announcements: [],
     events: [],
+    socialPosts: [],
     mediaLibrary: [],
     analytics: {
       pageViews: 0,
@@ -328,6 +341,9 @@ export class EditorialCmsService {
         if (parsed && Array.isArray(parsed.articles) && Array.isArray(parsed.categories)) {
           if (!Array.isArray(parsed.authors) || parsed.authors.length === 0) {
             parsed.authors = buildDefaultAuthors();
+          }
+          if (!Array.isArray(parsed.socialPosts)) {
+            parsed.socialPosts = [];
           }
           if (!parsed.analytics) {
             parsed.analytics = { pageViews: 0, searchQueries: [], trafficSources: {} };
@@ -428,15 +444,28 @@ export class EditorialCmsService {
     void this.writeFirestoreVerified(collectionName, docId, docData, 'editorial_mirror');
   }
 
-  private deleteFromFirestore(collectionName: string, docId: string): void {
-    if (!this.deps.serverDeleteFirestoreDoc) return;
-    void this.deps.serverDeleteFirestoreDoc(collectionName, docId).then((res) => {
+  private async deleteFromFirestoreVerified(
+    collectionName: string,
+    docId: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    if (!this.deps.serverDeleteFirestoreDoc) return { ok: true };
+    try {
+      const res = await this.deps.serverDeleteFirestoreDoc(collectionName, docId);
       if (res && res.success === false) {
-        this.recordError('editorial_delete', `${collectionName}/${docId}`, res.code || 'firestore_delete_failed', res.error || 'Delete failed');
+        this.recordError(
+          'editorial_delete',
+          `${collectionName}/${docId}`,
+          res.code || 'firestore_delete_failed',
+          res.error || 'Delete failed'
+        );
+        return { ok: false, error: res.error || 'Delete failed' };
       }
-    }).catch((err) => {
-      this.recordError('editorial_delete', `${collectionName}/${docId}`, 'firestore_exception', err?.message || String(err));
-    });
+      return { ok: true };
+    } catch (err: any) {
+      const msg = err?.message || String(err);
+      this.recordError('editorial_delete', `${collectionName}/${docId}`, 'firestore_exception', msg);
+      return { ok: false, error: msg };
+    }
   }
 
   /**
@@ -524,7 +553,7 @@ export class EditorialCmsService {
       col: string;
       key: keyof Pick<
         EditorialCmsStore,
-        'articles' | 'news' | 'audio' | 'reels' | 'galleries' | 'announcements' | 'events' | 'mediaLibrary' | 'categories' | 'authors'
+        'articles' | 'news' | 'audio' | 'reels' | 'galleries' | 'announcements' | 'events' | 'socialPosts' | 'mediaLibrary' | 'categories' | 'authors'
       >;
       seedSet: Set<string>;
     }> = [
@@ -535,6 +564,7 @@ export class EditorialCmsService {
       { col: 'editorial_galleries', key: 'galleries', seedSet: PROVEN_SEED_GALLERY_IDS },
       { col: 'editorial_announcements', key: 'announcements', seedSet: PROVEN_SEED_ANNOUNCEMENT_IDS },
       { col: 'editorial_events', key: 'events', seedSet: PROVEN_SEED_EVENT_IDS },
+      { col: 'editorial_social_posts', key: 'socialPosts', seedSet: new Set() },
       { col: 'editorial_media_library', key: 'mediaLibrary', seedSet: PROVEN_SEED_ASSET_IDS },
       { col: 'editorial_categories', key: 'categories', seedSet: new Set() },
       { col: 'editorial_authors', key: 'authors', seedSet: PROVEN_SEED_AUTHOR_IDS },
@@ -590,6 +620,7 @@ export class EditorialCmsService {
       { col: 'editorial_reels', list: this.store.reels },
       { col: 'editorial_galleries', list: this.store.galleries },
       { col: 'editorial_events', list: this.store.events },
+      { col: 'editorial_social_posts', list: this.store.socialPosts || [] },
       { col: 'editorial_media_library', list: this.store.mediaLibrary },
       { col: 'editorial_categories', list: this.store.categories },
       { col: 'editorial_authors', list: this.store.authors },
@@ -1991,7 +2022,7 @@ export class EditorialCmsService {
     return next;
   }
 
-  public upsertAudio(input: Partial<EditorialAudioItem>): EditorialAudioItem {
+  public async upsertAudio(input: Partial<EditorialAudioItem>): Promise<EditorialAudioItem> {
     const nowIso = new Date().toISOString();
     const idx = input.id ? this.store.audio.findIndex((a) => a.id === input.id) : -1;
     const prev = idx >= 0 ? this.store.audio[idx] : null;
@@ -2022,11 +2053,11 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.audio[idx] = next;
     else this.store.audio.unshift(next);
     this.persistStore();
-    this.mirrorToFirestore('editorial_audio', next.id, next);
+    await this.writeFirestoreVerified('editorial_audio', next.id, next, 'upsert_audio');
     return next;
   }
 
-  public upsertReel(input: Partial<EditorialReelItem>): EditorialReelItem {
+  public async upsertReel(input: Partial<EditorialReelItem>): Promise<EditorialReelItem> {
     const nowIso = new Date().toISOString();
     const idx = input.id ? this.store.reels.findIndex((r) => r.id === input.id) : -1;
     const prev = idx >= 0 ? this.store.reels[idx] : null;
@@ -2057,11 +2088,11 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.reels[idx] = next;
     else this.store.reels.unshift(next);
     this.persistStore();
-    this.mirrorToFirestore('editorial_reels', next.id, next);
+    await this.writeFirestoreVerified('editorial_reels', next.id, next, 'upsert_reel');
     return next;
   }
 
-  public upsertGallery(input: Partial<EditorialGalleryItem>): EditorialGalleryItem {
+  public async upsertGallery(input: Partial<EditorialGalleryItem>): Promise<EditorialGalleryItem> {
     const nowIso = new Date().toISOString();
     const idx = input.id ? this.store.galleries.findIndex((g) => g.id === input.id) : -1;
     const prev = idx >= 0 ? this.store.galleries[idx] : null;
@@ -2089,11 +2120,11 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.galleries[idx] = next;
     else this.store.galleries.unshift(next);
     this.persistStore();
-    this.mirrorToFirestore('editorial_galleries', next.id, next);
+    await this.writeFirestoreVerified('editorial_galleries', next.id, next, 'upsert_gallery');
     return next;
   }
 
-  public upsertAnnouncement(input: Partial<EditorialAnnouncementItem>): EditorialAnnouncementItem {
+  public async upsertAnnouncement(input: Partial<EditorialAnnouncementItem>): Promise<EditorialAnnouncementItem> {
     const nowIso = new Date().toISOString();
     const idx = input.id ? this.store.announcements.findIndex((a) => a.id === input.id) : -1;
     const prev = idx >= 0 ? this.store.announcements[idx] : null;
@@ -2122,11 +2153,11 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.announcements[idx] = next;
     else this.store.announcements.unshift(next);
     this.persistStore();
-    this.mirrorToFirestore('editorial_announcements', next.id, next);
+    await this.writeFirestoreVerified('editorial_announcements', next.id, next, 'upsert_announcement');
     return next;
   }
 
-  public upsertEvent(input: Partial<EditorialEventItem>): EditorialEventItem {
+  public async upsertEvent(input: Partial<EditorialEventItem>): Promise<EditorialEventItem> {
     const nowIso = new Date().toISOString();
     const idx = input.id ? this.store.events.findIndex((e) => e.id === input.id) : -1;
     const prev = idx >= 0 ? this.store.events[idx] : null;
@@ -2160,11 +2191,11 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.events[idx] = next;
     else this.store.events.unshift(next);
     this.persistStore();
-    this.mirrorToFirestore('editorial_events', next.id, next);
+    await this.writeFirestoreVerified('editorial_events', next.id, next, 'upsert_event');
     return next;
   }
 
-  public upsertCategory(input: Partial<EditorialCategory>): EditorialCategory {
+  public async upsertCategory(input: Partial<EditorialCategory>): Promise<EditorialCategory> {
     const idx = input.id ? this.store.categories.findIndex((c) => c.id === input.id) : -1;
     const prev = idx >= 0 ? this.store.categories[idx] : null;
     const name = String(input.name || prev?.name || '').trim();
@@ -2182,11 +2213,11 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.categories[idx] = next;
     else this.store.categories.push(next);
     this.persistStore();
-    this.mirrorToFirestore('editorial_categories', next.id, next);
+    await this.writeFirestoreVerified('editorial_categories', next.id, next, 'upsert_category');
     return next;
   }
 
-  public upsertAuthor(input: Partial<EditorialAuthor>): EditorialAuthor {
+  public async upsertAuthor(input: Partial<EditorialAuthor>): Promise<EditorialAuthor> {
     const idx = input.id ? this.store.authors.findIndex((a) => a.id === input.id) : -1;
     const prev = idx >= 0 ? this.store.authors[idx] : null;
     const name = String(input.name || prev?.name || '').trim();
@@ -2203,7 +2234,7 @@ export class EditorialCmsService {
     if (idx >= 0) this.store.authors[idx] = next;
     else this.store.authors.push(next);
     this.persistStore();
-    this.mirrorToFirestore('editorial_authors', next.id, next);
+    await this.writeFirestoreVerified('editorial_authors', next.id, next, 'upsert_author');
     return next;
   }
 
@@ -2359,7 +2390,7 @@ export class EditorialCmsService {
     if (params.autoPublish) {
       const pubTitle = String(params.publishTitle || params.altText || baseSafe).trim();
       if (fileType === 'image') {
-        const g = this.upsertGallery({
+        const g = await this.upsertGallery({
           title: pubTitle,
           subtitle: params.caption || pubTitle,
           coverImage: asset.url,
@@ -2377,7 +2408,7 @@ export class EditorialCmsService {
         });
         publishedItem = { kind: 'gallery', id: g.id, slug: g.slug };
       } else if (fileType === 'audio') {
-        const a = this.upsertAudio({
+        const a = await this.upsertAudio({
           title: pubTitle,
           description: params.caption || pubTitle,
           audioUrl: asset.url,
@@ -2386,7 +2417,7 @@ export class EditorialCmsService {
         });
         publishedItem = { kind: 'audio', id: a.id, slug: a.slug };
       } else if (fileType === 'video') {
-        const r = this.upsertReel({
+        const r = await this.upsertReel({
           title: pubTitle,
           caption: params.caption || pubTitle,
           videoUrl: asset.url,
@@ -2494,23 +2525,617 @@ export class EditorialCmsService {
     return { ok: true, asset, chunk, totalSize, start, end, isPartial };
   }
 
-  public updateMediaAssetMeta(
+  public async updateMediaAssetMeta(
     id: string,
     meta: Partial<Pick<MediaLibraryAsset, 'altText' | 'caption' | 'credit'>>
-  ): MediaLibraryAsset | null {
+  ): Promise<MediaLibraryAsset | null> {
     const asset = this.store.mediaLibrary.find((a) => a.id === id);
     if (!asset) return null;
     if (meta.altText !== undefined) asset.altText = String(meta.altText);
     if (meta.caption !== undefined) asset.caption = String(meta.caption);
     if (meta.credit !== undefined) asset.credit = String(meta.credit);
     this.persistStore();
-    this.mirrorToFirestore('editorial_media_library', asset.id, asset);
+    await this.writeFirestoreVerified('editorial_media_library', asset.id, asset, 'update_media_meta');
     return asset;
   }
 
-  public archiveItem(kind: string, id: string): boolean {
+  public async softDeleteMediaAsset(id: string, actor: string): Promise<MediaLibraryAsset | null> {
+    const asset = this.store.mediaLibrary.find((a) => a.id === id);
+    if (!asset) return null;
+    asset.isDeleted = true;
+    asset.deletedAt = new Date().toISOString();
+    asset.deletedBy = actor;
+    this.persistStore();
+    await this.writeFirestoreVerified('editorial_media_library', asset.id, asset, 'soft_delete_media');
+    return asset;
+  }
+
+  public async restoreMediaAsset(id: string): Promise<MediaLibraryAsset | null> {
+    const asset = this.store.mediaLibrary.find((a) => a.id === id);
+    if (!asset) return null;
+    asset.isDeleted = false;
+    delete asset.deletedAt;
+    delete asset.deletedBy;
+    this.persistStore();
+    await this.writeFirestoreVerified('editorial_media_library', asset.id, asset, 'restore_media');
+    return asset;
+  }
+
+  public async permanentlyDeleteMediaAsset(id: string, confirmToken: string): Promise<{ ok: boolean; error?: string }> {
+    if (String(confirmToken || '').trim().toUpperCase() !== 'CONFIRM_DELETE') {
+      return { ok: false, error: 'Butunlay oʻchirishni tasdiqlash uchun CONFIRM_DELETE yuboring.' };
+    }
+    const idx = this.store.mediaLibrary.findIndex((a) => a.id === id);
+    if (idx < 0) return { ok: false, error: 'Media fayl topilmadi.' };
+    this.store.mediaLibrary.splice(idx, 1);
+    this.persistStore();
+    await this.deleteFromFirestoreVerified('editorial_media_library', id);
+    return { ok: true };
+  }
+
+  public async getStorageManagerReport(firebaseIdToken?: string): Promise<{
+    totalAssets: number;
+    activeAssets: number;
+    softDeletedAssets: number;
+    totalSizeBytes: number;
+    firebaseStorageCount: number;
+    legacyLocalCount: number;
+    orphanUrlsCount: number;
+    storageHealth: any;
+    assets: MediaLibraryAsset[];
+  }> {
+    const allAssets = Array.isArray(this.store.mediaLibrary) ? this.store.mediaLibrary : [];
+    const referencedUrls = new Set<string>();
+    for (const a of this.store.articles) if (a.coverImage) referencedUrls.add(a.coverImage);
+    for (const n of this.store.news) if (n.coverImage) referencedUrls.add(n.coverImage);
+    for (const r of this.store.reels) {
+      if (r.videoUrl) referencedUrls.add(r.videoUrl);
+      if (r.coverImage) referencedUrls.add(r.coverImage);
+    }
+    for (const au of this.store.audio) {
+      if (au.audioUrl) referencedUrls.add(au.audioUrl);
+      if (au.coverImage) referencedUrls.add(au.coverImage);
+    }
+    for (const g of this.store.galleries) {
+      if (g.coverImage) referencedUrls.add(g.coverImage);
+      for (const p of g.photos || []) if (p.imageUrl) referencedUrls.add(p.imageUrl);
+    }
+    for (const sp of this.store.socialPosts || []) {
+      if (sp.mediaUrl) referencedUrls.add(sp.mediaUrl);
+      if (sp.previewImage) referencedUrls.add(sp.previewImage);
+    }
+
+    let orphanUrlsCount = 0;
+    for (const asset of allAssets) {
+      if (!asset.isDeleted && !referencedUrls.has(asset.url)) {
+        orphanUrlsCount += 1;
+      }
+    }
+
+    const storageHealth = this.deps.audioStorage
+      ? await this.deps.audioStorage.getHealthStatus({ firebaseIdToken }).catch(() => null)
+      : null;
+
+    return {
+      totalAssets: allAssets.length,
+      activeAssets: allAssets.filter((a) => !a.isDeleted).length,
+      softDeletedAssets: allAssets.filter((a) => a.isDeleted).length,
+      totalSizeBytes: allAssets.reduce((sum, a) => sum + (Number(a.sizeBytes) || 0), 0),
+      firebaseStorageCount: allAssets.filter((a) => a.storageBackend === 'firebase_storage').length,
+      legacyLocalCount: allAssets.filter((a) => a.storageBackend !== 'firebase_storage').length,
+      orphanUrlsCount,
+      storageHealth,
+      assets: allAssets,
+    };
+  }
+
+  // =========================================================================
+  // SOCIAL MEDIA POSTS CENTER (Facebook / Instagram / YouTube / Direct Upload)
+  // =========================================================================
+
+  public async resolveSocialPostUrlPreview(rawUrl: string) {
+    return resolveSocialPostUrl(rawUrl);
+  }
+
+  public listSocialPosts(params: {
+    platform?: SocialMediaPlatform | 'all';
+    contentType?: SocialMediaContentType | 'all';
+    filterTab?: 'all' | 'facebook' | 'instagram' | 'youtube' | 'reels' | 'shorts' | 'photos' | 'videos';
+    includeAllStatuses?: boolean;
+    includeDeleted?: boolean;
+    search?: string;
+    page?: number;
+    limit?: number;
+  } = {}): { items: SocialMediaPost[]; total: number; page: number; pageSize: number } {
+    if (!Array.isArray(this.store.socialPosts)) this.store.socialPosts = [];
+    let list = [...this.store.socialPosts];
+
+    if (!params.includeDeleted) {
+      list = list.filter((p) => !p.isDeleted);
+    }
+    if (!params.includeAllStatuses) {
+      const nowMs = Date.now();
+      list = list.filter((p) => {
+        if (p.status === 'published') return true;
+        if (p.status === 'scheduled' && p.publishedAt && new Date(p.publishedAt).getTime() <= nowMs) {
+          return true;
+        }
+        return false;
+      });
+    }
+
+    if (params.platform && params.platform !== 'all') {
+      list = list.filter((p) => p.platform === params.platform);
+    }
+    if (params.contentType && params.contentType !== 'all') {
+      list = list.filter((p) => p.contentType === params.contentType);
+    }
+    if (params.filterTab && params.filterTab !== 'all') {
+      switch (params.filterTab) {
+        case 'facebook':
+          list = list.filter((p) => p.platform === 'facebook');
+          break;
+        case 'instagram':
+          list = list.filter((p) => p.platform === 'instagram');
+          break;
+        case 'youtube':
+          list = list.filter((p) => p.platform === 'youtube');
+          break;
+        case 'reels':
+          list = list.filter((p) => p.contentType === 'reel');
+          break;
+        case 'shorts':
+          list = list.filter((p) => p.contentType === 'short');
+          break;
+        case 'photos':
+          list = list.filter((p) => p.contentType === 'photo' || p.contentType === 'carousel');
+          break;
+        case 'videos':
+          list = list.filter((p) => p.contentType === 'video' || p.contentType === 'playlist');
+          break;
+      }
+    }
+
+    if (params.search && params.search.trim()) {
+      const q = params.search.trim().toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.authorName.toLowerCase().includes(q) ||
+          p.tags.some((t) => t.toLowerCase().includes(q))
+      );
+    }
+
+    list.sort((a, b) => {
+      if ((a.displayOrder || 0) !== (b.displayOrder || 0)) {
+        return (a.displayOrder || 0) - (b.displayOrder || 0);
+      }
+      return String(b.publishedAt || b.createdAt).localeCompare(String(a.publishedAt || a.createdAt));
+    });
+
+    const page = Math.max(1, Number(params.page) || 1);
+    const pageSize = Math.min(60, Math.max(1, Number(params.limit) || 24));
+    const start = (page - 1) * pageSize;
+    return {
+      items: list.slice(start, start + pageSize),
+      total: list.length,
+      page,
+      pageSize,
+    };
+  }
+
+  public getSocialPost(idOrSlug: string, incrementViews = false): SocialMediaPost | null {
+    if (!Array.isArray(this.store.socialPosts)) this.store.socialPosts = [];
+    const found = this.store.socialPosts.find(
+      (p) => !p.isDeleted && (p.id === idOrSlug || p.slug === idOrSlug)
+    );
+    if (!found) return null;
+    if (incrementViews) {
+      found.views = (found.views || 0) + 1;
+      this.persistStore();
+    }
+    return found;
+  }
+
+  public async upsertSocialPost(
+    input: Partial<SocialMediaPost>,
+    adminId: string
+  ): Promise<{ post: SocialMediaPost; firestoreSynced: boolean; firestoreError?: string }> {
+    if (!Array.isArray(this.store.socialPosts)) this.store.socialPosts = [];
     const nowIso = new Date().toISOString();
-    const map: Record<string, { list: Array<{ id: string; status: EditorialWorkflowStatus; updatedAt: string }>; col: string }> = {
+    const idx = input.id ? this.store.socialPosts.findIndex((p) => p.id === input.id) : -1;
+    const prev = idx >= 0 ? this.store.socialPosts[idx] : null;
+
+    let platform: SocialMediaPlatform = (input.platform || prev?.platform || 'direct') as SocialMediaPlatform;
+    let contentType: SocialMediaContentType = (input.contentType || prev?.contentType || 'post') as SocialMediaContentType;
+    let originalUrl = String(input.originalUrl ?? prev?.originalUrl ?? '').trim();
+    let embedUrl = input.embedUrl ?? prev?.embedUrl;
+
+    if (platform !== 'direct' || (originalUrl && /^https?:\/\//i.test(originalUrl))) {
+      const detected = detectSocialUrlStatic(originalUrl);
+      if (!detected.valid) {
+        throw new Error(detected.error || 'Yaroqsiz ijtimoiy tarmoq havolasi.');
+      }
+      platform = detected.platform;
+      contentType = (input.contentType || detected.contentType) as SocialMediaContentType;
+      originalUrl = detected.normalizedUrl;
+      embedUrl = input.embedUrl || detected.embedUrl;
+    }
+
+    const title = String(input.title || prev?.title || '').trim();
+    if (!title) throw new Error('Post sarlavhasi majburiy.');
+
+    const mediaAssetId = input.mediaAssetId ?? prev?.mediaAssetId;
+    const mediaUrl = input.mediaUrl ?? prev?.mediaUrl;
+    const linkedAsset = mediaAssetId ? this.store.mediaLibrary.find((a) => a.id === mediaAssetId) : undefined;
+    const downloadAllowed = computeDownloadAllowed({ platform, mediaAssetId, mediaUrl });
+
+    const validPostStatuses = new Set(['draft', 'scheduled', 'published', 'archived']);
+    const nextStatus =
+      input.status && validPostStatuses.has(input.status)
+        ? input.status
+        : prev?.status || 'published';
+
+    const next: SocialMediaPost = {
+      id: prev?.id || `smp-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
+      slug: slugifyEditorialText(input.slug || prev?.slug || title, 'post'),
+      platform,
+      originalUrl: originalUrl || mediaUrl || '',
+      embedUrl: platform === 'direct' ? undefined : embedUrl,
+      contentType,
+      title,
+      description: String(input.description ?? prev?.description ?? ''),
+      previewImage: String(
+        input.previewImage ||
+          prev?.previewImage ||
+          (linkedAsset?.fileType === 'image' ? linkedAsset.url : '') ||
+          '/images/asaka-ziyo-logo-seal.jpg'
+      ),
+      mediaAssetId: platform === 'direct' ? mediaAssetId : undefined,
+      mediaUrl: platform === 'direct' ? mediaUrl || linkedAsset?.url : undefined,
+      mimeType: platform === 'direct' ? input.mimeType || linkedAsset?.mimeType : undefined,
+      fileSizeBytes: platform === 'direct' ? input.fileSizeBytes || linkedAsset?.sizeBytes : undefined,
+      authorName: String(input.authorName || prev?.authorName || 'ASAKA ZIYO Media'),
+      categorySlug: String(input.categorySlug || prev?.categorySlug || 'jamiyat'),
+      tags: Array.isArray(input.tags) ? input.tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 15) : prev?.tags || [],
+      publishedAt: input.publishedAt || prev?.publishedAt || nowIso,
+      adminId: prev?.adminId || adminId,
+      createdAt: prev?.createdAt || nowIso,
+      updatedAt: nowIso,
+      status: nextStatus,
+      displayOrder: Number.isFinite(Number(input.displayOrder)) ? Number(input.displayOrder) : prev?.displayOrder ?? 100,
+      downloadAllowed,
+      externalAvailability:
+        platform === 'direct' ? 'active' : input.externalAvailability || prev?.externalAvailability || 'active',
+      lastAvailabilityCheckAt: prev?.lastAvailabilityCheckAt,
+      availabilityMessage: prev?.availabilityMessage,
+      isDeleted: false,
+      views: prev?.views || 0,
+    };
+
+    if (idx >= 0) this.store.socialPosts[idx] = next;
+    else this.store.socialPosts.unshift(next);
+    this.persistStore();
+    const fsRes = await this.writeFirestoreVerified('editorial_social_posts', next.id, next, 'upsert_social_post');
+    return { post: next, firestoreSynced: fsRes.ok, firestoreError: fsRes.error };
+  }
+
+  public async verifySocialPostAvailability(id: string): Promise<SocialMediaPost | null> {
+    if (!Array.isArray(this.store.socialPosts)) return null;
+    const post = this.store.socialPosts.find((p) => p.id === id);
+    if (!post) return null;
+    const check = await checkExternalPostAvailability(post);
+    post.externalAvailability = check.status;
+    post.lastAvailabilityCheckAt = check.checkedAt;
+    post.availabilityMessage = check.message;
+    post.updatedAt = check.checkedAt;
+    this.persistStore();
+    await this.writeFirestoreVerified('editorial_social_posts', post.id, post, 'check_post_availability');
+    return post;
+  }
+
+  public async softDeleteSocialPost(id: string, actor: string): Promise<boolean> {
+    if (!Array.isArray(this.store.socialPosts)) return false;
+    const post = this.store.socialPosts.find((p) => p.id === id);
+    if (!post) return false;
+    post.isDeleted = true;
+    post.deletedAt = new Date().toISOString();
+    post.deletedBy = actor;
+    this.persistStore();
+    await this.writeFirestoreVerified('editorial_social_posts', post.id, post, 'soft_delete_social_post');
+    return true;
+  }
+
+  public async restoreSocialPost(id: string): Promise<boolean> {
+    if (!Array.isArray(this.store.socialPosts)) return false;
+    const post = this.store.socialPosts.find((p) => p.id === id);
+    if (!post) return false;
+    post.isDeleted = false;
+    delete post.deletedAt;
+    delete post.deletedBy;
+    this.persistStore();
+    await this.writeFirestoreVerified('editorial_social_posts', post.id, post, 'restore_social_post');
+    return true;
+  }
+
+  // =========================================================================
+  // UNIFIED «LENTA» EDITORIAL FEED (Zero DB Duplication, Deduplicated, Paginated)
+  // =========================================================================
+
+  public getLentaFeed(params: {
+    filter?: LentaFilterKey;
+    search?: string;
+    page?: number;
+    limit?: number;
+    since?: string;
+  } = {}): {
+    items: LentaFeedItem[];
+    total: number;
+    page: number;
+    pageSize: number;
+    hasMore: boolean;
+    latestTimestamp: string | null;
+    newItemsCount: number;
+  } {
+    const nowMs = Date.now();
+    const isLiveStatus = (status: string, pubAt?: string) =>
+      status === 'published' || (status === 'scheduled' && pubAt && new Date(pubAt).getTime() <= nowMs);
+
+    const unified: LentaFeedItem[] = [];
+    const seenKeys = new Set<string>();
+    const pushUnique = (item: LentaFeedItem) => {
+      if (seenKeys.has(item.feedKey)) return;
+      seenKeys.add(item.feedKey);
+      unified.push(item);
+    };
+
+    // 1. Social Media Posts (FB / IG / YT / Direct)
+    for (const sp of this.store.socialPosts || []) {
+      if (sp.isDeleted || !isLiveStatus(sp.status, sp.publishedAt)) continue;
+      const isReelOrShort = sp.contentType === 'reel' || sp.contentType === 'short';
+      const isPhoto = sp.contentType === 'photo' || sp.contentType === 'carousel';
+      const filterBucket: LentaFeedItem['filterBucket'] = isReelOrShort
+        ? 'reels'
+        : isPhoto
+        ? 'photos'
+        : 'videos';
+      pushUnique({
+        feedKey: `social_post:${sp.id}`,
+        id: sp.id,
+        slug: sp.slug,
+        sourceKind: 'social_post',
+        filterBucket,
+        platform: sp.platform,
+        contentType: sp.contentType,
+        title: sp.title,
+        summary: sp.description,
+        coverImage: sp.previewImage,
+        mediaUrl: sp.mediaUrl,
+        originalUrl: sp.originalUrl,
+        embedUrl: sp.embedUrl,
+        authorName: sp.authorName,
+        categoryLabel: sp.platform === 'direct' ? 'ASAKA ZIYO Media' : sp.platform.toUpperCase(),
+        publishedAt: sp.publishedAt || sp.createdAt,
+        routePath: `/media/posts/${encodeURIComponent(sp.slug || sp.id)}`,
+        downloadAllowed: sp.downloadAllowed,
+        externalAvailability: sp.externalAvailability,
+        viewsCount: sp.views || 0,
+        aspectHint: isReelOrShort ? '9:16' : isPhoto ? '4:3' : '16:9',
+      });
+    }
+
+    // 2. Articles
+    for (const a of this.store.articles || []) {
+      if (!isLiveStatus(a.status, a.publishedAt)) continue;
+      const author = this.store.authors.find((au) => au.id === a.authorId);
+      const cat = this.store.categories.find((c) => c.slug === a.categorySlug);
+      pushUnique({
+        feedKey: `article:${a.id}`,
+        id: a.id,
+        slug: a.slug,
+        sourceKind: 'article',
+        filterBucket: 'articles',
+        platform: 'asaka_ziyo',
+        contentType: 'article',
+        title: a.title,
+        summary: a.excerpt || a.subtitle || '',
+        coverImage: a.coverImage,
+        authorName: author?.name || 'ASAKA ZIYO Tahririyati',
+        categoryLabel: cat?.name || 'Maqola',
+        publishedAt: a.publishedAt || a.updatedAt,
+        routePath: `/media/articles/${encodeURIComponent(a.slug)}`,
+        viewsCount: a.viewsCount || 0,
+        aspectHint: '16:9',
+      });
+    }
+
+    // 3. News
+    for (const n of this.store.news || []) {
+      if (!isLiveStatus(n.status, n.publishedAt)) continue;
+      pushUnique({
+        feedKey: `news:${n.id}`,
+        id: n.id,
+        slug: n.slug,
+        sourceKind: 'news',
+        filterBucket: 'articles',
+        platform: 'asaka_ziyo',
+        contentType: 'news',
+        title: n.title,
+        summary: n.summary || '',
+        coverImage: n.coverImage,
+        authorName: 'ASAKA ZIYO Yangiliklar',
+        categoryLabel: 'Yangiliklar',
+        publishedAt: n.publishedAt || n.updatedAt,
+        routePath: `/media/news/${encodeURIComponent(n.slug)}`,
+        viewsCount: n.viewsCount || 0,
+        aspectHint: '16:9',
+      });
+    }
+
+    // 4. Reels
+    for (const r of this.store.reels || []) {
+      if (!isLiveStatus(r.status, r.publishedAt)) continue;
+      pushUnique({
+        feedKey: `reel:${r.id}`,
+        id: r.id,
+        slug: r.slug,
+        sourceKind: 'reel',
+        filterBucket: 'reels',
+        platform: 'direct',
+        contentType: 'reel',
+        title: r.title,
+        summary: r.caption || '',
+        coverImage: r.coverImage,
+        mediaUrl: r.videoUrl,
+        authorName: r.authorName || 'ASAKA ZIYO Studio',
+        categoryLabel: 'Reels',
+        publishedAt: r.publishedAt || r.updatedAt,
+        routePath: `/media/reels/${encodeURIComponent(r.slug)}`,
+        downloadAllowed: Boolean(r.videoUrl && r.videoUrl.startsWith('/api/editorial/media-stream/')),
+        viewsCount: r.playsCount || 0,
+        aspectHint: '9:16',
+      });
+    }
+
+    // 5. Audio
+    for (const au of this.store.audio || []) {
+      if (!isLiveStatus(au.status, au.publishedAt)) continue;
+      pushUnique({
+        feedKey: `audio:${au.id}`,
+        id: au.id,
+        slug: au.slug,
+        sourceKind: 'audio',
+        filterBucket: 'audio',
+        platform: 'asaka_ziyo',
+        contentType: 'audio',
+        title: au.title,
+        summary: au.description || '',
+        coverImage: au.coverImage,
+        mediaUrl: au.audioUrl,
+        authorName: au.speakerName || 'ASAKA ZIYO Audio',
+        categoryLabel: 'Audio',
+        publishedAt: au.publishedAt || au.updatedAt,
+        routePath: `/media/audio/${encodeURIComponent(au.slug)}`,
+        downloadAllowed: Boolean(au.audioUrl && au.audioUrl.startsWith('/api/editorial/media-stream/')),
+        viewsCount: au.playsCount || 0,
+        aspectHint: '1:1',
+      });
+    }
+
+    // 6. Photo Galleries
+    for (const g of this.store.galleries || []) {
+      if (!isLiveStatus(g.status, g.publishedAt)) continue;
+      pushUnique({
+        feedKey: `gallery:${g.id}`,
+        id: g.id,
+        slug: g.slug,
+        sourceKind: 'gallery',
+        filterBucket: 'photos',
+        platform: 'asaka_ziyo',
+        contentType: 'photo',
+        title: g.title,
+        summary: g.subtitle || '',
+        coverImage: g.coverImage,
+        authorName: 'ASAKA ZIYO Fotogalereya',
+        categoryLabel: 'Rasmlar',
+        publishedAt: g.publishedAt || g.updatedAt,
+        routePath: `/media/gallery/${encodeURIComponent(g.slug)}`,
+        viewsCount: g.viewsCount || 0,
+        aspectHint: '4:3',
+      });
+    }
+
+    // 7. Announcements
+    for (const an of this.store.announcements || []) {
+      if (!isLiveStatus(an.status, an.publishedAt)) continue;
+      pushUnique({
+        feedKey: `announcement:${an.id}`,
+        id: an.id,
+        slug: an.slug,
+        sourceKind: 'announcement',
+        filterBucket: 'announcements',
+        platform: 'asaka_ziyo',
+        contentType: 'announcement',
+        title: an.title,
+        summary: an.summary || '',
+        coverImage: an.coverImage,
+        authorName: an.organizer || 'ASAKA ZIYO Eʼlonlari',
+        categoryLabel: an.isUrgent ? 'Shoshilinch eʼlon' : 'Eʼlonlar',
+        publishedAt: an.publishedAt || an.updatedAt,
+        routePath: `/media/announcements/${encodeURIComponent(an.slug)}`,
+        viewsCount: an.viewsCount || 0,
+        aspectHint: '16:9',
+      });
+    }
+
+    // 8. Events
+    for (const ev of this.store.events || []) {
+      if (!isLiveStatus(ev.status, ev.publishedAt)) continue;
+      pushUnique({
+        feedKey: `event:${ev.id}`,
+        id: ev.id,
+        slug: ev.slug,
+        sourceKind: 'event',
+        filterBucket: 'announcements',
+        platform: 'asaka_ziyo',
+        contentType: 'event',
+        title: ev.title,
+        summary: `${ev.eventDate} · ${ev.eventTime} · ${ev.location} — ${ev.summary || ''}`,
+        coverImage: ev.coverImage,
+        authorName: ev.speaker || ev.location,
+        categoryLabel: 'Tadbirlar',
+        publishedAt: ev.publishedAt || ev.updatedAt,
+        routePath: `/media/events/${encodeURIComponent(ev.slug)}`,
+        viewsCount: ev.viewsCount || 0,
+        aspectHint: '16:9',
+      });
+    }
+
+    // Sort newest first
+    unified.sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)));
+
+    const latestTimestamp = unified[0]?.publishedAt || null;
+    const sinceMs = params.since ? new Date(params.since).getTime() : 0;
+    const newItemsCount =
+      sinceMs > 0
+        ? unified.filter((item) => new Date(item.publishedAt).getTime() > sinceMs).length
+        : 0;
+
+    let filtered = unified;
+    if (params.filter && params.filter !== 'all' && params.filter !== 'latest') {
+      filtered = filtered.filter((item) => item.filterBucket === params.filter);
+    }
+    if (params.search && params.search.trim()) {
+      const q = params.search.trim().toLowerCase();
+      filtered = filtered.filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.summary.toLowerCase().includes(q) ||
+          item.authorName.toLowerCase().includes(q) ||
+          item.categoryLabel.toLowerCase().includes(q)
+      );
+    }
+
+    const page = Math.max(1, Number(params.page) || 1);
+    const pageSize = Math.min(50, Math.max(1, Number(params.limit) || 16));
+    const start = (page - 1) * pageSize;
+    const items = filtered.slice(start, start + pageSize);
+
+    return {
+      items,
+      total: filtered.length,
+      page,
+      pageSize,
+      hasMore: start + items.length < filtered.length,
+      latestTimestamp,
+      newItemsCount,
+    };
+  }
+
+  public async archiveItem(kind: string, id: string): Promise<boolean> {
+    const nowIso = new Date().toISOString();
+    const map: Record<string, { list: Array<{ id: string; status: any; updatedAt: string }>; col: string }> = {
       article: { list: this.store.articles, col: 'editorial_articles' },
       news: { list: this.store.news, col: 'editorial_news' },
       audio: { list: this.store.audio, col: 'editorial_audio' },
@@ -2518,6 +3143,7 @@ export class EditorialCmsService {
       gallery: { list: this.store.galleries, col: 'editorial_galleries' },
       announcement: { list: this.store.announcements, col: 'editorial_announcements' },
       event: { list: this.store.events, col: 'editorial_events' },
+      social_post: { list: this.store.socialPosts || [], col: 'editorial_social_posts' },
     };
     const target = map[kind];
     if (!target) return false;
@@ -2526,11 +3152,11 @@ export class EditorialCmsService {
     found.status = 'archived';
     found.updatedAt = nowIso;
     this.persistStore();
-    this.mirrorToFirestore(target.col, found.id, found as any);
+    await this.writeFirestoreVerified(target.col, found.id, found as any, 'editorial_archive');
     return true;
   }
 
-  public deleteItem(kind: string, id: string): boolean {
+  public async deleteItem(kind: string, id: string): Promise<boolean> {
     const map: Record<string, { key: keyof EditorialCmsStore; col: string }> = {
       article: { key: 'articles', col: 'editorial_articles' },
       news: { key: 'news', col: 'editorial_news' },
@@ -2539,16 +3165,17 @@ export class EditorialCmsService {
       gallery: { key: 'galleries', col: 'editorial_galleries' },
       announcement: { key: 'announcements', col: 'editorial_announcements' },
       event: { key: 'events', col: 'editorial_events' },
+      social_post: { key: 'socialPosts', col: 'editorial_social_posts' },
       media: { key: 'mediaLibrary', col: 'editorial_media_library' },
     };
     const target = map[kind];
     if (!target) return false;
-    const arr = this.store[target.key] as Array<{ id: string }>;
+    const arr = (this.store[target.key] as Array<{ id: string }>) || [];
     const before = arr.length;
     (this.store as any)[target.key] = arr.filter((x) => x.id !== id);
     if ((this.store[target.key] as any[]).length === before) return false;
     this.persistStore();
-    this.deleteFromFirestore(target.col, id);
+    await this.deleteFromFirestoreVerified(target.col, id);
     return true;
   }
 }

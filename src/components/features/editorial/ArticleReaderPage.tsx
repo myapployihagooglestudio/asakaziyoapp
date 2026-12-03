@@ -39,6 +39,7 @@ import {
   NotFoundPage,
 } from './EditorialShared';
 import { useDocumentSeo } from '../../../hooks/useDocumentSeo';
+import { getYouTubeEmbedUrl, getYouTubeWatchUrl } from '../../../utils/mediaEmbedUtils';
 
 interface ArticleReaderPageProps {
   slug: string;
@@ -75,10 +76,10 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
   const [liked, setLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
   const [readProgress, setReadProgress] = useState(0);
-  const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>(() => {
+  const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg' | 'xl'>(() => {
     try {
       const saved = typeof window !== 'undefined' ? window.localStorage.getItem('asaka_reader_font_scale') : null;
-      return saved === 'sm' || saved === 'lg' ? saved : 'md';
+      return saved === 'sm' || saved === 'lg' || saved === 'xl' ? saved : 'md';
     } catch {
       return 'md';
     }
@@ -91,7 +92,7 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
     }
   });
 
-  const handleSetFontScale = (next: 'sm' | 'md' | 'lg') => {
+  const handleSetFontScale = (next: 'sm' | 'md' | 'lg' | 'xl') => {
     setFontScale(next);
     try {
       window.localStorage.setItem('asaka_reader_font_scale', next);
@@ -272,10 +273,12 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
 
   const bodySizeClass =
     fontScale === 'sm'
-      ? 'text-[15px] sm:text-[15.5px] leading-[1.78]'
+      ? 'font-serif text-[15.5px] sm:text-[16px] leading-[1.8]'
       : fontScale === 'lg'
-      ? 'text-[18px] sm:text-[19.5px] leading-[1.88]'
-      : 'text-[16px] sm:text-[17px] leading-[1.82]';
+      ? 'font-serif text-[18.5px] sm:text-[20px] leading-[1.88]'
+      : fontScale === 'xl'
+      ? 'font-serif text-[21px] sm:text-[22.5px] leading-[1.92]'
+      : 'font-serif text-[17px] sm:text-[18px] leading-[1.84]';
 
   let firstParagraphRendered = false;
 
@@ -459,19 +462,19 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
             <span className="tabular-nums text-[11px] opacity-80">· {Math.round(readProgress)}%</span>
           </div>
           <div className="flex items-center gap-1.5">
-            {(['sm', 'md', 'lg'] as const).map((sz) => (
+            {(['sm', 'md', 'lg', 'xl'] as const).map((sz) => (
               <button
                 key={sz}
                 type="button"
                 onClick={() => handleSetFontScale(sz)}
-                className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                className={`px-2.5 py-1 min-h-[34px] rounded-lg font-semibold cursor-pointer transition-colors ${
                   fontScale === sz
                     ? 'bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410]'
                     : 'border border-[#064E3B]/15 dark:border-white/15 text-[#091813] dark:text-[#EAE6DB] hover:bg-[#064E3B]/8'
                 }`}
                 aria-label={`Matn oʻlchami: ${sz}`}
               >
-                {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+                {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : sz === 'lg' ? 'A+' : 'A++'}
               </button>
             ))}
             <button
@@ -657,6 +660,39 @@ export const ArticleReaderPage: React.FC<ArticleReaderPageProps> = ({
               );
             }
             if (block.type === 'video' && block.mediaUrl) {
+              const ytEmbedUrl = getYouTubeEmbedUrl(block.mediaUrl);
+              const ytWatchUrl = getYouTubeWatchUrl(block.mediaUrl);
+              if (ytEmbedUrl) {
+                return (
+                  <figure key={block.id} className="my-7 space-y-2">
+                    <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-[#064E3B]/15 dark:border-white/[0.1]">
+                      <iframe
+                        src={ytEmbedUrl}
+                        title={block.title || block.caption || locTitle.text}
+                        loading="lazy"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allowFullScreen
+                        className="w-full h-full border-0"
+                      />
+                    </div>
+                    <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#526B62] dark:text-[#8FA69D]">
+                      <span>{block.title || block.caption || 'Rasmiy YouTube video'}</span>
+                      {ytWatchUrl && (
+                        <a
+                          href={ytWatchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-[#064E3B] dark:text-[#C8A85E] hover:underline"
+                        >
+                          <span>YouTubeʼda ochish</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </figcaption>
+                  </figure>
+                );
+              }
               return (
                 <div key={block.id} className="my-6 rounded-xl overflow-hidden bg-black">
                   <video controls preload="metadata" src={block.mediaUrl} className="w-full max-h-[480px]" />

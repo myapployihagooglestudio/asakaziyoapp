@@ -1409,7 +1409,43 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_authors', docId));
     }
+
+    match /editorial_social_posts/{docId} {
+      allow read: if true;
+      allow create, update: if isValidId(docId) &&
+        !('dataUrl' in incoming()) &&
+        !('base64' in incoming()) &&
+        (isContentAdmin() || isVerifiedServerWrite('editorial_social_posts', docId));
+      allow delete: if isValidId(docId) && (isContentAdmin() || isVerifiedServerWrite('editorial_social_posts', docId));
+    }
+
+    // Strictly isolated server/admin-only Unified Auth, Permanent Profiles, Sessions & Audit Logs (zero public read!)
+    match /unified_users/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('unified_users', docId));
+    }
+
+    match /unified_employees/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('unified_employees', docId));
+    }
+
+    match /auth_sessions/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('auth_sessions', docId));
+    }
+
+    match /telegram_auth_tokens/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('telegram_auth_tokens', docId));
+    }
+
+    match /auth_audit_logs/{docId} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isValidId(docId) && (isAdmin() || isVerifiedServerWrite('auth_audit_logs', docId));
+    }
   }
 }
+
 
 

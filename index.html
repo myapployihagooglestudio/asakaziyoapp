@@ -77,11 +77,14 @@
     </script>
     <title>ASAKA ZIYO — Premium Islamic Digital Ecosystem</title>
     <meta name="description" content="Asaka shahri va mintaqa ahli uchun mo'ljallangan ilmiy-ma'rifiy islomiy raqamli platforma. Qur'oni Karim, hadislar, zikrlar, Asaka namoz vaqtlari va ma'muriyat konsoli." />
+    <meta property="og:site_name" content="ASAKA ZIYO" />
     <meta property="og:title" content="ASAKA ZIYO — Premium Islamic Digital Ecosystem" />
     <meta property="og:description" content="Asaka shahri va mintaqa ahli uchun mo'ljallangan ilmiy-ma'rifiy islomiy raqamli platforma. Qur'oni Karim, hadislar, zikrlar, Asaka namoz vaqtlari va ma'muriyat konsoli." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="/pwa-512x512.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ASAKA ZIYO — Premium Islamic Digital Ecosystem" />
+    <meta name="twitter:description" content="Qur'oni Karim, 114 sura tilovatlari, Asaka namoz vaqtlari, ilmiy maqolalar, yangiliklar va masjid hayoti bir ekotizimda." />
     <meta name="twitter:image" content="/pwa-512x512.png" />
     <meta name="theme-color" content="#060B09" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -89,6 +92,33 @@
     <meta name="apple-mobile-web-app-title" content="ASAKA ZIYO" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="application-name" content="ASAKA ZIYO" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "ASAKA ZIYO",
+            "alternateName": "Asaka Ziyo — Islomiy Media va Xizmatlar Platformasi",
+            "description": "Asaka shahri va mintaqa ahli uchun mo'ljallangan ilmiy-ma'rifiy islomiy media va xizmatlar platformasi: Qur'oni Karim, 114 sura audio, namoz vaqtlari, hadislar, zikrlar, maqolalar va yangiliklar portali.",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web, iOS, Android, Telegram Mini App",
+            "inLanguage": ["uz", "ru", "en"],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "UZS"
+            }
+          },
+          {
+            "@type": "NewsMediaOrganization",
+            "name": "ASAKA ZIYO",
+            "logo": "/pwa-512x512.png",
+            "description": "Asaka shahri va O'zbekiston uchun ishonchli islomiy yangiliklar, maqolalar, qiroatlar va diniy-ma'rifiy media portali."
+          }
+        ]
+      }
+    </script>
 
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="alternate" type="application/manifest+json" href="/manifest.json" />
@@ -101,9 +131,9 @@
     <!-- Google Fonts loaded non-blocking so offline mobile APK startup never hangs -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <noscript>
-      <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet" />
+      <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet" />
     </noscript>
     <!-- Official Telegram Mini App SDK (deferred, non-blocking for regular Web App & offline startup) -->
     <script src="https://telegram.org/js/telegram-web-app.js" defer></script>

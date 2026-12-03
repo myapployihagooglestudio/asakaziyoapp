@@ -38,11 +38,27 @@ import { Footer } from './components/layout/Footer';
 import { MobileNav } from './components/layout/MobileNav';
 import { DesktopSidebar } from './components/layout/DesktopSidebar';
 import { Modal } from './components/ui/Modal';
-import { ScrollProgressBar, CinematicSplashOverlay } from './components/ui/MotionPrimitives';
+import { ScrollProgressBar } from './components/ui/MotionPrimitives';
 import { LiquidGlassDefs } from './components/ui/LiquidGlassDefs';
 import { AppInstallBanner } from './components/features/install/AppInstallBanner';
+import { PwaInstallCard } from './components/features/install/PwaInstallCard';
+import { BrandVideoIntro } from './components/features/auth/BrandVideoIntro';
+import { AuthGateView } from './components/features/auth/AuthGateView';
+import {
+  BrandIntroClientConfig,
+  StoredUnifiedAuthSession,
+  fetchBrandIntroConfig,
+  getStoredUnifiedAuth,
+  hasGuestGatePass,
+  hasSeenBrandIntro,
+  markBrandIntroSeen,
+  subscribeToReplayBrandIntro,
+  subscribeToUnifiedAuth,
+  verifyOrRefreshUnifiedSession,
+} from './utils/unifiedAuthClient';
 import { PersistentAudioPlayer } from './components/ui/PersistentAudioPlayer';
 import { GlobalQuranMiniPlayer } from './components/ui/GlobalQuranMiniPlayer';
+import { OfflineIndicator } from './components/ui/OfflineIndicator';
 import { DeveloperAttribution } from './components/layout/DeveloperAttribution';
 
 // Primary Home View (eagerly loaded)
@@ -264,6 +280,62 @@ export default function App() {
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine === false : false
   );
+
+  // Brand Video Intro + Dual Auth Gate + Permanent Session State
+  const [introConfig, setIntroConfig] = useState<BrandIntroClientConfig>({
+    id: 'brandIntro',
+    active: true,
+    videoUrl: '/assets/aistudio/gemini_generated_video_7af275c0_939dfe5e.mp4',
+    fallbackLogoUrl: '/images/asaka-ziyo-logo-seal.jpg',
+    showMode: 'first_visit',
+    version: 1,
+    titleUz: 'ASAKA ZIYO',
+    subtitleUz: 'Ilmiy-maʼrifiy islomiy raqamli platforma',
+    durationSec: 6,
+    aspectRatio: '9:16',
+    mimeType: 'video/mp4',
+    updatedAt: '',
+    updatedBy: 'system',
+  });
+  const [showBrandIntro, setShowBrandIntro] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const p = window.location.pathname.toLowerCase();
+    if (p === '/display' || p === '/masjid-tv') return false;
+    return !hasSeenBrandIntro(1);
+  });
+  const [unifiedAuth, setUnifiedAuth] = useState<StoredUnifiedAuthSession | null>(() =>
+    getStoredUnifiedAuth()
+  );
+  const [guestGatePassed, setGuestGatePassed] = useState<boolean>(() => hasGuestGatePass());
+
+  useEffect(() => {
+    let active = true;
+    void fetchBrandIntroConfig().then((cfg) => {
+      if (!active) return;
+      setIntroConfig(cfg);
+      if (!cfg.active || cfg.showMode === 'disabled') {
+        setShowBrandIntro(false);
+      } else if (cfg.showMode === 'always') {
+        setShowBrandIntro(true);
+      } else if (!hasSeenBrandIntro(cfg.version)) {
+        setShowBrandIntro(true);
+      }
+    });
+    void verifyOrRefreshUnifiedSession().then((verified) => {
+      if (active) setUnifiedAuth(verified);
+    });
+    const unsubAuth = subscribeToUnifiedAuth((next) => {
+      setUnifiedAuth(next);
+    });
+    const unsubReplay = subscribeToReplayBrandIntro(() => {
+      setShowBrandIntro(true);
+    });
+    return () => {
+      active = false;
+      unsubAuth();
+      unsubReplay();
+    };
+  }, []);
 
   useEffect(() => {
     const existingApply = (window as unknown as { __ASAKA_APPLY_PWA_UPDATE__?: () => Promise<void> })
@@ -768,9 +840,37 @@ export default function App() {
     );
   }
 
+  // 1. ASAKA ZIYO Brand Logo Video Intro (First visit or admin/user replay)
+  if (showBrandIntro && introConfig.active && introConfig.showMode !== 'disabled') {
+    return (
+      <BrandVideoIntro
+        config={introConfig}
+        onComplete={() => {
+          markBrandIntroSeen(introConfig.version);
+          setShowBrandIntro(false);
+        }}
+      />
+    );
+  }
+
+  // 2. Post-Intro Dual Authentication Gate (Employee RBAC Login + Telegram One-Time / Mini App Login)
+  if (!unifiedAuth && !guestGatePassed) {
+    return (
+      <AuthGateView
+        onAuthenticated={(session) => {
+          setUnifiedAuth(session);
+        }}
+        onContinueAsGuest={() => {
+          setGuestGatePassed(true);
+        }}
+        onReplayIntro={() => setShowBrandIntro(true)}
+      />
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen flex flex-col bg-[#F7F4EC] text-[#091813] dark:bg-[#030706] dark:text-[#F7F4EC] transition-colors duration-200 overflow-x-hidden max-w-full">
+      <div className="relative min-h-screen flex flex-col bg-[#F8F7F4] text-[#091813] dark:bg-[#060B09] dark:text-[#F5F2EA] transition-colors duration-200 overflow-x-hidden max-w-full">
         {/* WCAG 2.2 AA Keyboard Skip-to-Content Link */}
         <a
           href="#main-content"
@@ -781,15 +881,18 @@ export default function App() {
 
         {/* Global SVG Liquid Refraction Filters */}
         <LiquidGlassDefs />
-        {/* Brief First-Session Luxury Brand Crest Entrance */}
-        <CinematicSplashOverlay />
         {/* Scroll-Linked Reading Progress Hairline */}
         <ScrollProgressBar />
+        {/* Post-Home-Entry Branded PWA Install Experience Card */}
+        <PwaInstallCard />
 
-        {/* Top Header conforming to Top Bar Contract */}
+        {/* Top Header conforming to Editorial Masthead + Top Bar Contract */}
         <Header
           activeTab={activeTab}
+          currentPath={currentPath}
           onSelectTab={handleNavigate}
+          onNavigatePath={handleNavigatePath}
+          prayerSchedule={prayerSchedule}
           favoritesCount={favorites.length}
           unreadNotificationsCount={unreadNotificationsCount}
           unreadMessagesCount={unreadMessagesCount}
@@ -804,19 +907,8 @@ export default function App() {
         {/* Telegram-Style Top Heads-Up Notification Banner */}
         <TelegramHeadsUpBanner onNavigate={handleNavigate} />
 
-        {/* Graceful Offline Mode Banner */}
-        {isOffline && (
-          <div
-            role="status"
-            className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-3"
-          >
-            <div className="px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center justify-between gap-2">
-              <span>
-                Oflayn rejim: internet aloqasi yoʻq. Namoz vaqtlari, Qurʼon matnlari, hadis va zikrlar saqlangan keshdan ishlamoqda.
-              </span>
-            </div>
-          </div>
-        )}
+        {/* Graceful Offline Mode Indicator */}
+        <OfflineIndicator isOffline={isOffline} />
 
         {/* Adaptive Tablet Rail / Desktop Sidebar + Main Content Area */}
         <div className="flex-1 flex w-full max-w-[1600px] mx-auto">
@@ -847,6 +939,7 @@ export default function App() {
             dailyHadith={FEATURED_DAILY_HADITH}
             favorites={favorites}
             onNavigate={handleNavigate}
+            onNavigatePath={handleNavigatePath}
             onToggleFavorite={handleToggleFavorite}
             isFavorited={isFavorited}
             onOpenInstallModal={() => setIsInstallModalOpen(true)}

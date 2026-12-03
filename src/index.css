@@ -2,24 +2,32 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-display: 'Manrope', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
 @layer base {
   :root {
     /* ======================================================================
-       ASAKA ZIYO — 2026 SPIRITUAL LUXURY × APPLE LIQUID GLASS × ISLAMIC MODERNISM
-       Light Mode: Warm Ivory (#F7F4EC), Pearl White (#FCFBF8), Sandstone (#E8E1D3),
-       Deep Emerald (#064E3B), Forest Green (#0B3B2D), Islamic Green (#059669),
-       Champagne Gold (#C8A85E), Soft Gold (#E3CC93), Muted Bronze (#8C6D32)
+       ASAKA ZIYO — EDITORIAL MEDIA PORTAL × SPIRITUAL COMPANION DESIGN SYSTEM
+       Light Mode: Crisp Editorial Paper (#F8F7F4), Pure White (#FFFFFF),
+       Deep Forest Ink (#091813), Emerald (#064E3B), Champagne Gold (#B89347)
        ====================================================================== */
-    --bg-canvas: #F7F4EC;
+    --bg-canvas: #F8F7F4;
     --bg-surface: #FFFFFF;
-    --bg-surface-subtle: #F1EDE3;
-    --bg-surface-elevated: #FCFBF8;
+    --bg-surface-subtle: #F2F0EA;
+    --bg-surface-muted: #F2F0EA;
+    --bg-surface-elevated: #FFFFFF;
     --text-primary: #091813;
-    --text-secondary: #2B463E;
-    --text-muted: #556E65;
-    --border-hairline: rgba(6, 78, 59, 0.12);
-    --border-divider: rgba(6, 78, 59, 0.08);
-    --border-gold: rgba(200, 168, 94, 0.42);
+    --text-secondary: #2A433B;
+    --text-muted: #556C64;
+    --border-hairline: rgba(9, 24, 19, 0.10);
+    --border-strong: rgba(9, 24, 19, 0.15);
+    --border-divider: rgba(9, 24, 19, 0.08);
+    --border-gold: rgba(184, 147, 71, 0.42);
 
     /* Semantic State Tokens (WCAG 2.2 AA Verified) */
     --color-primary: #064E3B;
@@ -108,36 +116,37 @@
     --duration-fast: 150ms;
     --duration-normal: 240ms;
 
-    /* Centralized Typography Families (Display + Body + Mono + Dedicated Arabic Quran) */
+    /* Centralized Typography Families (Display + Editorial Serif + UI + Mono + Dedicated Arabic Quran) */
     --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
     --font-display: 'Manrope', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
     --font-arabic: 'Amiri Quran', 'Scheherazade New', 'Amiri', 'Traditional Arabic', serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    /* Light Mode Apple HIG Liquid Glass (Reserved Strictly for Navigation, Docks & Modals) */
-    --glass-bg: rgba(252, 250, 245, 0.78);
-    --glass-bg-elevated: rgba(255, 255, 255, 0.88);
-    --glass-bg-solid: rgba(252, 250, 245, 0.95);
-    --glass-bg-dock: rgba(252, 250, 245, 0.86);
-    --glass-border: rgba(255, 255, 255, 0.88);
-    --glass-border-subtle: rgba(6, 78, 59, 0.12);
+    /* Light Mode Translucent Chrome (Reserved Strictly for Navigation, Docks & Modals) */
+    --glass-bg: rgba(255, 255, 255, 0.86);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.94);
+    --glass-bg-solid: rgba(255, 255, 255, 0.98);
+    --glass-bg-dock: rgba(255, 255, 255, 0.92);
+    --glass-border: rgba(9, 24, 19, 0.10);
+    --glass-border-subtle: rgba(9, 24, 19, 0.09);
     --glass-highlight: rgba(255, 255, 255, 0.96);
-    --glass-luminous: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.14) 44%, rgba(5, 150, 105, 0.14) 76%, rgba(200, 168, 94, 0.22) 100%);
-    --glass-specular: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(5, 150, 105, 0.04) 72%, rgba(200, 168, 94, 0.06) 100%);
-    --glass-blur: 24px;
-    --ambient-glow: radial-gradient(ellipse 68% 54% at 18% 0%, rgba(16, 185, 129, 0.12), transparent 62%);
+    --glass-luminous: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.14) 44%, rgba(5, 150, 105, 0.12) 76%, rgba(200, 168, 94, 0.18) 100%);
+    --glass-specular: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(5, 150, 105, 0.03) 72%, rgba(200, 168, 94, 0.04) 100%);
+    --glass-blur: 20px;
+    --ambient-glow: radial-gradient(ellipse 68% 54% at 18% 0%, rgba(16, 185, 129, 0.09), transparent 62%);
     --shadow-glass:
-      0 12px 34px -14px rgba(6, 36, 26, 0.11),
-      0 2px 8px -2px rgba(6, 36, 26, 0.05),
+      0 10px 28px -14px rgba(6, 36, 26, 0.10),
+      0 2px 6px -2px rgba(6, 36, 26, 0.04),
       inset 0 1px 0 rgba(255, 255, 255, 0.92);
     --shadow-glass-elevated:
-      0 24px 60px -18px rgba(6, 36, 26, 0.17),
-      0 4px 14px -4px rgba(6, 36, 26, 0.06),
+      0 20px 52px -18px rgba(6, 36, 26, 0.15),
+      0 4px 12px -4px rgba(6, 36, 26, 0.05),
       inset 0 1.5px 0 rgba(255, 255, 255, 0.98);
     --surface-elevated: #FFFFFF;
-    --surface-neumorphic: #F2EFE7;
-    --shadow-neu-raised: 5px 5px 12px rgba(6, 24, 18, 0.07), -4px -4px 10px rgba(255, 255, 255, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-    --shadow-neu-inset: inset 3px 3px 8px rgba(6, 24, 18, 0.08), inset -3px -3px 8px rgba(255, 255, 255, 0.88);
+    --surface-neumorphic: #F2F0EA;
+    --shadow-neu-raised: 5px 5px 12px rgba(6, 24, 18, 0.06), -4px -4px 10px rgba(255, 255, 255, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    --shadow-neu-inset: inset 3px 3px 8px rgba(6, 24, 18, 0.07), inset -3px -3px 8px rgba(255, 255, 255, 0.88);
 
     --motion-fast: 140ms;
     --motion-normal: 240ms;
@@ -146,16 +155,18 @@
   }
 
   .dark {
-    /* ASAKA ZIYO 2026 — Dark Mode First: True OLED Obsidian (#030706 -> #091310 -> #11221C) */
-    --bg-canvas: #030706;
-    --bg-surface: #091310;
-    --bg-surface-subtle: #0D1A16;
-    --bg-surface-elevated: #11221C;
-    --text-primary: #F7F4EC;
-    --text-secondary: #CFDCD6;
-    --text-muted: #8BA49B;
-    --border-hairline: rgba(255, 255, 255, 0.095);
-    --border-divider: rgba(255, 255, 255, 0.065);
+    /* ASAKA ZIYO — Dark Mode: Calm Obsidian Emerald (#060B09 -> #0C1512 -> #12211C) */
+    --bg-canvas: #060B09;
+    --bg-surface: #0C1512;
+    --bg-surface-subtle: #101C18;
+    --bg-surface-muted: #101C18;
+    --bg-surface-elevated: #12211C;
+    --text-primary: #F5F2EA;
+    --text-secondary: #D0DDD7;
+    --text-muted: #8FA79E;
+    --border-hairline: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --border-divider: rgba(255, 255, 255, 0.07);
     --border-gold: rgba(200, 168, 94, 0.36);
 
     /* Semantic State Tokens (Dark Mode WCAG 2.2 AA Verified) */
@@ -347,17 +358,72 @@
 
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.028em;
+  letter-spacing: -0.025em;
 }
 
 .font-editorial {
-  font-family: var(--font-display);
-  letter-spacing: -0.018em;
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+.font-serif {
+  font-family: var(--font-serif);
 }
 
 .font-mono-numbers {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   DARYO.UZ-INSPIRED EDITORIAL PORTAL UTILITIES (CLEAN PAPER & OBSIDIAN)
+   ========================================================================== */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.az-editorial-headline {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+.az-editorial-prose {
+  font-family: var(--font-serif);
+  line-height: 1.85;
+  color: var(--text-primary);
+}
+
+.az-editorial-kicker {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.az-news-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border-divider);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.az-news-row:last-child {
+  border-bottom: none;
+}
+
+.az-story-ring {
+  background: conic-gradient(from 135deg, #059669 0deg, #10B981 120deg, #C8A85E 240deg, #059669 360deg);
+  padding: 2.5px;
+  border-radius: 9999px;
 }
 
 .tabular-nums {

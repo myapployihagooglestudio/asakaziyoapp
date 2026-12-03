@@ -36,22 +36,20 @@ export const Card: React.FC<CardProps> = ({
 
   return (
     <div
-      className={`az-container relative rounded-[24px] transition-[transform,border-color,box-shadow,background-color] duration-200 overflow-hidden ${surfaceStyles} ${
+      className={`az-container relative rounded-[20px] transition-[transform,border-color,box-shadow,background-color] duration-200 overflow-hidden ${surfaceStyles} ${
         interactive
-          ? 'hover:border-[#064E3B]/26 dark:hover:border-emerald-400/34 hover:-translate-y-0.5 hover:shadow-[0_20px_44px_-16px_rgba(6,78,59,0.16)] dark:hover:shadow-[0_24px_54px_-16px_rgba(0,0,0,0.82)] active:translate-y-0 active:scale-[0.99] cursor-pointer'
+          ? 'hover:border-[#064E3B]/24 dark:hover:border-emerald-400/30 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_-14px_rgba(6,78,59,0.14)] dark:hover:shadow-[0_20px_44px_-16px_rgba(0,0,0,0.75)] active:translate-y-0 active:scale-[0.995] cursor-pointer'
           : ''
       } ${className}`}
       {...props}
     >
-      {/* Subtle top specular hairline gleam */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-5 top-0 h-px ${
-          ornamental
-            ? 'bg-gradient-to-r from-transparent via-[#C8A85E]/65 to-transparent'
-            : 'bg-gradient-to-r from-transparent via-white/80 dark:via-white/18 to-transparent'
-        }`}
-      />
+      {/* Subtle top hairline highlight */}
+      {ornamental && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-[#C8A85E]/65 to-transparent"
+        />
+      )}
       {children}
     </div>
   );

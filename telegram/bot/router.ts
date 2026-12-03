@@ -23,6 +23,7 @@ import { AppReleaseService } from '../services/appReleaseService';
 import type { GlobalPrayerEcosystemService } from '../../src/services/globalPrayerEcosystemServer';
 import type { QuranEcosystemService } from '../../src/services/quranEcosystemServer';
 import type { SubscriptionEcosystemService } from '../../src/services/subscriptionEcosystemServer';
+import type { UnifiedAuthService } from '../../src/services/unifiedAuthService';
 import {
   SyncActionType,
   SyncAudienceSegment,
@@ -60,6 +61,7 @@ export interface TelegramPlatformRouterDeps {
   globalPrayerEcosystem?: GlobalPrayerEcosystemService;
   quranEcosystem?: QuranEcosystemService;
   subscriptionEcosystem?: SubscriptionEcosystemService;
+  unifiedAuthService?: UnifiedAuthService;
   config?: TelegramPlatformConfig;
   storePath?: string;
 }
@@ -85,6 +87,7 @@ export function createTelegramPlatformRouter(deps: TelegramPlatformRouterDeps): 
     globalPrayerEcosystem: deps.globalPrayerEcosystem,
     quranEcosystem: deps.quranEcosystem,
     subscriptionEcosystem: deps.subscriptionEcosystem,
+    unifiedAuthService: deps.unifiedAuthService,
     serverWriteFirestoreDoc: deps.serverWriteFirestoreDoc,
     serverReadFirestoreCollection: deps.serverReadFirestoreCollection,
   });

@@ -351,64 +351,216 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
     }
   });
 
-  router.post('/admin/audio', requireAdminAuth, (req: Request, res: Response) => {
+  // =========================================================================
+  // PUBLIC UNIFIED «LENTA» FEED & SOCIAL MEDIA POSTS CENTER
+  // =========================================================================
+
+  router.get('/lenta', (req: Request, res: Response) => {
+    const filter = (String(req.query.filter || 'all') || 'all') as any;
+    const search = req.query.search ? String(req.query.search) : undefined;
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 16;
+    const since = req.query.since ? String(req.query.since) : undefined;
+    const feed = cms.getLentaFeed({ filter, search, page, limit, since });
+    res.json({ ok: true, ...feed });
+  });
+
+  router.get('/posts', (req: Request, res: Response) => {
+    const filterTab = (String(req.query.tab || 'all') || 'all') as any;
+    const platform = (String(req.query.platform || 'all') || 'all') as any;
+    const contentType = (String(req.query.contentType || 'all') || 'all') as any;
+    const search = req.query.search ? String(req.query.search) : undefined;
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 24;
+    const result = cms.listSocialPosts({ filterTab, platform, contentType, search, page, limit });
+    res.json({ ok: true, ...result });
+  });
+
+  router.get('/posts/:idOrSlug', (req: Request, res: Response) => {
+    const post = cms.getSocialPost(String(req.params.idOrSlug || ''), true);
+    if (!post) {
+      res.status(404).json({ ok: false, error: 'Media post topilmadi.' });
+      return;
+    }
+    res.json({ ok: true, post });
+  });
+
+  // =========================================================================
+  // ADMIN SOCIAL MEDIA POSTS & STORAGE MANAGER
+  // =========================================================================
+
+  router.get('/admin/posts', requireAdminAuth, (req: Request, res: Response) => {
+    const includeDeleted = req.query.includeDeleted === 'true';
+    const result = cms.listSocialPosts({
+      includeAllStatuses: true,
+      includeDeleted,
+      page: Number(req.query.page) || 1,
+      limit: Number(req.query.limit) || 60,
+    });
+    res.json({ ok: true, ...result });
+  });
+
+  router.post('/admin/posts/resolve-url', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const audio = cms.upsertAudio(req.body || {});
-      res.json({ ok: true, audio });
+      const url = String(req.body?.url || '').trim();
+      const preview = await cms.resolveSocialPostUrlPreview(url);
+      if (!preview.ok) {
+        res.status(400).json(preview);
+        return;
+      }
+      res.json(preview);
+    } catch (err: any) {
+      res.status(400).json({ ok: false, error: err?.message || 'Havolani tahlil qilib boʻlmadi.' });
+    }
+  });
+
+  router.post('/admin/posts', requireAdminAuth, async (req: Request, res: Response) => {
+    try {
+      const result = await cms.upsertSocialPost(req.body || {}, actorOf(req));
+      res.json({
+        ok: true,
+        post: result.post,
+        firestoreSynced: result.firestoreSynced,
+        firestoreError: result.firestoreError,
+      });
+    } catch (err: any) {
+      res.status(400).json({ ok: false, error: err?.message || 'Postni saqlashda xatolik.' });
+    }
+  });
+
+  router.post('/admin/posts/:id/check-availability', requireAdminAuth, async (req: Request, res: Response) => {
+    const post = await cms.verifySocialPostAvailability(String(req.params.id || ''));
+    if (!post) {
+      res.status(404).json({ ok: false, error: 'Post topilmadi.' });
+      return;
+    }
+    res.json({ ok: true, post });
+  });
+
+  router.post('/admin/posts/:id/soft-delete', requireAdminAuth, async (req: Request, res: Response) => {
+    const ok = await cms.softDeleteSocialPost(String(req.params.id || ''), actorOf(req));
+    if (!ok) {
+      res.status(404).json({ ok: false, error: 'Post topilmadi.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  router.post('/admin/posts/:id/restore', requireAdminAuth, async (req: Request, res: Response) => {
+    const ok = await cms.restoreSocialPost(String(req.params.id || ''));
+    if (!ok) {
+      res.status(404).json({ ok: false, error: 'Post topilmadi.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  router.get('/admin/storage-manager', requireAdminAuth, async (req: Request, res: Response) => {
+    const fbToken =
+      typeof req.headers['x-firebase-id-token'] === 'string' && req.headers['x-firebase-id-token'].trim().length > 20
+        ? req.headers['x-firebase-id-token'].trim()
+        : undefined;
+    const report = await cms.getStorageManagerReport(fbToken);
+    res.json({ ok: true, report });
+  });
+
+  router.post('/admin/media/:id/soft-delete', requireAdminAuth, async (req: Request, res: Response) => {
+    const asset = await cms.softDeleteMediaAsset(String(req.params.id || ''), actorOf(req));
+    if (!asset) {
+      res.status(404).json({ ok: false, error: 'Media fayl topilmadi.' });
+      return;
+    }
+    const sync = cms.getLastWriteSyncResult();
+    res.json({ ok: true, asset, firestoreSynced: sync.ok, firestoreError: sync.error });
+  });
+
+  router.post('/admin/media/:id/restore', requireAdminAuth, async (req: Request, res: Response) => {
+    const asset = await cms.restoreMediaAsset(String(req.params.id || ''));
+    if (!asset) {
+      res.status(404).json({ ok: false, error: 'Media fayl topilmadi.' });
+      return;
+    }
+    const sync = cms.getLastWriteSyncResult();
+    res.json({ ok: true, asset, firestoreSynced: sync.ok, firestoreError: sync.error });
+  });
+
+  router.post('/admin/media/:id/permanent-delete', requireAdminAuth, async (req: Request, res: Response) => {
+    const result = await cms.permanentlyDeleteMediaAsset(
+      String(req.params.id || ''),
+      String(req.body?.confirmToken || '')
+    );
+    if (!result.ok) {
+      res.status(400).json(result);
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  router.post('/admin/audio', requireAdminAuth, async (req: Request, res: Response) => {
+    try {
+      const audio = await cms.upsertAudio(req.body || {});
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, audio, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Audioni saqlashda xatolik.' });
     }
   });
 
-  router.post('/admin/reels', requireAdminAuth, (req: Request, res: Response) => {
+  router.post('/admin/reels', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const reel = cms.upsertReel(req.body || {});
-      res.json({ ok: true, reel });
+      const reel = await cms.upsertReel(req.body || {});
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, reel, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Reelni saqlashda xatolik.' });
     }
   });
 
-  router.post('/admin/galleries', requireAdminAuth, (req: Request, res: Response) => {
+  router.post('/admin/galleries', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const gallery = cms.upsertGallery(req.body || {});
-      res.json({ ok: true, gallery });
+      const gallery = await cms.upsertGallery(req.body || {});
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, gallery, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Galereyani saqlashda xatolik.' });
     }
   });
 
-  router.post('/admin/announcements', requireAdminAuth, (req: Request, res: Response) => {
+  router.post('/admin/announcements', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const announcement = cms.upsertAnnouncement(req.body || {});
-      res.json({ ok: true, announcement });
+      const announcement = await cms.upsertAnnouncement(req.body || {});
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, announcement, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Eʼlonni saqlashda xatolik.' });
     }
   });
 
-  router.post('/admin/events', requireAdminAuth, (req: Request, res: Response) => {
+  router.post('/admin/events', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const event = cms.upsertEvent(req.body || {});
-      res.json({ ok: true, event });
+      const event = await cms.upsertEvent(req.body || {});
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, event, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Tadbirni saqlashda xatolik.' });
     }
   });
 
-  router.post('/admin/categories', requireAdminAuth, (req: Request, res: Response) => {
+  router.post('/admin/categories', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const category = cms.upsertCategory(req.body || {});
-      res.json({ ok: true, category });
+      const category = await cms.upsertCategory(req.body || {});
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, category, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Kategoriyani saqlashda xatolik.' });
     }
   });
 
-  router.post('/admin/authors', requireAdminAuth, (req: Request, res: Response) => {
+  router.post('/admin/authors', requireAdminAuth, async (req: Request, res: Response) => {
     try {
-      const author = cms.upsertAuthor(req.body || {});
-      res.json({ ok: true, author });
+      const author = await cms.upsertAuthor(req.body || {});
+      const sync = cms.getLastWriteSyncResult();
+      res.json({ ok: true, author, firestoreSynced: sync.ok, firestoreError: sync.error });
     } catch (err: any) {
       res.status(400).json({ ok: false, error: err?.message || 'Muallifni saqlashda xatolik.' });
     }
@@ -450,8 +602,8 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
     }
   });
 
-  router.patch('/admin/media/:id', requireAdminAuth, (req: Request, res: Response) => {
-    const asset = cms.updateMediaAssetMeta(String(req.params.id || ''), {
+  router.patch('/admin/media/:id', requireAdminAuth, async (req: Request, res: Response) => {
+    const asset = await cms.updateMediaAssetMeta(String(req.params.id || ''), {
       altText: req.body?.altText,
       caption: req.body?.caption,
       credit: req.body?.credit,
@@ -460,20 +612,22 @@ export function createEditorialCmsRouter(deps: EditorialRouterDeps): express.Rou
       res.status(404).json({ ok: false, error: 'Media fayl topilmadi.' });
       return;
     }
-    res.json({ ok: true, asset });
+    const sync = cms.getLastWriteSyncResult();
+    res.json({ ok: true, asset, firestoreSynced: sync.ok, firestoreError: sync.error });
   });
 
-  router.post('/admin/archive', requireAdminAuth, (req: Request, res: Response) => {
-    const ok = cms.archiveItem(String(req.body?.kind || ''), String(req.body?.id || ''));
+  router.post('/admin/archive', requireAdminAuth, async (req: Request, res: Response) => {
+    const ok = await cms.archiveItem(String(req.body?.kind || ''), String(req.body?.id || ''));
     if (!ok) {
       res.status(404).json({ ok: false, error: 'Arxivlanadigan element topilmadi.' });
       return;
     }
-    res.json({ ok: true });
+    const sync = cms.getLastWriteSyncResult();
+    res.json({ ok: true, firestoreSynced: sync.ok, firestoreError: sync.error });
   });
 
-  router.post('/admin/delete', requireAdminAuth, (req: Request, res: Response) => {
-    const ok = cms.deleteItem(String(req.body?.kind || ''), String(req.body?.id || ''));
+  router.post('/admin/delete', requireAdminAuth, async (req: Request, res: Response) => {
+    const ok = await cms.deleteItem(String(req.body?.kind || ''), String(req.body?.id || ''));
     if (!ok) {
       res.status(404).json({ ok: false, error: 'Oʻchiriladigan element topilmadi.' });
       return;

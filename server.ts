@@ -42,6 +42,8 @@ import { SubscriptionEcosystemService } from './src/services/subscriptionEcosyst
 import { createQuranPremiumEcosystemRouter } from './server/quranPremiumEcosystemRouter';
 import { EditorialCmsService } from './src/services/editorialCmsServer';
 import { createEditorialCmsRouter } from './server/editorialCmsRouter';
+import { UnifiedAuthService, EmployeeRole } from './src/services/unifiedAuthService';
+import { createUnifiedAuthRouter } from './server/unifiedAuthRouter';
 import {
   buildRobotsTxt,
   buildRssFeedXml,
@@ -596,6 +598,14 @@ async function evaluateFirebaseAdminToken(token?: string): Promise<AdminAuthChec
   };
 }
 
+let unifiedAuthServiceRef: UnifiedAuthService | null = null;
+const ADMIN_PANEL_ALLOWED_ROLES = new Set<EmployeeRole>([
+  'SUPER_ADMIN',
+  'ADMIN',
+  'EDITOR',
+  'MEDIA_MANAGER',
+]);
+
 async function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
   const token = extractAdminTokenFromRequest(req);
   if (!token) {
@@ -603,6 +613,27 @@ async function requireAdminAuth(req: Request, res: Response, next: NextFunction)
       success: false,
       error: 'Ruxsat etilmagan: Administrator autentifikatsiya tokeni talab qilinadi.',
     });
+  }
+
+  // Check unified employee access token first (strict RBAC: only admin/editor/media roles allowed)
+  if (unifiedAuthServiceRef && token.startsWith('az_acc_')) {
+    const verified = unifiedAuthServiceRef.verifyAccessToken(token);
+    if (verified.ok) {
+      if (verified.subjectType === 'employee' && ADMIN_PANEL_ALLOWED_ROLES.has(verified.employee.role)) {
+        req.adminUser = {
+          uid: verified.employee.employeeId,
+          username: verified.employee.loginId,
+          email: verified.employee.email,
+          role: verified.employee.role,
+          isActive: verified.employee.status === 'active',
+        };
+        return next();
+      }
+      return res.status(403).json({
+        success: false,
+        error: 'Ruxsat rad etildi: Ushbu boʻlim uchun administrator yoki tahririyat roli talab qilinadi.',
+      });
+    }
   }
 
   const check = await evaluateFirebaseAdminToken(token);
@@ -5939,12 +5970,71 @@ app.post('/api/database/academy-progress', async (req: Request, res: Response) =
   return res.json({ success: true, firestoreSynced: true, progress: record });
 });
 
-app.get('/api/database/istiqomat', async (req: Request, res: Response) => {
+function mergeHifzIstiqomatState(existing: any, incoming: any): Record<string, any> {
+  if (!existing || typeof existing !== 'object') return incoming;
+  const mergedSurahs: Record<string, any> = { ...(existing.surahs || {}) };
+  const inSurahs = incoming.surahs && typeof incoming.surahs === 'object' ? incoming.surahs : {};
+
+  for (const [key, inVal] of Object.entries(inSurahs)) {
+    const prev = mergedSurahs[key];
+    const nextObj = inVal as any;
+    if (!prev || typeof prev !== 'object') {
+      mergedSurahs[key] = nextObj;
+      continue;
+    }
+    const prevTs = String(prev.lastReviewed || prev.updatedAt || '');
+    const nextTs = String(nextObj.lastReviewed || nextObj.updatedAt || '');
+    const prevAyahSet = new Set<number>(Array.isArray(prev.memorizedAyahNumbers) ? prev.memorizedAyahNumbers : []);
+    const nextAyahSet = new Set<number>(Array.isArray(nextObj.memorizedAyahNumbers) ? nextObj.memorizedAyahNumbers : []);
+    const unionAyahs = Array.from(new Set([...prevAyahSet, ...nextAyahSet])).sort((a, b) => a - b);
+
+    // If incoming explicitly sends memorizedAyahNumbers (interactive toggle), prefer incoming if newer
+    const finalAyahNumbers: number[] =
+      Array.isArray(nextObj.memorizedAyahNumbers) && nextTs >= prevTs
+        ? Array.from(new Set<number>(nextObj.memorizedAyahNumbers.map(Number).filter((n: number) => Number.isFinite(n) && n > 0))).sort((a: number, b: number) => a - b)
+        : unionAyahs;
+
+    const finalMemorizedCount =
+      Array.isArray(nextObj.memorizedAyahNumbers) && nextTs >= prevTs
+        ? Math.max(Number(nextObj.memorizedAyahs || 0), finalAyahNumbers.length)
+        : Math.max(Number(prev.memorizedAyahs || 0), Number(nextObj.memorizedAyahs || 0), finalAyahNumbers.length);
+
+    mergedSurahs[key] = {
+      ...prev,
+      ...nextObj,
+      memorizedAyahs: finalMemorizedCount,
+      memorizedAyahNumbers: finalAyahNumbers,
+      reviewAyahNumbers: Array.isArray(nextObj.reviewAyahNumbers)
+        ? nextObj.reviewAyahNumbers
+        : prev.reviewAyahNumbers || [],
+      lastReviewed: nextTs >= prevTs ? nextTs : prevTs,
+    };
+  }
+
+  const mergedLogs: Record<string, any> = { ...(existing.dailyLogs || {}), ...(incoming.dailyLogs || {}) };
+
+  return {
+    ...existing,
+    ...incoming,
+    surahs: mergedSurahs,
+    dailyLogs: mergedLogs,
+    streakDays: Math.max(Number(existing.streakDays || 0), Number(incoming.streakDays || 0)),
+    lastReadSurah: incoming.lastReadSurah ?? existing.lastReadSurah ?? 1,
+    lastReadAyah: incoming.lastReadAyah ?? existing.lastReadAyah ?? 1,
+  };
+}
+
+function normalizeIstiqomatDocId(rawUserId: string): string {
+  const safe = rawUserId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80);
+  return `istiq_${safe}`;
+}
+
+app.get(['/api/database/istiqomat', '/api/hifz/progress'], async (req: Request, res: Response) => {
   const userId = String(req.query.userId || '').trim();
-  if (!userId || !/^[a-zA-Z0-9_-]{3,80}$/.test(userId)) {
+  if (!userId || !/^[a-zA-Z0-9_:-]{3,80}$/.test(userId)) {
     return res.status(400).json({ success: false, error: 'Toʻgʻri userId talab qilinadi.' });
   }
-  const docId = `istiq_${userId}`;
+  const docId = normalizeIstiqomatDocId(userId);
   const fsDocRes = await serverReadFirestoreDoc('istiqomatLogs', docId);
   if (!fsDocRes.error && fsDocRes.data) {
     return res.json({ success: true, source: 'firestore', data: fsDocRes.data });
@@ -5957,15 +6047,25 @@ app.get('/api/database/istiqomat', async (req: Request, res: Response) => {
   return res.json({ success: true, source: 'empty', data: null });
 });
 
-app.post('/api/database/istiqomat', async (req: Request, res: Response) => {
-  const { userId, data } = req.body || {};
+app.post(['/api/database/istiqomat', '/api/hifz/progress'], async (req: Request, res: Response) => {
+  const { userId, data, mergeMode } = req.body || {};
   const cleanUid = String(userId || '').trim();
-  if (!cleanUid || !/^[a-zA-Z0-9_-]{3,80}$/.test(cleanUid) || !data || typeof data !== 'object') {
+  if (!cleanUid || !/^[a-zA-Z0-9_:-]{3,80}$/.test(cleanUid) || !data || typeof data !== 'object') {
     return res.status(400).json({ success: false, error: 'userId va data obyekti majburiy.' });
   }
-  const docId = `istiq_${cleanUid}`;
+  const docId = normalizeIstiqomatDocId(cleanUid);
+  const db = readDatabase();
+  let existing: any = db.istiqomatLogs?.[docId] || null;
+  if (!existing) {
+    const fsExisting = await serverReadFirestoreDoc('istiqomatLogs', docId);
+    if (!fsExisting.error && fsExisting.data) existing = fsExisting.data;
+  }
+
+  const mergedPayload =
+    mergeMode === 'replace' ? data : mergeHifzIstiqomatState(existing, data);
+
   const record = {
-    ...data,
+    ...mergedPayload,
     id: docId,
     userId: cleanUid,
     updatedAt: new Date().toISOString(),
@@ -5974,7 +6074,6 @@ app.post('/api/database/istiqomat', async (req: Request, res: Response) => {
   if (!fsRes.success) {
     return res.status(500).json({ success: false, firestoreSynced: false, error: fsRes.error });
   }
-  const db = readDatabase();
   if (!db.istiqomatLogs || typeof db.istiqomatLogs !== 'object') db.istiqomatLogs = {};
   db.istiqomatLogs[docId] = record;
   writeDatabase(db);
@@ -8038,6 +8137,54 @@ app.get(['/rss.xml', '/feed.xml'], (req: Request, res: Response) => {
   res.type('application/rss+xml; charset=utf-8').send(buildRssFeedXml(getPublicRequestOrigin(req), editorialCms));
 });
 
+// ASAKA ZIYO Unified Dual Authentication, Permanent Profiles, RBAC & Brand Intro Service
+const unifiedAuthService = new UnifiedAuthService({
+  verifyRootAdminPassword: (plain) => verifyPassword(plain),
+  rootAdminUsername: Array.from(AUTHORIZED_ADMIN_USERNAMES)[0] || 'menageradmin',
+  rootAdminEmail: AUTHORIZED_ADMIN_EMAIL,
+  rootAdminUid: AUTHORIZED_ADMIN_UID,
+  botUsername: () => process.env.TELEGRAM_BOT_USERNAME || 'AsakaZiyoBot',
+  botToken: () => process.env.TELEGRAM_BOT_TOKEN || '',
+  issueLegacyAdminToken: (admin) =>
+    issueAdminSessionToken({
+      uid: admin.uid,
+      username: admin.username,
+      email: admin.email,
+      role: admin.role,
+      isActive: admin.isActive,
+    }),
+  firestoreWrite: serverWriteFirestoreDoc,
+  firestoreDelete: serverDeleteFirestoreDoc,
+  firestoreReadCollection: serverReadFirestoreCollection,
+  firestoreReadDoc: serverReadFirestoreDoc,
+});
+unifiedAuthServiceRef = unifiedAuthService;
+void unifiedAuthService.hydrateFromFirestore().catch(() => {});
+
+app.use(
+  '/api',
+  createUnifiedAuthRouter({
+    authService: unifiedAuthService,
+    requireAdminAuth,
+    sensitiveActionLimiter,
+    getLegacyAdminActor: (req) => {
+      const token = extractAdminTokenFromRequest(req);
+      const sess = token ? verifyServerSessionToken(token) : null;
+      if (!sess) return null;
+      const validRoles = new Set<EmployeeRole>([
+        'SUPER_ADMIN',
+        'ADMIN',
+        'EDITOR',
+        'MEDIA_MANAGER',
+        'MODERATOR',
+        'OPERATOR',
+      ]);
+      const role = validRoles.has(sess.role as EmployeeRole) ? (sess.role as EmployeeRole) : 'SUPER_ADMIN';
+      return { employeeId: sess.uid || AUTHORIZED_ADMIN_UID, role };
+    },
+  })
+);
+
 // ASAKA ZIYO Telegram Platform (Unified Ecosystem V4 — mounted strictly under /api/telegram/platform/*)
 const telegramPlatform = createTelegramPlatformRouter({
   requireAdminAuth,
@@ -8049,6 +8196,7 @@ const telegramPlatform = createTelegramPlatformRouter({
   globalPrayerEcosystem,
   quranEcosystem,
   subscriptionEcosystem,
+  unifiedAuthService,
   centralContentReader: () => {
     const baseDb = readDatabase() as any;
     const publicBase = (
