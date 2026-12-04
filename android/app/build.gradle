@@ -30,12 +30,13 @@ android {
         applicationId "uz.asakaziyo.app"
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 700
-        versionName "7.0.0"
+        versionCode 800
+        versionName "8.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         base.archivesName = "ASAKA_ZIYO_v${versionName}"
 
         buildConfigField "String", "BACKEND_BASE_URL", "\"https://asakaziyo.ai.studio\""
+        buildConfigField "String", "FALLBACK_CLOUDRUN_URL", "\"https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app\""
         buildConfigField "String", "DEVELOPER_TELEGRAM_URL", "\"https://t.me/Ulugbek_Mirzayev_uz\""
 
         ndk {

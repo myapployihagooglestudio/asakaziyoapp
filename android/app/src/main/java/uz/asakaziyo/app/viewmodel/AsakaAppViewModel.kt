@@ -6,7 +6,10 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,18 +34,34 @@ import uz.asakaziyo.app.data.AdminHomeConfig
 import uz.asakaziyo.app.data.AdminOrderItem
 import uz.asakaziyo.app.data.AdminSession
 import uz.asakaziyo.app.data.AiChatMessage
+import uz.asakaziyo.app.data.AiConversationSummary
+import uz.asakaziyo.app.data.AiRoutingMode
 import uz.asakaziyo.app.data.ArabicLetterItem
 import uz.asakaziyo.app.data.AsakaApiClient
 import uz.asakaziyo.app.data.AsakaCatalogData
 import uz.asakaziyo.app.data.AsakaEcosystemApiClient
 import uz.asakaziyo.app.data.AsakaLocalDatabase
+import uz.asakaziyo.app.data.AsakaNetworkMonitor
 import uz.asakaziyo.app.data.AsakaOfflineSyncWorker
 import uz.asakaziyo.app.data.AsakaSecurePreferences
+import uz.asakaziyo.app.data.AsakaV8ApiClient
 import uz.asakaziyo.app.data.BookmarkItem
+import uz.asakaziyo.app.data.BrandIntroConfig
 import uz.asakaziyo.app.data.CentralDatabaseSnapshot
 import uz.asakaziyo.app.data.CityOption
+import uz.asakaziyo.app.data.CommunityEventV8
+import uz.asakaziyo.app.data.CommunityGroupV8
+import uz.asakaziyo.app.data.CommunityLeaderboardItemV8
+import uz.asakaziyo.app.data.CommunityMessageV8
+import uz.asakaziyo.app.data.CommunityProfileV8
+import uz.asakaziyo.app.data.CommunityStoryV8
 import uz.asakaziyo.app.data.DailyQuranQuizItem
 import uz.asakaziyo.app.data.DownloadTaskState
+import uz.asakaziyo.app.data.EditorialAudioItem
+import uz.asakaziyo.app.data.EditorialGalleryItem
+import uz.asakaziyo.app.data.EditorialLentaItem
+import uz.asakaziyo.app.data.EditorialReelItem
+import uz.asakaziyo.app.data.EditorialSocialPost
 import uz.asakaziyo.app.data.EffectiveSubscription
 import uz.asakaziyo.app.data.FeatureCheckResult
 import uz.asakaziyo.app.data.FeatureEntitlementItem
@@ -52,6 +71,7 @@ import uz.asakaziyo.app.data.ManualCardConfig
 import uz.asakaziyo.app.data.MediaPlaybackSnapshot
 import uz.asakaziyo.app.data.MosqueItem
 import uz.asakaziyo.app.data.MushafAyah
+import uz.asakaziyo.app.data.PendingTelegramAuth
 import uz.asakaziyo.app.data.PrayerScheduleSnapshot
 import uz.asakaziyo.app.data.QariProfile
 import uz.asakaziyo.app.data.QariSurahTrack
@@ -60,8 +80,12 @@ import uz.asakaziyo.app.data.RandomDrawItem
 import uz.asakaziyo.app.data.ScholarItem
 import uz.asakaziyo.app.data.SubscriptionPlan
 import uz.asakaziyo.app.data.TajweedLesson
+import uz.asakaziyo.app.data.UnifiedActiveSessionItem
+import uz.asakaziyo.app.data.UnifiedAuthSession
 import uz.asakaziyo.app.data.UserAppSettings
 import uz.asakaziyo.app.data.WeatherSnapshot
+import uz.asakaziyo.app.i18n.AsakaLocale
+import uz.asakaziyo.app.i18n.resolveAsakaStrings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -140,13 +164,41 @@ data class AsakaUiState(
     val adminSession: AdminSession = AdminSession(),
     val adminOrders: List<AdminOrderItem> = emptyList(),
     val adminFeatureFlags: List<AdminFeatureFlag> = emptyList(),
-    val isAdminBusy: Boolean = false
+    val isAdminBusy: Boolean = false,
+
+    // ASAKA ZIYO v8.0.0 — Network Monitor, Unified Auth, AI Agent v8, Community v8, Editorial Media Portal
+    val isOnline: Boolean = true,
+    val isResolvingGps: Boolean = false,
+    val introConfig: BrandIntroConfig = BrandIntroConfig(),
+    val unifiedAuth: UnifiedAuthSession = UnifiedAuthSession(),
+    val pendingTelegramAuth: PendingTelegramAuth? = null,
+    val activeSessions: List<UnifiedActiveSessionItem> = emptyList(),
+    val isAuthenticating: Boolean = false,
+    val aiRoutingMode: AiRoutingMode = AiRoutingMode.AUTO,
+    val aiConversations: List<AiConversationSummary> = emptyList(),
+    val activeConversationId: String = "",
+    val communityGroups: List<CommunityGroupV8> = emptyList(),
+    val activeGroupId: String = "",
+    val communityMessagesV8: List<CommunityMessageV8> = emptyList(),
+    val communityStories: List<CommunityStoryV8> = emptyList(),
+    val communityDirectory: List<CommunityProfileV8> = emptyList(),
+    val communityLeaderboard: List<CommunityLeaderboardItemV8> = emptyList(),
+    val communityEventsV8: List<CommunityEventV8> = emptyList(),
+    val isLoadingCommunity: Boolean = false,
+    val editorialLenta: List<EditorialLentaItem> = emptyList(),
+    val editorialSocialPosts: List<EditorialSocialPost> = emptyList(),
+    val editorialReels: List<EditorialReelItem> = emptyList(),
+    val editorialGalleries: List<EditorialGalleryItem> = emptyList(),
+    val editorialAudio: List<EditorialAudioItem> = emptyList(),
+    val isLoadingEditorial: Boolean = false
 )
 
 class AsakaAppViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext: Context = application.applicationContext
     private val prefs = AsakaSecurePreferences(appContext)
     private val db = AsakaLocalDatabase(appContext)
+    private val networkMonitor = AsakaNetworkMonitor(appContext)
+    private var telegramPollJob: Job? = null
 
     private val _uiState = MutableStateFlow(AsakaUiState())
     val uiState: StateFlow<AsakaUiState> = _uiState.asStateFlow()
@@ -154,16 +206,43 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
     private val todayIso: String
         get() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
+    private fun localizedMsg(uzLatn: String, uzCyrl: String, ru: String, en: String): String {
+        val loc = AsakaLocale.fromCode(_uiState.value.settings.languageCode)
+        return resolveAsakaStrings(loc).pick(uzLatn, uzCyrl, ru, en)
+    }
+
     init {
         AsakaOfflineSyncWorker.schedulePeriodicSync(appContext)
         AsakaMediaPlaybackService.restoreSavedSnapshotIfIdle(appContext)
         observeSettings()
         observeMediaPlayback()
         observeDownloads()
+        observeNetworkConnectivity()
         loadLocalCaches()
+        restoreUnifiedSession()
         restoreAdminSession()
         refreshAllBackendData()
         startLiveManifestPolling()
+    }
+
+    override fun onCleared() {
+        telegramPollJob?.cancel()
+        networkMonitor.unregister()
+        super.onCleared()
+    }
+
+    private fun observeNetworkConnectivity() {
+        viewModelScope.launch {
+            var wasOffline = false
+            networkMonitor.isOnline.collectLatest { online ->
+                _uiState.update { it.copy(isOnline = online) }
+                if (online && wasOffline) {
+                    AsakaOfflineSyncWorker.enqueueImmediateSync(appContext)
+                    refreshAllBackendData()
+                }
+                wasOffline = !online
+            }
+        }
     }
 
     private fun observeSettings() {
@@ -301,6 +380,13 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
             launch { loadCentralEcosystemData(latestVersion) }
             launch { loadScholarsMosquesAndDailyQuiz() }
             launch { pullUnifiedUserSyncState(userId) }
+            launch {
+                val cfg = AsakaV8ApiClient.fetchBrandIntroConfig()
+                if (cfg != null) _uiState.update { it.copy(introConfig = cfg) }
+            }
+            launch { loadCommunityV8() }
+            launch { loadEditorialV8() }
+            launch { refreshAiConversations() }
             _uiState.update { it.copy(isRefreshingContent = false) }
         }
     }
@@ -890,34 +976,120 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(tasbehCount = 0) }
     }
 
-    // --- AI Islamic Assistant (Server-Side Gemini Proxy + Entitlement Enforcement) ---
+    // --- AI Agent v8 (Routing Modes + Tool Traces + Actions + Sources + Conversation History) ---
+    fun setAiRoutingMode(mode: AiRoutingMode) {
+        _uiState.update { it.copy(aiRoutingMode = mode) }
+    }
+
+    fun startNewAiConversation() {
+        _uiState.update { it.copy(activeConversationId = "", aiMessages = emptyList()) }
+    }
+
+    fun loadAiConversation(conv: AiConversationSummary) {
+        _uiState.update { it.copy(activeConversationId = conv.id, aiMessages = conv.messages) }
+    }
+
+    fun deleteAiConversation(conversationId: String) {
+        val st = _uiState.value
+        val userId = prefs.getOrCreateDeviceUserId()
+        viewModelScope.launch {
+            val ok = AsakaV8ApiClient.deleteAiConversation(userId, conversationId, st.unifiedAuth.accessToken.ifBlank { null })
+            if (ok) {
+                _uiState.update { cur ->
+                    val nextList = cur.aiConversations.filterNot { it.id == conversationId }
+                    if (cur.activeConversationId == conversationId) {
+                        cur.copy(aiConversations = nextList, activeConversationId = "", aiMessages = emptyList())
+                    } else {
+                        cur.copy(aiConversations = nextList)
+                    }
+                }
+            }
+        }
+    }
+
+    fun refreshAiConversations() {
+        val userId = prefs.getOrCreateDeviceUserId()
+        val token = _uiState.value.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val list = AsakaV8ApiClient.fetchAiConversations(userId, token)
+            if (list.isNotEmpty()) {
+                _uiState.update { it.copy(aiConversations = list) }
+            }
+        }
+    }
+
     fun sendAiMessage(question: String) {
         val clean = question.trim()
         if (clean.isBlank()) return
         val userId = prefs.getOrCreateDeviceUserId()
-        val lang = _uiState.value.settings.languageCode
+        val st = _uiState.value
+        val lang = st.settings.languageCode
+        val convId = st.activeConversationId.ifBlank { "conv_${System.currentTimeMillis()}" }
         val userMsg = AiChatMessage(id = UUID.randomUUID().toString(), role = "user", text = clean)
-        _uiState.update { it.copy(aiMessages = it.aiMessages + userMsg, isAiThinking = true) }
+        val updatedHistory = st.aiMessages + userMsg
+        _uiState.update {
+            it.copy(
+                activeConversationId = convId,
+                aiMessages = updatedHistory,
+                isAiThinking = true
+            )
+        }
 
         viewModelScope.launch {
-            val check = AsakaApiClient.checkFeatureEntitlement(userId, "ai_ustoz_unlimited", consume = false)
-            if (!check.allowed && check.reasonCode != "NETWORK_ERROR") {
+            val token = st.unifiedAuth.accessToken.ifBlank { null }
+            val agentRes = AsakaV8ApiClient.askAiAgentV8(
+                historyMessages = updatedHistory,
+                languageCode = lang,
+                userId = userId,
+                userName = st.settings.displayName,
+                routingMode = st.aiRoutingMode,
+                bearerToken = token
+            )
+            if (agentRes.entitlementBlocked) {
+                val blockedMsg = AiChatMessage(
+                    id = UUID.randomUUID().toString(),
+                    role = "assistant",
+                    text = agentRes.reply
+                )
                 _uiState.update {
                     it.copy(
                         isAiThinking = false,
-                        premiumGatePrompt = check,
-                        aiMessages = it.aiMessages + AiChatMessage(
-                            id = UUID.randomUUID().toString(),
-                            role = "assistant",
-                            text = check.messageUz
+                        aiMessages = it.aiMessages + blockedMsg,
+                        premiumGatePrompt = FeatureCheckResult(
+                            allowed = false,
+                            featureKey = "ai_ustoz_unlimited",
+                            reasonCode = "USAGE_LIMIT_REACHED",
+                            messageUz = agentRes.reply
                         )
                     )
                 }
                 return@launch
             }
-            val reply = AsakaApiClient.askAiAssistant(clean, lang, userId)
-            val botMsg = AiChatMessage(id = UUID.randomUUID().toString(), role = "assistant", text = reply)
-            _uiState.update { it.copy(aiMessages = it.aiMessages + botMsg, isAiThinking = false) }
+            val replyText = if (agentRes.ok && agentRes.reply.isNotBlank()) {
+                agentRes.reply
+            } else {
+                AsakaApiClient.askAiAssistant(clean, lang, userId)
+            }
+            val botMsg = AiChatMessage(
+                id = UUID.randomUUID().toString(),
+                role = "assistant",
+                text = replyText,
+                modelUsed = agentRes.modelUsed,
+                routingMode = agentRes.routingMode,
+                reasoningTier = agentRes.reasoningTier,
+                toolTrace = agentRes.toolTrace,
+                actions = agentRes.actions,
+                sources = agentRes.sources,
+                escalationTicketId = agentRes.escalation?.ticketId,
+                sensitiveFatwaDetected = agentRes.sensitiveFatwaDetected,
+                latencyMs = agentRes.latencyMs
+            )
+            val nextMessages = _uiState.value.aiMessages + botMsg
+            _uiState.update { it.copy(aiMessages = nextMessages, isAiThinking = false) }
+
+            val title = nextMessages.firstOrNull { it.role == "user" }?.text?.take(80) ?: clean.take(80)
+            AsakaV8ApiClient.saveAiConversation(userId, convId, title, lang, nextMessages, token)
+            refreshAiConversations()
             refreshSubscriptionsAndEntitlements(userId)
         }
     }
@@ -1404,4 +1576,609 @@ class AsakaAppViewModel(application: Application) : AndroidViewModel(application
 
     fun adminArchiveInquiry(inquiryId: String) =
         runAdminAction { AsakaEcosystemApiClient.adminArchiveInquiry(it, inquiryId) }
+
+    // =========================================================================
+    // ASAKA ZIYO v8.0.0 WORKFLOWS (GPS, Unified Auth, Community v8, Editorial)
+    // =========================================================================
+
+    fun resolveGpsCity(latitude: Double, longitude: Double) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isResolvingGps = true) }
+            val resolved = AsakaApiClient.resolveNearestCity(latitude, longitude)
+            if (resolved != null) {
+                prefs.updateSelectedCity(resolved.id, resolved.cityName)
+                loadPrayerAndWeather(resolved.id)
+                _uiState.update {
+                    it.copy(
+                        isResolvingGps = false,
+                        statusToast = localizedMsg(
+                            "Joylashuv aniqlandi: ${resolved.cityName}",
+                            "Жойлашув аниқланди: ${resolved.cityName}",
+                            "Местоположение определено: ${resolved.cityName}",
+                            "Location resolved: ${resolved.cityName}"
+                        )
+                    )
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isResolvingGps = false,
+                        statusToast = localizedMsg(
+                            "GPS boʻyicha shahar aniqlanmadi.",
+                            "GPS бўйича шаҳар аниқланмади.",
+                            "Не удалось определить город по GPS.",
+                            "Could not resolve city via GPS."
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun restoreUnifiedSession() {
+        val saved = prefs.getUnifiedAuthSession()
+        if (!saved.isAuthenticated) return
+        _uiState.update { it.copy(unifiedAuth = saved) }
+        viewModelScope.launch {
+            val (ok, verified) = AsakaV8ApiClient.verifyCurrentSession(saved.accessToken)
+            val activeSession = if (ok && verified != null) {
+                verified.copy(refreshToken = saved.refreshToken)
+            } else if (saved.refreshToken.isNotBlank()) {
+                AsakaV8ApiClient.refreshSession(saved.refreshToken, saved)
+            } else null
+
+            if (activeSession != null && activeSession.isAuthenticated) {
+                prefs.saveUnifiedAuthSession(activeSession)
+                prefs.updateDisplayName(activeSession.displayName)
+                _uiState.update { cur ->
+                    cur.copy(
+                        unifiedAuth = activeSession,
+                        adminSession = if (activeSession.isStaffAdmin) {
+                            AdminSession(
+                                isAuthenticated = true,
+                                token = activeSession.accessToken,
+                                username = activeSession.username,
+                                email = activeSession.email,
+                                role = activeSession.role
+                            )
+                        } else cur.adminSession
+                    )
+                }
+                refreshActiveSessionsList()
+                if (activeSession.isStaffAdmin) adminRefreshConsole()
+            } else {
+                prefs.clearUnifiedAuthSession()
+                _uiState.update { it.copy(unifiedAuth = UnifiedAuthSession()) }
+            }
+        }
+    }
+
+    fun isFirebaseConfigured(): Boolean {
+        return try {
+            FirebaseApp.getApps(appContext).isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun loginEmployeeUnified(loginId: String, password: String) {
+        if (loginId.isBlank() || password.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    statusToast = localizedMsg(
+                        "Login va parolni kiriting.",
+                        "Логин ва паролни киритинг.",
+                        "Введите логин и пароль.",
+                        "Enter login and password."
+                    )
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAuthenticating = true) }
+            val (session, err) = AsakaV8ApiClient.loginEmployee(loginId, password)
+            if (session != null && session.isAuthenticated) {
+                prefs.saveUnifiedAuthSession(session)
+                prefs.updateDisplayName(session.displayName)
+                _uiState.update {
+                    it.copy(
+                        isAuthenticating = false,
+                        unifiedAuth = session,
+                        adminSession = if (session.isStaffAdmin) {
+                            AdminSession(
+                                isAuthenticated = true,
+                                token = session.accessToken,
+                                username = session.username,
+                                email = session.email,
+                                role = session.role
+                            )
+                        } else it.adminSession,
+                        statusToast = localizedMsg(
+                            "Xush kelibsiz, ${session.displayName}!",
+                            "Хуш келибсиз, ${session.displayName}!",
+                            "Добро пожаловать, ${session.displayName}!",
+                            "Welcome, ${session.displayName}!"
+                        )
+                    )
+                }
+                refreshAllBackendData()
+                refreshActiveSessionsList()
+                if (session.isStaffAdmin) adminRefreshConsole()
+            } else {
+                _uiState.update { it.copy(isAuthenticating = false, statusToast = err ?: "Xatolik") }
+            }
+        }
+    }
+
+    fun requestEmployeePasswordReset(loginId: String) {
+        if (loginId.isBlank()) return
+        viewModelScope.launch {
+            val (_, msg) = AsakaV8ApiClient.requestEmployeePasswordReset(loginId)
+            _uiState.update { it.copy(statusToast = msg) }
+        }
+    }
+
+    fun startTelegramLogin(onUrlReady: (String) -> Unit = {}) {
+        telegramPollJob?.cancel()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isAuthenticating = true) }
+            val pending = AsakaV8ApiClient.startTelegramLogin()
+            if (pending == null) {
+                _uiState.update {
+                    it.copy(
+                        isAuthenticating = false,
+                        statusToast = localizedMsg(
+                            "Telegram kirish sessiyasi yaratilmadi.",
+                            "Telegram кириш сессияси яратилмади.",
+                            "Не удалось создать сессию Telegram.",
+                            "Could not start Telegram login."
+                        )
+                    )
+                }
+                return@launch
+            }
+            _uiState.update { it.copy(isAuthenticating = false, pendingTelegramAuth = pending) }
+            if (pending.deepLink.isNotBlank()) onUrlReady(pending.deepLink)
+
+            telegramPollJob = viewModelScope.launch {
+                val started = System.currentTimeMillis()
+                while (isActive && System.currentTimeMillis() - started < 180_000L) {
+                    delay(2_500L)
+                    val (status, session) = AsakaV8ApiClient.pollTelegramStatus(pending.token)
+                    if (status == "confirmed" && session != null) {
+                        prefs.saveUnifiedAuthSession(session)
+                        prefs.updateDisplayName(session.displayName)
+                        _uiState.update {
+                            it.copy(
+                                pendingTelegramAuth = null,
+                                unifiedAuth = session,
+                                statusToast = localizedMsg(
+                                    "Telegram orqali tizimga kirildi!",
+                                    "Telegram орқали тизимга кирилди!",
+                                    "Вход через Telegram выполнен!",
+                                    "Signed in via Telegram!"
+                                )
+                            )
+                        }
+                        refreshAllBackendData()
+                        refreshActiveSessionsList()
+                        break
+                    } else if (status == "expired") {
+                        _uiState.update {
+                            it.copy(
+                                pendingTelegramAuth = null,
+                                statusToast = localizedMsg(
+                                    "Telegram kodi muddati tugadi.",
+                                    "Telegram коди муддати тугади.",
+                                    "Срок кода Telegram истёк.",
+                                    "Telegram login code expired."
+                                )
+                            )
+                        }
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelTelegramLogin() {
+        telegramPollJob?.cancel()
+        _uiState.update { it.copy(pendingTelegramAuth = null) }
+    }
+
+    fun signInWithFirebaseEmail(email: String, password: String, isRegister: Boolean) {
+        if (email.isBlank() || password.length < 6) {
+            _uiState.update {
+                it.copy(
+                    statusToast = localizedMsg(
+                        "Email va kamida 6 belgili parol kiriting.",
+                        "Email ва камида 6 белгили парол киритинг.",
+                        "Введите email и пароль (мин. 6 символов).",
+                        "Enter email and password (min 6 chars)."
+                    )
+                )
+            }
+            return
+        }
+        if (!isFirebaseConfigured()) {
+            _uiState.update {
+                it.copy(
+                    statusToast = localizedMsg(
+                        "Firebase Android konfiguratsiyasi (google-services.json) hali qoʻshilmagan.",
+                        "Firebase Android конфигурацияси (google-services.json) ҳали қўшилмаган.",
+                        "Конфигурация Firebase (google-services.json) ещё не добавлена.",
+                        "Firebase Android config (google-services.json) is not yet present."
+                    )
+                )
+            }
+            return
+        }
+        _uiState.update { it.copy(isAuthenticating = true) }
+        val auth = FirebaseAuth.getInstance()
+        val task = if (isRegister) {
+            auth.createUserWithEmailAndPassword(email.trim(), password)
+        } else {
+            auth.signInWithEmailAndPassword(email.trim(), password)
+        }
+        task.addOnCompleteListener { res ->
+            if (res.isSuccessful && res.result?.user != null) {
+                val fbUser = res.result.user!!
+                val canonical = "fb_${fbUser.uid.take(24)}"
+                val display = fbUser.displayName?.ifBlank { null } ?: email.substringBefore("@")
+                val session = UnifiedAuthSession(
+                    isAuthenticated = true,
+                    subjectType = "firebase",
+                    userId = canonical,
+                    username = email.substringBefore("@"),
+                    displayName = display,
+                    email = fbUser.email ?: email.trim(),
+                    role = "user",
+                    firebaseUid = fbUser.uid,
+                    accessToken = fbUser.uid
+                )
+                prefs.saveUnifiedAuthSession(session)
+                viewModelScope.launch {
+                    prefs.updateDisplayName(display)
+                    _uiState.update {
+                        it.copy(
+                            isAuthenticating = false,
+                            unifiedAuth = session,
+                            statusToast = localizedMsg(
+                                "Firebase hisobiga kirildi: $display",
+                                "Firebase ҳисобига кирилди: $display",
+                                "Вход в Firebase выполнен: $display",
+                                "Signed in with Firebase: $display"
+                            )
+                        )
+                    }
+                    refreshAllBackendData()
+                }
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isAuthenticating = false,
+                        statusToast = res.exception?.localizedMessage ?: "Firebase Auth error"
+                    )
+                }
+            }
+        }
+    }
+
+    fun refreshActiveSessionsList() {
+        val token = _uiState.value.unifiedAuth.accessToken
+        if (token.isBlank() || _uiState.value.unifiedAuth.subjectType == "firebase") return
+        viewModelScope.launch {
+            val sessions = AsakaV8ApiClient.listActiveSessions(token)
+            _uiState.update { it.copy(activeSessions = sessions) }
+        }
+    }
+
+    fun revokeUnifiedSession(sessionId: String) {
+        val token = _uiState.value.unifiedAuth.accessToken
+        if (token.isBlank()) return
+        viewModelScope.launch {
+            val ok = AsakaV8ApiClient.revokeSession(token, sessionId)
+            if (ok) refreshActiveSessionsList()
+        }
+    }
+
+    fun logoutUnifiedSession() {
+        val cur = _uiState.value.unifiedAuth
+        viewModelScope.launch {
+            if (cur.accessToken.isNotBlank() && cur.subjectType != "firebase") {
+                AsakaV8ApiClient.logoutSession(cur.accessToken)
+            }
+            if (isFirebaseConfigured()) {
+                try {
+                    FirebaseAuth.getInstance().signOut()
+                } catch (_: Exception) {}
+            }
+            prefs.clearUnifiedAuthSession()
+            _uiState.update {
+                it.copy(
+                    unifiedAuth = UnifiedAuthSession(),
+                    activeSessions = emptyList(),
+                    adminSession = AdminSession(),
+                    statusToast = localizedMsg(
+                        "Sessiya yakunlandi.",
+                        "Сессия якунланди.",
+                        "Сессия завершена.",
+                        "Signed out cleanly."
+                    )
+                )
+            }
+        }
+    }
+
+    fun deleteUnifiedAccount(confirmationWord: String) {
+        val token = _uiState.value.unifiedAuth.accessToken
+        if (token.isBlank()) return
+        viewModelScope.launch {
+            val (ok, msg) = AsakaV8ApiClient.deleteAccount(token, confirmationWord)
+            if (ok) {
+                prefs.clearUnifiedAuthSession()
+                _uiState.update {
+                    it.copy(
+                        unifiedAuth = UnifiedAuthSession(),
+                        activeSessions = emptyList(),
+                        statusToast = msg.ifBlank { "Deleted" }
+                    )
+                }
+            } else {
+                _uiState.update { it.copy(statusToast = msg) }
+            }
+        }
+    }
+
+    // --- Community v8 Actions ---
+    fun loadCommunityV8() {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val name = st.settings.displayName
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCommunity = true) }
+            val (groups, events) = AsakaV8ApiClient.fetchCommunityBootstrap(uid, name, token)
+            val stories = AsakaV8ApiClient.fetchCommunityStories(uid, name, token)
+            val directory = AsakaV8ApiClient.fetchCommunityDirectory("", uid, name, token)
+            val leaderboard = AsakaV8ApiClient.fetchCommunityLeaderboard()
+            val targetGroupId = st.activeGroupId.takeIf { id -> groups.any { it.id == id } }
+                ?: groups.firstOrNull()?.id.orEmpty()
+            val messages = if (targetGroupId.isNotBlank()) {
+                AsakaV8ApiClient.fetchCommunityMessages(targetGroupId, uid, name, token)
+            } else emptyList()
+
+            _uiState.update {
+                it.copy(
+                    isLoadingCommunity = false,
+                    communityGroups = groups,
+                    activeGroupId = targetGroupId,
+                    communityMessagesV8 = messages,
+                    communityStories = stories,
+                    communityDirectory = directory,
+                    communityLeaderboard = leaderboard,
+                    communityEventsV8 = events
+                )
+            }
+        }
+    }
+
+    fun selectCommunityGroup(groupId: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            _uiState.update { it.copy(activeGroupId = groupId) }
+            val messages = AsakaV8ApiClient.fetchCommunityMessages(groupId, uid, st.settings.displayName, token)
+            _uiState.update { it.copy(communityMessagesV8 = messages) }
+        }
+    }
+
+    fun joinCommunityGroupV8(groupId: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            if (AsakaV8ApiClient.joinCommunityGroup(groupId, uid, st.settings.displayName, token)) {
+                loadCommunityV8()
+            }
+        }
+    }
+
+    fun openCommunityDm(targetUserId: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val dmGroup = AsakaV8ApiClient.openDirectMessage(targetUserId, uid, st.settings.displayName, token)
+            if (dmGroup != null) {
+                _uiState.update { cur ->
+                    val merged = (listOf(dmGroup) + cur.communityGroups.filterNot { it.id == dmGroup.id })
+                    cur.copy(communityGroups = merged, activeGroupId = dmGroup.id)
+                }
+                selectCommunityGroup(dmGroup.id)
+            }
+        }
+    }
+
+    fun sendCommunityMessageV8(groupId: String, text: String, replyToId: String? = null) {
+        val clean = text.trim()
+        if (clean.isBlank() || groupId.isBlank()) return
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val (msg, err) = AsakaV8ApiClient.sendCommunityMessage(
+                groupId = groupId,
+                text = clean,
+                replyToId = replyToId,
+                userId = uid,
+                displayName = st.settings.displayName,
+                bearerToken = token
+            )
+            if (msg != null) {
+                _uiState.update { it.copy(communityMessagesV8 = it.communityMessagesV8 + msg) }
+            } else {
+                _uiState.update { it.copy(statusToast = err ?: "Xabar yuborilmadi") }
+            }
+        }
+    }
+
+    fun editCommunityMessageV8(messageId: String, newText: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            if (AsakaV8ApiClient.editCommunityMessage(messageId, newText, uid, st.settings.displayName, token)) {
+                selectCommunityGroup(st.activeGroupId)
+            }
+        }
+    }
+
+    fun deleteCommunityMessageV8(messageId: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            if (AsakaV8ApiClient.deleteCommunityMessage(messageId, uid, st.settings.displayName, token)) {
+                _uiState.update { cur ->
+                    cur.copy(communityMessagesV8 = cur.communityMessagesV8.filterNot { it.id == messageId })
+                }
+            }
+        }
+    }
+
+    fun toggleCommunityReactionV8(messageId: String, emoji: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val updated = AsakaV8ApiClient.toggleCommunityReaction(messageId, emoji, uid, st.settings.displayName, token)
+            if (updated != null) {
+                _uiState.update { cur ->
+                    cur.copy(communityMessagesV8 = cur.communityMessagesV8.map { if (it.id == messageId) updated else it })
+                }
+            }
+        }
+    }
+
+    fun openAndViewStory(storyId: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val updated = AsakaV8ApiClient.viewOrReactStory(storyId, "view", "❤️", uid, st.settings.displayName, token)
+            if (updated != null) {
+                _uiState.update { cur ->
+                    cur.copy(communityStories = cur.communityStories.map { if (it.id == storyId) updated else it })
+                }
+            }
+        }
+    }
+
+    fun reactToStoryV8(storyId: String, emoji: String = "❤️") {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val updated = AsakaV8ApiClient.viewOrReactStory(storyId, "react", emoji, uid, st.settings.displayName, token)
+            if (updated != null) {
+                _uiState.update { cur ->
+                    cur.copy(communityStories = cur.communityStories.map { if (it.id == storyId) updated else it })
+                }
+            }
+        }
+    }
+
+    fun searchCommunityDirectory(query: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val res = AsakaV8ApiClient.fetchCommunityDirectory(query, uid, st.settings.displayName, token)
+            _uiState.update { it.copy(communityDirectory = res) }
+        }
+    }
+
+    fun toggleFollowOrBlockCommunityUser(targetUserId: String, action: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            if (AsakaV8ApiClient.toggleFollowOrBlockUser(targetUserId, action, uid, st.settings.displayName, token)) {
+                searchCommunityDirectory("")
+            }
+        }
+    }
+
+    fun loadCommunityLeaderboard(period: String = "all_time", category: String = "most_active") {
+        viewModelScope.launch {
+            val list = AsakaV8ApiClient.fetchCommunityLeaderboard(period, category)
+            _uiState.update { it.copy(communityLeaderboard = list) }
+        }
+    }
+
+    fun rsvpCommunityEventV8(eventId: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            if (AsakaV8ApiClient.rsvpCommunityEvent(eventId, uid, st.settings.displayName, token)) {
+                loadCommunityV8()
+            }
+        }
+    }
+
+    fun reportCommunityContentV8(targetType: String, targetId: String, reason: String) {
+        val st = _uiState.value
+        val uid = st.settings.userId.ifBlank { prefs.getOrCreateDeviceUserId() }
+        val token = st.unifiedAuth.accessToken.ifBlank { null }
+        viewModelScope.launch {
+            val ok = AsakaV8ApiClient.submitCommunityReport(targetType, targetId, reason, uid, st.settings.displayName, token)
+            _uiState.update {
+                it.copy(
+                    statusToast = if (ok) {
+                        localizedMsg(
+                            "Shikoyat moderatsiyaga yuborildi.",
+                            "Шикоят модерацияга юборилди.",
+                            "Жалоба отправлена на модерацию.",
+                            "Report submitted to moderation."
+                        )
+                    } else {
+                        localizedMsg("Xatolik", "Хатолик", "Ошибка", "Error")
+                    }
+                )
+            }
+        }
+    }
+
+    // --- Editorial Media Portal v8 ---
+    fun loadEditorialV8() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingEditorial = true) }
+            val lenta = AsakaV8ApiClient.fetchEditorialLenta()
+            val posts = AsakaV8ApiClient.fetchSocialPosts()
+            val reels = AsakaV8ApiClient.fetchEditorialReels()
+            val galleries = AsakaV8ApiClient.fetchEditorialGalleries()
+            val audio = AsakaV8ApiClient.fetchEditorialAudio()
+            _uiState.update {
+                it.copy(
+                    isLoadingEditorial = false,
+                    editorialLenta = lenta,
+                    editorialSocialPosts = posts,
+                    editorialReels = reels,
+                    editorialGalleries = galleries,
+                    editorialAudio = audio
+                )
+            }
+        }
+    }
+
+    fun recordEditorialEngage(kind: String, action: String, idOrSlug: String) {
+        viewModelScope.launch {
+            AsakaV8ApiClient.recordEditorialEngage(kind, action, idOrSlug)
+        }
+    }
 }

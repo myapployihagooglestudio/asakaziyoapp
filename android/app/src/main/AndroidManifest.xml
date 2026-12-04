@@ -11,19 +11,11 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- 3. Camera (On-Demand Only — Profile & Media Capture) -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
-
-    <!-- 4. Microphone (On-Demand Only — Voice Message & Audio Search) -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-
-    <!-- 5. Foreground Location Only (Prayer Region & 241° WSW Qibla Compass) -->
+    <!-- 3. Foreground Location Only (On-Demand Prayer GPS & 241° WSW Qibla Compass) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <!-- 6. Music, Quran Tilovat & Adhan Background Audio Playback (Android 13–16) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- 4. Quran Tilovat, Editorial Audio & Adhan Background Playback (Android 13–16) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />

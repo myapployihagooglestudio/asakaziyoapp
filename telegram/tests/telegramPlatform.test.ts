@@ -45,7 +45,11 @@ import {
   getSafeTelegramConfigSummary,
   loadTelegramPlatformConfig,
 } from '../config';
-import { FetchLike, TelegramApiClient } from '../api/telegramApiClient';
+import {
+  FetchLike,
+  TelegramApiClient,
+  isUnreachableTelegramChatError,
+} from '../api/telegramApiClient';
 import { CustomEmojiRegistry } from '../emoji/customEmojiRegistry';
 import { getTelegramLocaleBundle } from '../locales';
 import {
@@ -1655,6 +1659,120 @@ async function runTests(): Promise<void> {
     const health = pollingEngine.getPlatformHealth();
     assert.equal(health.phase, 'unified_ecosystem_v4');
     assert.equal(health.miniAppUrl, 'https://asakaziyo.ai.studio');
+  });
+
+  // 26. Unreachable chat (400 Bad Request: chat not found) auto-blocks user & prevents warn spam
+  await test('26. 400 Bad Request: chat not found auto-marks user unreachable in scheduler & sync without warn log', async () => {
+    assert.equal(
+      isUnreachableTelegramChatError({ error_code: 400, description: 'Bad Request: chat not found' }),
+      true
+    );
+    assert.equal(
+      isUnreachableTelegramChatError({ error_code: 400, description: 'Bad Request: message is too long' }),
+      false
+    );
+
+    const warnLogs: string[] = [];
+    const customLogger = {
+      debug: () => {},
+      info: () => {},
+      warn: (msg: string) => {
+        warnLogs.push(msg);
+      },
+      error: (msg: string) => {
+        warnLogs.push(msg);
+      },
+    };
+
+    const apiCalls: RecordedApiCall[] = [];
+    const chatNotFoundFetch: FetchLike = async (input, init) => {
+      const urlStr = String(input);
+      const method = urlStr.split('/').pop() || '';
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      apiCalls.push({ method, body });
+      if (method === 'sendMessage' && String(body.chat_id) === '777999') {
+        return {
+          ok: false,
+          status: 400,
+          json: async () => ({
+            ok: false,
+            error_code: 400,
+            description: 'Bad Request: chat not found',
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          ok: true,
+          result: { message_id: apiCalls.length, chat: { id: 1 } },
+        }),
+      };
+    };
+
+    const apiClient = new TelegramApiClient(
+      createTestConfig(),
+      customLogger,
+      chatNotFoundFetch
+    );
+    const directRes = await apiClient.sendMessage({
+      chat_id: '777999',
+      text: 'Test unreachable',
+    });
+    assert.equal(directRes.ok, false);
+    assert.equal(directRes.error_code, 400);
+    assert.equal(warnLogs.length, 0, 'Unreachable chat must not spam warn/error logs');
+
+    const engine = new TelegramBotEngine({
+      config: createTestConfig(),
+      storePath: path.join(tempDir, 'unreachable_store.json'),
+      outboxPath: path.join(tempDir, 'unreachable_outbox.json'),
+      fetchImpl: chatNotFoundFetch,
+      silentLogger: true,
+    });
+
+    await engine.userService.registerOrTouchUser({
+      id: 777999,
+      is_bot: false,
+      first_name: 'Ghost',
+    });
+    await engine.hifzService.getOrCreateProfile('777999');
+
+    // 06:30 Asia/Tashkent = 01:30 UTC (default HIFZ morningTime = 06:30)
+    const hifzUtc = new Date(Date.UTC(2026, 11, 4, 1, 30, 0));
+    await engine.jobScheduler.runScheduledTick(hifzUtc);
+
+    const updatedUser = engine.repository.getUser('777999');
+    assert.equal(updatedUser?.isBlocked, true);
+    assert.equal(updatedUser?.prayerNotificationsEnabled, false);
+    assert.equal(updatedUser?.dailyWisdomEnabled, false);
+
+    const sendsBeforeSecondTick = apiCalls.filter((c) => c.method === 'sendMessage').length;
+    await engine.jobScheduler.runScheduledTick(new Date(Date.UTC(2026, 11, 5, 1, 30, 0)));
+    const sendsAfterSecondTick = apiCalls.filter((c) => c.method === 'sendMessage').length;
+    assert.equal(sendsAfterSecondTick, sendsBeforeSecondTick, 'Blocked unreachable user must be skipped on subsequent ticks');
+
+    // SyncEngine should also mark unreachable users blocked & skip cleanly without failing outbox event
+    await engine.userService.registerOrTouchUser({
+      id: 777999,
+      is_bot: false,
+      first_name: 'Ghost',
+    });
+    await engine.repository.saveUser({
+      ...engine.repository.getUser('777999')!,
+      isBlocked: false,
+      announcementsEnabled: true,
+    });
+    const { event: ev } = await engine.syncEngine.enqueueContentEvent({
+      entityType: 'announcement',
+      entityId: 'ann_unreachable_test',
+      action: 'published',
+      payload: { title: 'Test Notice', summary: 'Body' },
+      notifyOptions: { mode: 'notify_only', segment: 'all_opt_in' },
+    });
+    await engine.syncEngine.processEventById(ev.id);
+    assert.equal(engine.repository.getUser('777999')?.isBlocked, true);
   });
 
   fs.rmSync(tempDir, { recursive: true, force: true });

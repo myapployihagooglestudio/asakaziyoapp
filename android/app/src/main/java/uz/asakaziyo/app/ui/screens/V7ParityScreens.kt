@@ -56,13 +56,14 @@ import androidx.compose.ui.unit.sp
 import uz.asakaziyo.app.AsakaShareUtils
 import uz.asakaziyo.app.BuildConfig
 import uz.asakaziyo.app.data.AsakaCatalogData
+import uz.asakaziyo.app.i18n.LocalAsakaStrings
 import uz.asakaziyo.app.ui.theme.AsakaGlassCard
 import uz.asakaziyo.app.ui.theme.LocalAsakaColors
 import uz.asakaziyo.app.viewmodel.AsakaAppViewModel
 import uz.asakaziyo.app.viewmodel.AsakaUiState
 
 /**
- * ASAKA ZIYO v7.0.0 — Full Web App Parity Native Compose Screens
+ * ASAKA ZIYO v8.0.0 — Full Web App Parity Native Compose Screens
  *
  * Closes every remaining module from the 36-module Web App canonical inventory:
  * 1. DailyWisdomArchiveScreen (`daily_archive`)
@@ -113,6 +114,7 @@ fun DailyWisdomArchiveScreen(
     onBack: () -> Unit
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
     val context = LocalContext.current
     val favKeys = remember(state.favorites) { state.favorites.map { it.first }.toSet() }
 
@@ -123,7 +125,7 @@ fun DailyWisdomArchiveScreen(
             list.add(
                 WisdomArchiveCard(
                     id = "wisdom_live_ayah",
-                    label = "Bugungi Kun Oyati · ${live.dateIso.ifBlank { "Jonli" }}",
+                    label = "${strings.pick("Bugungi Kun Oyati", "Бугунги Кун Ояти", "Аят дня", "Ayah of the Day")} · ${live.dateIso.ifBlank { "Live" }}",
                     arabic = live.ayahArabic,
                     translation = live.ayahTranslation,
                     reference = live.ayahRef.ifBlank { "Qurʼoni Karim" }
@@ -134,7 +136,7 @@ fun DailyWisdomArchiveScreen(
             list.add(
                 WisdomArchiveCard(
                     id = "wisdom_live_hadith",
-                    label = "Bugungi Kun Hadisi",
+                    label = strings.pick("Bugungi Kun Hadisi", "Бугунги Кун Ҳадиси", "Хадис дня", "Hadith of the Day"),
                     arabic = "",
                     translation = live.hadithText,
                     reference = live.hadithSource.ifBlank { "Sahih Hadis" }
@@ -189,8 +191,8 @@ fun DailyWisdomArchiveScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         V7ModuleTopBar(
-            title = "Kunlik Hikmatlar Arxivi",
-            subtitle = "Tekshirilgan oyat, hadis va duolar · ASAKA ZIYO v${BuildConfig.VERSION_NAME}",
+            title = strings.pick("Kunlik Hikmatlar Arxivi", "Кунлик Ҳикматлар Архиви", "Архив мудрости дня", "Daily Wisdom Archive"),
+            subtitle = "ASAKA ZIYO v${BuildConfig.VERSION_NAME}",
             onBack = onBack
         )
         LazyColumn(
@@ -269,6 +271,7 @@ fun IslamicAchievementsScreen(
     onBack: () -> Unit
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
     val context = LocalContext.current
     val ist = state.istiqomatToday
     val prayersDone = listOf(ist.fajr, ist.dhuhr, ist.asr, ist.maghrib, ist.isha).count { it }
@@ -288,7 +291,7 @@ fun IslamicAchievementsScreen(
             AchievementSpec("dhikr_100", "Zokir Qalb", "Kunlik 99+ zikr va tasbeh aytish", tasbehTotal >= 99, "$tasbehTotal/99 zikr", 100),
             AchievementSpec("offline_ready", "Oflayn Tayyorgarlik", "Kamida 3 ta surani oflayn Mushafga saqlash", offlineSurahs >= 3, "$offlineSurahs/3 sura", 80),
             AchievementSpec("bookmarks", "Ilm Yigʻuvchi", "Oyat xatchoʻpi yoki Sevimlilar toʻplamini shakllantirish", (favCount + bookmarkCount) >= 3, "${favCount + bookmarkCount}/3 saqlangan", 70),
-            AchievementSpec("ecosystem_member", "ASAKA ZIYO v7 Ekotizimi", "Yagona ekotizim foydalanuvchisi", true, "Faol", 50)
+            AchievementSpec("ecosystem_member", "ASAKA ZIYO v8 Ekotizimi", "Yagona ekotizim foydalanuvchisi", true, "Faol", 50)
         )
     }
 
@@ -299,8 +302,8 @@ fun IslamicAchievementsScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         V7ModuleTopBar(
-            title = "Islomiy Yutuqlar & Darajalar",
-            subtitle = "Daraja $level · $totalXp XP · $unlockedCount/${badges.size} nishon",
+            title = strings.pick("Islomiy Yutuqlar & Darajalar", "Исломий Ютуқлар & Даражалар", "Достижения и уровни", "Islamic Achievements & Levels"),
+            subtitle = "${strings.pick("Daraja", "Даража", "Уровень", "Level")} $level · $totalXp XP · $unlockedCount/${badges.size}",
             onBack = onBack
         )
         LazyColumn(
@@ -387,6 +390,7 @@ fun PrayerJournalScreen(
     onBack: () -> Unit
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
     val context = LocalContext.current
     val qazoPrefs = remember { context.getSharedPreferences("asaka_qazo_journal_v7", Context.MODE_PRIVATE) }
 
@@ -405,19 +409,19 @@ fun PrayerJournalScreen(
 
     val ist = state.istiqomatToday
     val fardRows = listOf(
-        Triple("fajr", "Bomdod (Fajr)", ist.fajr),
-        Triple("dhuhr", "Peshin (Dhuhr)", ist.dhuhr),
-        Triple("asr", "Asr", ist.asr),
-        Triple("maghrib", "Shom (Maghrib)", ist.maghrib),
-        Triple("isha", "Xufton (Isha)", ist.isha)
+        Triple("fajr", strings.pick("Bomdod (Fajr)", "Бомдод (Фажр)", "Фаджр", "Fajr"), ist.fajr),
+        Triple("dhuhr", strings.pick("Peshin (Dhuhr)", "Пешин (Зуҳр)", "Зухр", "Dhuhr"), ist.dhuhr),
+        Triple("asr", strings.pick("Asr", "Аср", "Аср", "Asr"), ist.asr),
+        Triple("maghrib", strings.pick("Shom (Maghrib)", "Шом (Мағриб)", "Магриб", "Maghrib"), ist.maghrib),
+        Triple("isha", strings.pick("Xufton (Isha)", "Хуфтон (Иша)", "Иша", "Isha"), ist.isha)
     )
     val doneToday = fardRows.count { it.third }
     val totalQazo = qFajr + qDhuhr + qAsr + qMaghrib + qIsha + qWitr
 
     Column(modifier = Modifier.fillMaxSize()) {
         V7ModuleTopBar(
-            title = "Namoz Kundaligi & Qazo Hisobi",
-            subtitle = "Bugun: $doneToday/5 farz · Qolgan qazo: $totalQazo",
+            title = strings.pick("Namoz Kundaligi & Qazo Hisobi", "Намоз Кундалик & Қазо Ҳисоби", "Дневник намазов и Каза", "Prayer Journal & Qazo Tracker"),
+            subtitle = "${strings.pick("Bugun", "Бугун", "Сегодня", "Today")}: $doneToday/5 · ${strings.pick("Qazo", "Қазо", "Каза", "Qazo")}: $totalQazo",
             onBack = onBack
         )
         LazyColumn(
@@ -499,11 +503,12 @@ fun ReminderDashboardScreen(
     onOpenPlanner: () -> Unit
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
 
     Column(modifier = Modifier.fillMaxSize()) {
         V7ModuleTopBar(
-            title = "Aqlli Eslatmalar Markazi",
-            subtitle = "Azon · Qurʼon · Hifz · Zikr · WorkManager fon jadvali",
+            title = strings.pick("Aqlli Eslatmalar Markazi", "Ақлли Эслатмалар Маркази", "Центр умных напоминаний", "Smart Reminder Center"),
+            subtitle = strings.pick("Azon · Qurʼon · Hifz · Zikr · WorkManager", "Азон · Қуръон · Ҳифз · Зикр · WorkManager", "Азан · Коран · Хифз · Зикр · WorkManager", "Adhan · Qur'an · Hifz · Dhikr · WorkManager"),
             onBack = onBack
         )
         LazyColumn(
@@ -582,14 +587,15 @@ fun PublicDisplayScreen(
     onBack: () -> Unit
 ) {
     val palette = LocalAsakaColors.current
+    val strings = LocalAsakaStrings.current
     val pr = state.prayerSchedule
     val times = listOf(
-        "Bomdod" to (pr?.fajr ?: "--:--"),
-        "Quyosh" to (pr?.sunrise ?: "--:--"),
-        "Peshin" to (pr?.dhuhr ?: "--:--"),
-        "Asr" to (pr?.asr ?: "--:--"),
-        "Shom" to (pr?.maghrib ?: "--:--"),
-        "Xufton" to (pr?.isha ?: "--:--")
+        strings.pick("Bomdod", "Бомдод", "Фаджр", "Fajr") to (pr?.fajr ?: "--:--"),
+        strings.pick("Quyosh", "Қуёш", "Восход", "Sunrise") to (pr?.sunrise ?: "--:--"),
+        strings.pick("Peshin", "Пешин", "Зухр", "Dhuhr") to (pr?.dhuhr ?: "--:--"),
+        strings.pick("Asr", "Аср", "Аср", "Asr") to (pr?.asr ?: "--:--"),
+        strings.pick("Shom", "Шом", "Магриб", "Maghrib") to (pr?.maghrib ?: "--:--"),
+        strings.pick("Xufton", "Хуфтон", "Иша", "Isha") to (pr?.isha ?: "--:--")
     )
 
     Column(
@@ -608,11 +614,11 @@ fun PublicDisplayScreen(
                 Icon(Icons.Rounded.LiveTv, contentDescription = null, tint = palette.goldAccent, modifier = Modifier.size(26.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
-                    Text("ASAKA ZIYO · Ommaviy Masjid Ekrani", style = MaterialTheme.typography.titleMedium, color = palette.goldAccent, fontWeight = FontWeight.Bold)
+                    Text(strings.pick("ASAKA ZIYO · Ommaviy Masjid Ekrani", "ASAKA ZIYO · Оммавий Масжид Экрани", "ASAKA ZIYO · Табло мечети", "ASAKA ZIYO · Public Mosque Display"), style = MaterialTheme.typography.titleMedium, color = palette.goldAccent, fontWeight = FontWeight.Bold)
                     Text("${pr?.cityName ?: "Asaka"} · ${pr?.localDate ?: ""} · ${pr?.sourceMode ?: "MANUAL_ADMIN"}", style = MaterialTheme.typography.labelMedium, color = palette.emeraldAccent)
                 }
             }
-            OutlinedButton(onClick = onBack) { Text("Yopish", color = palette.goldAccent) }
+            OutlinedButton(onClick = onBack) { Text(strings.pick("Yopish", "Ёпиш", "Закрыть", "Close"), color = palette.goldAccent) }
         }
 
         AsakaGlassCard(elevated = true, borderColor = palette.goldAccent) {

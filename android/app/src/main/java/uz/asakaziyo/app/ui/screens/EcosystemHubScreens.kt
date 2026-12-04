@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CompassCalibration
+import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Gavel
@@ -144,40 +145,44 @@ fun AllServicesHubScreen(
     val db = state.centralDb
     val unreadCount = db.notifications.count { it.id !in state.readNotificationIds }
 
-    val allServices = remember(db, state.scholars, state.mosques, state.favorites, unreadCount, state.adminSession) {
+    val strings = uz.asakaziyo.app.i18n.LocalAsakaStrings.current
+    val allServices = remember(db, state.scholars, state.mosques, state.favorites, unreadCount, state.adminSession, strings.locale) {
         listOf(
-            ServiceTileSpec("prayer", "Namoz Vaqtlari", "Asaka MANUAL + 14 Hudud + Jahon", Icons.Rounded.Schedule),
-            ServiceTileSpec("qibla", "Qibla Kompasi", "3D Sensorli Kaʼba yoʻnalishi", Icons.Rounded.CompassCalibration),
-            ServiceTileSpec("articles", "Maqolalar", "Ilmiy-maʼrifiy maqolalar", Icons.AutoMirrored.Rounded.MenuBook, if (db.articles.isNotEmpty()) "${db.articles.size}" else ""),
-            ServiceTileSpec("news", "Yangiliklar", "Soʻnggi islomiy xabarlar", Icons.Rounded.Newspaper, if (db.news.isNotEmpty()) "${db.news.size}" else ""),
-            ServiceTileSpec("announcements", "Eʼlonlar", "Masjid va tizim eʼlonlari", Icons.Rounded.Campaign, if (db.announcements.isNotEmpty()) "${db.announcements.size}" else ""),
-            ServiceTileSpec("hadith", "Hadis va Duolar", "Sahih hadislar va duolar", Icons.Rounded.AutoAwesome, if (db.dynamicHadiths.isNotEmpty()) "+${db.dynamicHadiths.size}" else ""),
-            ServiceTileSpec("tasbeh", "Zikr va Tasbeh", "Raqamli tasbeh + kunlik zikr", Icons.Rounded.GraphicEq),
-            ServiceTileSpec("community", "Hamjamiyat & Chat", "Jonli suhbat va Imomga savol", Icons.Rounded.Forum, if (db.communityMessages.isNotEmpty()) "${db.communityMessages.size}" else ""),
-            ServiceTileSpec("charity", "Xayriya & Tadbirlar", "Masjid tadbirlari va ehson", Icons.Rounded.VolunteerActivism),
-            ServiceTileSpec("quiz", "Islomiy Viktorina", "Kunlik Qurʼon va bilim testi", Icons.Rounded.Quiz),
-            ServiceTileSpec("khatm", "Xatm & Istiqomat", "30 juz reja va kunlik nazorat", Icons.Rounded.CheckCircle),
-            ServiceTileSpec("library", "Raqamli Kutubxona", "Elektron kitoblar va darslar", Icons.AutoMirrored.Rounded.LibraryBooks, if (db.digitalBooks.isNotEmpty()) "${db.digitalBooks.size}" else ""),
-            ServiceTileSpec("media", "Media & Azon", "Audio/Video va Azon kutubxonasi", Icons.Rounded.Headphones),
-            ServiceTileSpec("academy", "Islom Akademiyasi", "Fiqh, aqiyda va tajvid kurslari", Icons.Rounded.School, if (db.academyLessons.isNotEmpty()) "${db.academyLessons.size}" else ""),
-            ServiceTileSpec("scholars", "Allomalar", "Buyuk islom ulamolari merosi", Icons.Rounded.AccountBalance),
-            ServiceTileSpec("mosques", "Masjidlar", "Asaka va Oʻzbekiston masjidlari", Icons.Rounded.AccountBalance),
-            ServiceTileSpec("calendar", "Hijriy Taqvim", "Muhim kunlar va Ramazon", Icons.Rounded.CalendarMonth),
-            ServiceTileSpec("fasting", "Roʻza & Saharlik", "Saharlik va Iftorlik taymeri", Icons.Rounded.NightsStay),
-            ServiceTileSpec("prayer_journal", "Namoz Kundaligi", "5 vaqt farz va qazo hisobi", Icons.Rounded.CheckCircle),
-            ServiceTileSpec("daily_archive", "Kunlik Hikmatlar", "Oyat, hadis va duolar arxivi", Icons.Rounded.HistoryEdu),
-            ServiceTileSpec("achievements", "Islomiy Yutuqlar", "Daraja, XP va ibodat nishonlari", Icons.Rounded.EmojiEvents),
-            ServiceTileSpec("reminder_dashboard", "Aqlli Eslatmalar", "Azon, Qurʼon, Hifz va Zikr jadvali", Icons.Rounded.NotificationsActive),
-            ServiceTileSpec("planner", "Ibodat Rejalashtirgich", "Shaxsiy kunlik reja va statistika", Icons.Rounded.CalendarMonth),
-            ServiceTileSpec("tv", "Masjid Smart TV", "Masjid ekrani rejimi", Icons.Rounded.LiveTv),
-            ServiceTileSpec("display", "Ommaviy Ekran", "Toʻliq ekran masjid tablosi", Icons.Rounded.LiveTv),
-            ServiceTileSpec("notifications", "Bildirishnomalar", "Push va tizim xabarlari", Icons.Rounded.Notifications, if (unreadCount > 0) "$unreadCount" else ""),
-            ServiceTileSpec("favorites", "Sevimlilar", "Saqlangan maqola va hadislar", Icons.Rounded.Bookmark, if (state.favorites.isNotEmpty()) "${state.favorites.size}" else ""),
-            ServiceTileSpec("offline", "Oflayn Markaz", "Mushaf, Qori MP3 va sinxron", Icons.Rounded.CloudDone),
-            ServiceTileSpec("performance", "Sync & Diagnostika", "Sinxronizatsiya va tizim holati", Icons.Rounded.Speed),
-            ServiceTileSpec("ai", "AI Islomiy Ustoz", "Server AI savol-javob", Icons.Rounded.AutoAwesome),
-            ServiceTileSpec("legal", "Maxfiylik va Huquq", "Shartlar va hisobni oʻchirish", Icons.Rounded.Gavel),
-            ServiceTileSpec("admin", "Admin Boshqaruv", if (state.adminSession.isAuthenticated) "Faol: ${state.adminSession.username}" else "Rol bilan himoyalangan kirish", Icons.Rounded.AdminPanelSettings)
+            ServiceTileSpec("prayer", strings.prayerTimes, "Asaka MANUAL + 14 + Global", Icons.Rounded.Schedule),
+            ServiceTileSpec("qibla", strings.qiblaCompass, strings.pick("3D Sensorli Kaʼba yoʻnalishi", "3D Сенсорли Қибла", "3D Компас Киблы", "3D Qibla Direction"), Icons.Rounded.CompassCalibration),
+            ServiceTileSpec("editorial", strings.pick("Media Portal & Lenta", "Медиа Портал & Лента", "Медиа Портал и Лента", "Editorial Media Portal"), strings.pick("Lenta, Postlar, Reels, Galereya, Podkast", "Лента, Reels, Галерея", "Лента, Reels, Подкасты", "Feed, Posts, Reels, Galleries"), Icons.Rounded.DynamicFeed, if (state.editorialLenta.isNotEmpty()) "${state.editorialLenta.size}" else ""),
+            ServiceTileSpec("auth", strings.pick("Yagona Hisob (v8 Auth)", "Ягона Ҳисоб (v8 Auth)", "Единый Аккаунт (v8)", "Unified Account (v8)"), "Telegram · Firebase · Staff RBAC", Icons.Rounded.AdminPanelSettings),
+            ServiceTileSpec("articles", strings.pick("Maqolalar", "Мақолалар", "Статьи", "Articles"), strings.pick("Ilmiy-maʼrifiy maqolalar", "Илмий-маърифий мақолалар", "Статьи и исследования", "Islamic articles"), Icons.AutoMirrored.Rounded.MenuBook, if (db.articles.isNotEmpty()) "${db.articles.size}" else ""),
+            ServiceTileSpec("news", strings.pick("Yangiliklar", "Янгиликлар", "Новости", "News"), strings.pick("Soʻnggi islomiy xabarlar", "Сўнгги хабарлар", "Последние новости", "Latest updates"), Icons.Rounded.Newspaper, if (db.news.isNotEmpty()) "${db.news.size}" else ""),
+            ServiceTileSpec("announcements", strings.pick("Eʼlonlar", "Эълонлар", "Объявления", "Announcements"), strings.pick("Masjid va tizim eʼlonlari", "Масжид эълонлари", "Объявления мечети", "Mosque announcements"), Icons.Rounded.Campaign, if (db.announcements.isNotEmpty()) "${db.announcements.size}" else ""),
+            ServiceTileSpec("hadith", strings.pick("Hadis va Duolar", "Ҳадис ва Дуолар", "Хадисы и Дуа", "Hadith & Duas"), strings.pick("Sahih hadislar va duolar", "Саҳиҳ ҳадислар", "Достоверные хадисы", "Authentic Hadith & Duas"), Icons.Rounded.AutoAwesome, if (db.dynamicHadiths.isNotEmpty()) "+${db.dynamicHadiths.size}" else ""),
+            ServiceTileSpec("tasbeh", strings.tasbeh, strings.pick("Raqamli tasbeh + kunlik zikr", "Рақамли тасбеҳ", "Цифровой тасбих", "Digital Tasbeh & Dhikr"), Icons.Rounded.GraphicEq),
+            ServiceTileSpec("community", strings.pick("Hamjamiyat v8 & Chat", "Ҳамжамият v8 & Чат", "Сообщество v8 и Чат", "Community v8 & Chat"), strings.pick("Guruhlar, Hikoyalar, DM, Reyting", "Гуруҳлар, Ҳикоялар, Рейтинг", "Группы, Истории, Рейтинг", "Groups, Stories, DM"), Icons.Rounded.Forum, if (state.communityGroups.isNotEmpty()) "${state.communityGroups.size}" else ""),
+            ServiceTileSpec("leaderboard", strings.pick("Reyting & Yulduzlar", "Рейтинг & Юлдузлар", "Рейтинг сообщества", "Leaderboard"), strings.pick("Eng faol aʼzolar", "Энг фаол аъзолар", "Активные участники", "Top contributors"), Icons.Rounded.EmojiEvents),
+            ServiceTileSpec("charity", strings.pick("Xayriya & Tadbirlar", "Хайрия & Тадбирлар", "Благотворительность", "Charity & Events"), strings.pick("Masjid tadbirlari va ehson", "Масжид тадбирлари", "События и садака", "Mosque events & charity"), Icons.Rounded.VolunteerActivism),
+            ServiceTileSpec("quiz", strings.pick("Islomiy Viktorina", "Исломий Викторина", "Исламская Викторина", "Islamic Quiz"), strings.pick("Kunlik Qurʼon va bilim testi", "Кунлик Қуръон тести", "Ежедневный тест", "Daily Qur'an quiz"), Icons.Rounded.Quiz),
+            ServiceTileSpec("khatm", strings.pick("Xatm & Istiqomat", "Хатм & Истиқомат", "Хатм и Истикама", "Khatm & Istiqomat"), strings.pick("30 juz reja va kunlik nazorat", "30 жуз режаси", "План 30 джузов", "30 Juz plan & habit"), Icons.Rounded.CheckCircle),
+            ServiceTileSpec("library", strings.pick("Raqamli Kutubxona", "Рақамли Кутубхона", "Библиотека", "Digital Library"), strings.pick("Elektron kitoblar va darslar", "Электрон китоблар", "Книги и уроки", "Books & lessons"), Icons.AutoMirrored.Rounded.LibraryBooks, if (db.digitalBooks.isNotEmpty()) "${db.digitalBooks.size}" else ""),
+            ServiceTileSpec("media", strings.pick("Media & Azon", "Медиа & Азон", "Медиа и Азан", "Media & Adhan"), strings.pick("Audio/Video va Azon kutubxonasi", "Аудио ва Азон", "Аудио и Азан", "Audio & Adhan library"), Icons.Rounded.Headphones),
+            ServiceTileSpec("academy", strings.pick("Islom Akademiyasi", "Ислом Академияси", "Исламская Академия", "Islamic Academy"), strings.pick("Fiqh, aqiyda va tajvid kurslari", "Фиқҳ ва тажвид", "Курсы фикха и таджвида", "Fiqh, Aqidah & Tajweed"), Icons.Rounded.School, if (db.academyLessons.isNotEmpty()) "${db.academyLessons.size}" else ""),
+            ServiceTileSpec("scholars", strings.pick("Allomalar", "Алломалар", "Учёные Ислама", "Scholars"), strings.pick("Buyuk islom ulamolari merosi", "Буюк уламолар мероси", "Наследие учёных", "Classical scholars"), Icons.Rounded.AccountBalance),
+            ServiceTileSpec("mosques", strings.pick("Masjidlar", "Масжидлар", "Мечети", "Mosques"), strings.pick("Asaka va Oʻzbekiston masjidlari", "Масжидлар рўйхати", "Каталог мечетей", "Mosques directory"), Icons.Rounded.AccountBalance),
+            ServiceTileSpec("calendar", strings.pick("Hijriy Taqvim", "Ҳижрий Тақвим", "Хиджра Календарь", "Hijri Calendar"), strings.pick("Muhim kunlar va Ramazon", "Муҳим кунлар", "Важные даты", "Important Islamic dates"), Icons.Rounded.CalendarMonth),
+            ServiceTileSpec("fasting", strings.pick("Roʻza & Saharlik", "Рўза & Саҳарлик", "Пост и Сухур", "Fasting & Suhoor"), strings.pick("Saharlik va Iftorlik taymeri", "Саҳарлик ва Ифторлик", "Сухур и Ифтар", "Suhoor & Iftar timer"), Icons.Rounded.NightsStay),
+            ServiceTileSpec("prayer_journal", strings.pick("Namoz Kundaligi", "Намоз Кундалик", "Дневник намаза", "Prayer Journal"), strings.pick("5 vaqt farz va qazo hisobi", "5 вақт фарз ва қазо", "Фард и каза намазы", "Daily Fard & Qaza"), Icons.Rounded.CheckCircle),
+            ServiceTileSpec("daily_archive", strings.pick("Kunlik Hikmatlar", "Кунлик Ҳикматлар", "Архив мудрости", "Daily Wisdom Archive"), strings.pick("Oyat, hadis va duolar arxivi", "Оят, ҳадис архиви", "Аяты и хадисы", "Verified verses & hadith"), Icons.Rounded.HistoryEdu),
+            ServiceTileSpec("achievements", strings.pick("Islomiy Yutuqlar", "Исломий Ютуқлар", "Достижения", "Achievements"), strings.pick("Daraja, XP va ibodat nishonlari", "Даража ва нишонлар", "Уровни и награды", "Levels, XP & badges"), Icons.Rounded.EmojiEvents),
+            ServiceTileSpec("reminder_dashboard", strings.pick("Aqlli Eslatmalar", "Ақлли Эслатмалар", "Умные напоминания", "Smart Reminders"), strings.pick("Azon, Qurʼon, Hifz va Zikr jadvali", "Азон ва Қуръон жадвали", "Расписание уведомлений", "Adhan, Qur'an & Hifz"), Icons.Rounded.NotificationsActive),
+            ServiceTileSpec("planner", strings.pick("Ibodat Rejalashtirgich", "Ибодат Режалаштиргич", "Планировщик", "Ibadat Planner"), strings.pick("Shaxsiy kunlik reja va statistika", "Кунлик режа", "Личный план", "Daily schedule & stats"), Icons.Rounded.CalendarMonth),
+            ServiceTileSpec("tv", "Masjid Smart TV", strings.pick("Masjid ekrani rejimi", "Масжид экрани", "Режим ТВ мечети", "Mosque TV Mode"), Icons.Rounded.LiveTv),
+            ServiceTileSpec("display", strings.pick("Ommaviy Ekran", "Оммавий Экран", "Публичный экран", "Public Display"), strings.pick("Toʻliq ekran masjid tablosi", "Тўлиқ экран табло", "Полноэкранное табло", "Fullscreen mosque board"), Icons.Rounded.LiveTv),
+            ServiceTileSpec("notifications", strings.pick("Bildirishnomalar", "Билдиришномалар", "Уведомления", "Notifications"), strings.pick("Push va tizim xabarlari", "Тизим хабарлари", "Push-уведомления", "Push & system alerts"), Icons.Rounded.Notifications, if (unreadCount > 0) "$unreadCount" else ""),
+            ServiceTileSpec("favorites", strings.pick("Sevimlilar", "Севимлилар", "Избранное", "Favorites"), strings.pick("Saqlangan maqola va hadislar", "Сақланган мақолалар", "Сохранённые материалы", "Saved items"), Icons.Rounded.Bookmark, if (state.favorites.isNotEmpty()) "${state.favorites.size}" else ""),
+            ServiceTileSpec("offline", strings.offlineCenter, strings.pick("Mushaf, Qori MP3 va sinxron", "Мусҳаф ва MP3", "Коран и аудио офлайн", "Offline Qur'an & MP3"), Icons.Rounded.CloudDone),
+            ServiceTileSpec("performance", strings.pick("Sync & Diagnostika", "Синхрон & Диагностика", "Синхронизация", "Sync & Diagnostics"), strings.pick("Sinxronizatsiya va tizim holati", "Тизим ҳолати", "Статус системы", "System & sync status"), Icons.Rounded.Speed),
+            ServiceTileSpec("ai", strings.aiAssistant, strings.pick("Server AI Agent v8", "Сервер AI Агент v8", "Серверный AI Агент v8", "Server AI Agent v8"), Icons.Rounded.AutoAwesome),
+            ServiceTileSpec("legal", strings.pick("Maxfiylik va Huquq", "Махфийлик ва Ҳуқуқ", "Конфиденциальность", "Privacy & Legal"), strings.pick("Shartlar va hisobni oʻchirish", "Шартлар ва ҳисоб", "Условия и удаление", "Terms & deletion"), Icons.Rounded.Gavel),
+            ServiceTileSpec("admin", strings.pick("Admin Boshqaruv", "Админ Бошқарув", "Админ Панель", "Admin Console"), if (state.adminSession.isAuthenticated) "${state.adminSession.username}" else "RBAC", Icons.Rounded.AdminPanelSettings)
         )
     }
 
@@ -189,8 +194,8 @@ fun AllServicesHubScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         EcosystemTopBar(
-            title = "ASAKA ZIYO — Barcha Xizmatlar",
-            subtitle = "Web App bilan 100% sinxron · v${state.contentVersion.take(8).ifBlank { uz.asakaziyo.app.BuildConfig.VERSION_NAME }}",
+            title = strings.pick("ASAKA ZIYO — Barcha Xizmatlar", "ASAKA ZIYO — Барча Хизматлар", "ASAKA ZIYO — Все Сервисы", "ASAKA ZIYO — All Services"),
+            subtitle = "Web App 100% Parity · v${uz.asakaziyo.app.BuildConfig.VERSION_NAME}",
             onBack = onBack,
             onRefresh = onRefresh
         )
@@ -202,7 +207,7 @@ fun AllServicesHubScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Boʻlim yoki xizmat qidirish (Maqola, Masjid, Xatm...)") },
+                    placeholder = { Text(strings.pick("Boʻlim yoki xizmat qidirish...", "Хизмат қидириш...", "Поиск сервиса...", "Search services...")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

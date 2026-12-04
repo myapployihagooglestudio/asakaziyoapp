@@ -49,11 +49,13 @@ import uz.asakaziyo.app.i18n.LocalAsakaStrings
 import uz.asakaziyo.app.ui.components.AsakaDeveloperAttributionFooter
 import uz.asakaziyo.app.ui.theme.AsakaGlassCard
 import uz.asakaziyo.app.ui.theme.LocalAsakaColors
+import uz.asakaziyo.app.viewmodel.AsakaAppViewModel
 import uz.asakaziyo.app.viewmodel.AsakaUiState
 
 @Composable
 fun ProfileScreen(
     state: AsakaUiState,
+    vm: AsakaAppViewModel,
     onUpdateDisplayName: (String) -> Unit,
     onUpdateLanguage: (String) -> Unit,
     onUpdateTheme: (String) -> Unit,
@@ -85,30 +87,39 @@ fun ProfileScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. User Profile Identity Card
+        // 0. Unified v8 Auth (Telegram, Firebase Email, Staff RBAC, Multi-Session)
+        item {
+            UnifiedAuthProfileCard(state = state, vm = vm)
+        }
+
+        // 1. User Profile Identity & 6-Digit Link Card
         item {
             AsakaGlassCard(elevated = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Shaxsiy Profil · Yagona Ekotizim", style = MaterialTheme.typography.titleMedium, color = palette.goldAccent)
-                    Text("Hisob ID: ${state.settings.userId}", style = MaterialTheme.typography.labelMedium, color = palette.textMuted)
+                    Text(
+                        strings.pick("Shaxsiy Profil · Yagona Ekotizim", "Шахсий Профил · Ягона Экотизим", "Личный Профиль · Единая Экосистема", "Personal Profile · Ecosystem"),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.goldAccent
+                    )
+                    Text("${strings.pick("Hisob ID", "Ҳисоб ID", "ID аккаунта", "Account ID")}: ${state.settings.userId}", style = MaterialTheme.typography.labelMedium, color = palette.textMuted)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = nameInput,
                             onValueChange = { nameInput = it },
-                            label = { Text("Ismingiz") },
+                            label = { Text(strings.pick("Ismingiz", "Исмингиз", "Ваше имя", "Your Name")) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
                         Button(
                             onClick = { onUpdateDisplayName(nameInput) },
                             colors = ButtonDefaults.buttonColors(containerColor = palette.goldAccent, contentColor = Color(0xFF031814))
-                        ) { Text("Saqlash") }
+                        ) { Text(strings.pick("Saqlash", "Сақлаш", "Сохранить", "Save")) }
                     }
                     OutlinedButton(onClick = onGenerateLinkCode, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Rounded.Link, contentDescription = null, tint = palette.goldAccent)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            state.telegramLinkCode?.let { "Telegram bogʻlash kodi: $it (/link $it)" } ?: strings.linkTelegram,
+                            state.telegramLinkCode?.let { "${strings.pick("Bogʻlash kodi", "Боғлаш коди", "Код привязки", "Link code")}: $it (/link $it)" } ?: strings.linkTelegram,
                             color = palette.goldAccent
                         )
                     }
@@ -116,7 +127,7 @@ fun ProfileScreen(
                         OutlinedTextField(
                             value = linkCodeInput,
                             onValueChange = { linkCodeInput = it.filter { ch -> ch.isDigit() }.take(6) },
-                            label = { Text("Web/Telegram 6 xonali kod") },
+                            label = { Text(strings.pick("Web/Telegram 6 xonali kod", "6 хонали код", "6-значный код", "6-digit link code")) },
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
@@ -127,7 +138,7 @@ fun ProfileScreen(
                                     linkCodeInput = ""
                                 }
                             }
-                        ) { Text("Bogʻlash", color = palette.emeraldAccent) }
+                        ) { Text(strings.pick("Bogʻlash", "Боғлаш", "Привязать", "Link"), color = palette.emeraldAccent) }
                     }
                 }
             }
@@ -332,12 +343,12 @@ fun ProfileScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Notifications, contentDescription = null, tint = palette.emeraldAccent)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Aqlli Bildirishnomalar", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                        Text(strings.pick("Aqlli Bildirishnomalar", "Ақлли Билдиришномалар", "Умные уведомления", "Smart Notifications"), style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
                     }
-                    SettingToggleRow("Namoz vaqtlari eslatmasi", state.settings.prayerNotificationsEnabled, onUpdatePrayerNotify)
-                    SettingToggleRow("Kunlik Qurʼon oʻqish eslatmasi", state.settings.quranReminderEnabled) { onUpdateSmartReminders(it, null, null) }
-                    SettingToggleRow("Hifz va Murojaʼa eslatmasi", state.settings.hifzReminderEnabled) { onUpdateSmartReminders(null, it, null) }
-                    SettingToggleRow("Kunlik Zikr eslatmasi", state.settings.dhikrReminderEnabled) { onUpdateSmartReminders(null, null, it) }
+                    SettingToggleRow(strings.pick("Namoz vaqtlari eslatmasi", "Намоз вақтлари эслатмаси", "Уведомления о намазе", "Prayer times reminder"), state.settings.prayerNotificationsEnabled, onUpdatePrayerNotify)
+                    SettingToggleRow(strings.pick("Kunlik Qurʼon oʻqish eslatmasi", "Кунлик Қуръон эслатмаси", "Ежедневное чтение Корана", "Daily Qur'an reminder"), state.settings.quranReminderEnabled) { onUpdateSmartReminders(it, null, null) }
+                    SettingToggleRow(strings.pick("Hifz va Murojaʼa eslatmasi", "Ҳифз ва Мурожаъа эслатмаси", "Напоминание о хифзе", "Hifz review reminder"), state.settings.hifzReminderEnabled) { onUpdateSmartReminders(null, it, null) }
+                    SettingToggleRow(strings.pick("Kunlik Zikr eslatmasi", "Кунлик Зикр эслатмаси", "Напоминание о зикре", "Daily Dhikr reminder"), state.settings.dhikrReminderEnabled) { onUpdateSmartReminders(null, null, it) }
                 }
             }
         }
@@ -346,36 +357,44 @@ fun ProfileScreen(
         item {
             AsakaGlassCard(elevated = true) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Ekotizim, Sevimlilar & Boshqaruv", style = MaterialTheme.typography.titleSmall, color = palette.goldAccent)
+                    Text(strings.pick("Ekotizim, Sevimlilar & Boshqaruv", "Экотизим & Бошқарув", "Экосистема и Управление", "Ecosystem & Controls"), style = MaterialTheme.typography.titleSmall, color = palette.goldAccent)
                     OutlinedButton(onClick = { onOpenModule("all_services") }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Rounded.Apps, contentDescription = null, tint = palette.goldAccent)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Barcha 32+ Xizmat (v7.0.0 Web Parity)", color = palette.textPrimary)
+                        Text(strings.pick("Barcha Xizmatlar (v8.0.0 Web Parity)", "Барча Хизматлар (v8.0.0 Web Parity)", "Все сервисы (v8.0.0 Web Parity)", "All Services (v8.0.0 Web Parity)"), color = palette.textPrimary)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { onOpenModule("editorial") }, modifier = Modifier.weight(1f)) {
+                            Text(strings.pick("Media Lenta v8", "Медиа Лента v8", "Медиа Лента v8", "Media Portal v8"), color = palette.goldAccent)
+                        }
+                        OutlinedButton(onClick = { onOpenModule("community") }, modifier = Modifier.weight(1f)) {
+                            Text(strings.pick("Hamjamiyat v8", "Ҳамжамият v8", "Сообщество v8", "Community v8"), color = palette.emeraldAccent)
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(onClick = { onOpenModule("notifications") }, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Rounded.Notifications, contentDescription = null, tint = palette.emeraldAccent)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Xabarlar", color = palette.textPrimary)
+                            Text(strings.pick("Xabarlar", "Хабарлар", "Уведомления", "Alerts"), color = palette.textPrimary)
                         }
                         OutlinedButton(onClick = { onOpenModule("favorites") }, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Rounded.Bookmark, contentDescription = null, tint = palette.goldAccent)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sevimlilar", color = palette.textPrimary)
+                            Text(strings.pick("Sevimlilar", "Севимлилар", "Избранное", "Saved"), color = palette.textPrimary)
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(onClick = { onOpenModule("planner") }, modifier = Modifier.weight(1f)) {
-                            Text("Ibodat Rejasi", color = palette.goldAccent)
+                            Text(strings.pick("Ibodat Rejasi", "Ибодат Режаси", "План Ибадата", "Ibadat Plan"), color = palette.goldAccent)
                         }
                         OutlinedButton(onClick = { onOpenModule("performance") }, modifier = Modifier.weight(1f)) {
-                            Text("Sync & Holat", color = palette.emeraldAccent)
+                            Text(strings.pick("Sync & Holat", "Синхрон & Ҳолат", "Синхрон", "Sync Status"), color = palette.emeraldAccent)
                         }
                     }
                     OutlinedButton(onClick = { onOpenModule("legal") }, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Rounded.Gavel, contentDescription = null, tint = palette.textSecondary)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Maxfiylik siyosati va Hisobni oʻchirish", color = palette.textSecondary)
+                        Text(strings.pick("Maxfiylik siyosati va Hisobni oʻchirish", "Махфийлик сиёсати", "Политика конфиденциальности", "Privacy Policy & Account"), color = palette.textSecondary)
                     }
                     Button(
                         onClick = { onOpenModule("admin") },
@@ -385,8 +404,8 @@ fun ProfileScreen(
                         Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = palette.goldAccent)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            if (state.adminSession.isAuthenticated) "Admin Panel (Faol: ${state.adminSession.username})"
-                            else "Administrator Paneli (Rol bilan himoyalangan)",
+                            if (state.adminSession.isAuthenticated) "${strings.pick("Admin Panel", "Админ Панел", "Админ Панель", "Admin Panel")} (${state.adminSession.username})"
+                            else strings.pick("Administrator Paneli (Rol bilan himoyalangan)", "Администратор Панели", "Панель Администратора (RBAC)", "Administrator Panel (RBAC)"),
                             fontWeight = FontWeight.Bold
                         )
                     }

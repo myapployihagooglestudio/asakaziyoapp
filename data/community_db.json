@@ -1,0 +1,591 @@
+{
+  "version": 1,
+  "profiles": {
+    "asaka_ziyo_admin": {
+      "userId": "asaka_ziyo_admin",
+      "displayName": "ASAKA ZIYO Maʼmuriyati",
+      "username": "asaka_ziyo_official",
+      "avatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "bio": "ASAKA ZIYO maʼrifiy va ijtimoiy ekotizimi rasmiy boshqaruv jamoasi.",
+      "city": "Asaka, Andijon",
+      "communityRole": "owner",
+      "isVerifiedStaff": true,
+      "badges": [
+        "tasdiqlangan_xodim",
+        "moderator",
+        "hamjamiyat_faoli"
+      ],
+      "pointsTotal": 0,
+      "messagesCount": 0,
+      "helpfulRepliesCount": 0,
+      "storiesCount": 1,
+      "eventsAttendedCount": 0,
+      "followers": [],
+      "following": [],
+      "blockedUserIds": [],
+      "whoCanDm": "everyone",
+      "showOnlineStatus": true,
+      "hideFromLeaderboard": true,
+      "notificationPrefs": {
+        "mentions": true,
+        "replies": true,
+        "directMessages": true,
+        "announcements": true,
+        "events": true,
+        "stories": true,
+        "moderation": true
+      },
+      "banned": false,
+      "lastSeenAt": "2026-12-04T00:40:53.552Z",
+      "joinedAt": "2026-12-04T00:40:53.552Z",
+      "updatedAt": "2026-12-04T00:40:53.552Z"
+    },
+    "mbr_mx7k52sx_ywas8": {
+      "userId": "mbr_mx7k52sx_ywas8",
+      "displayName": "Asaka%20Ziyo",
+      "username": "mbr_mx7k52sx_ywas8",
+      "bio": "",
+      "city": "Asaka",
+      "communityRole": "member",
+      "isVerifiedStaff": false,
+      "badges": [
+        "yangi_azo"
+      ],
+      "pointsTotal": 0,
+      "messagesCount": 0,
+      "helpfulRepliesCount": 0,
+      "storiesCount": 0,
+      "eventsAttendedCount": 0,
+      "followers": [],
+      "following": [],
+      "blockedUserIds": [],
+      "whoCanDm": "everyone",
+      "showOnlineStatus": true,
+      "hideFromLeaderboard": false,
+      "notificationPrefs": {
+        "mentions": true,
+        "replies": true,
+        "directMessages": true,
+        "announcements": true,
+        "events": true,
+        "stories": true,
+        "moderation": true
+      },
+      "banned": false,
+      "lastSeenAt": "2026-12-04T00:43:45.775Z",
+      "joinedAt": "2026-12-04T00:43:30.661Z",
+      "updatedAt": "2026-12-04T00:43:30.661Z"
+    }
+  },
+  "groups": [
+    {
+      "id": "grp_umumiy",
+      "slug": "umumiy-hamjamiyat",
+      "title": "ASAKA ZIYO Umumiy Hamjamiyat",
+      "description": "Barcha aʼzolar uchun ochiq, samimiy va madaniyatli muloqot guruhi.",
+      "type": "general",
+      "isOfficial": true,
+      "isReadOnlyForMembers": false,
+      "allowAnonymousAdmin": true,
+      "aiModerationEnabled": true,
+      "rules": [
+        "Oʻzaro hurmat va chiroyli odob-axloqqa rioya qiling.",
+        "Spam, ruxsatsiz reklama va shubhali havolalar taqiqlanadi.",
+        "Shaxsiy maʼlumotlarni (karta, parol) hech qachon ochiq guruhga yubormang."
+      ],
+      "pinnedMessageId": "msg_mx89cfu8_6aa9f1",
+      "memberIds": [
+        "asaka_ziyo_admin",
+        "mbr_mx7k52sx_ywas8"
+      ],
+      "members": {
+        "asaka_ziyo_admin": {
+          "userId": "asaka_ziyo_admin",
+          "role": "owner",
+          "joinedAt": "2026-12-04T00:40:53.552Z"
+        },
+        "mbr_mx7k52sx_ywas8": {
+          "userId": "mbr_mx7k52sx_ywas8",
+          "role": "member",
+          "joinedAt": "2026-12-04T00:43:30.661Z"
+        }
+      },
+      "messageCount": 1,
+      "lastMessagePreview": "Assalomu alaykum! ASAKA ZIYO Umumiy Hamjamiyat guruhiga xush kelibsiz. Oʻzaro hurmat, manfaatli bilim va samimiy muloqot",
+      "lastMessageAt": "2026-12-04T00:40:53.552Z",
+      "createdBy": "asaka_ziyo_admin",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "updatedAt": "2026-12-04T00:40:53.552Z"
+    },
+    {
+      "id": "grp_elonlar",
+      "slug": "rasmiy-elonlar",
+      "title": "Rasmiy Eʼlonlar va Yangiliklar",
+      "description": "ASAKA ZIYO maʼmuriyati, masjidlar va tuman tadbirlari boʻyicha rasmiy xabarnomalar.",
+      "type": "announcement",
+      "isOfficial": true,
+      "isReadOnlyForMembers": true,
+      "allowAnonymousAdmin": true,
+      "aiModerationEnabled": true,
+      "rules": [
+        "Oʻzaro hurmat va chiroyli odob-axloqqa rioya qiling.",
+        "Spam, ruxsatsiz reklama va shubhali havolalar taqiqlanadi.",
+        "Shaxsiy maʼlumotlarni (karta, parol) hech qachon ochiq guruhga yubormang."
+      ],
+      "pinnedMessageId": "msg_mx89cfu8_51718c",
+      "memberIds": [
+        "asaka_ziyo_admin",
+        "mbr_mx7k52sx_ywas8"
+      ],
+      "members": {
+        "asaka_ziyo_admin": {
+          "userId": "asaka_ziyo_admin",
+          "role": "owner",
+          "joinedAt": "2026-12-04T00:40:53.552Z"
+        },
+        "mbr_mx7k52sx_ywas8": {
+          "userId": "mbr_mx7k52sx_ywas8",
+          "role": "member",
+          "joinedAt": "2026-12-04T00:43:30.661Z"
+        }
+      },
+      "messageCount": 1,
+      "lastMessagePreview": "Ushbu kanalda ASAKA ZIYO loyihasining rasmiy eʼlonlari, juma maʼruzalari va muhim yangiliklar joylab boriladi.",
+      "lastMessageAt": "2026-12-04T00:40:53.552Z",
+      "createdBy": "asaka_ziyo_admin",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "updatedAt": "2026-12-04T00:40:53.552Z"
+    },
+    {
+      "id": "grp_savol_javob",
+      "slug": "savol-javob-maslahat",
+      "title": "Savol-Javob va Maslahat",
+      "description": "Foydali tavsiyalar, hamjamiyat yordami va kundalik savollar muhokamasi. Rasmiy fatvolar uchun «Imomdan soʻrash» boʻlimidan foydalaning.",
+      "type": "qa",
+      "isOfficial": true,
+      "isReadOnlyForMembers": false,
+      "allowAnonymousAdmin": true,
+      "aiModerationEnabled": true,
+      "rules": [
+        "Oʻzaro hurmat va chiroyli odob-axloqqa rioya qiling.",
+        "Spam, ruxsatsiz reklama va shubhali havolalar taqiqlanadi.",
+        "Shaxsiy maʼlumotlarni (karta, parol) hech qachon ochiq guruhga yubormang."
+      ],
+      "pinnedMessageId": "msg_mx89cfu8_a74f19",
+      "memberIds": [
+        "asaka_ziyo_admin"
+      ],
+      "members": {
+        "asaka_ziyo_admin": {
+          "userId": "asaka_ziyo_admin",
+          "role": "owner",
+          "joinedAt": "2026-12-04T00:40:53.552Z"
+        }
+      },
+      "messageCount": 1,
+      "lastMessagePreview": "Savolingizni aniq va chiroyli yozing — hamjamiyat aʼzolari yoki moderatorlar yordam berishadi.",
+      "lastMessageAt": "2026-12-04T00:40:53.552Z",
+      "createdBy": "asaka_ziyo_admin",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "updatedAt": "2026-12-04T00:40:53.552Z"
+    },
+    {
+      "id": "grp_masjid_mahalla",
+      "slug": "masjid-va-mahalla",
+      "title": "Masjid va Mahalla Hayoti",
+      "description": "Asaka tumanidagi masjidlar, hashar, xayriya va mahalla tashabbuslari guruhi.",
+      "type": "mosque",
+      "isOfficial": true,
+      "isReadOnlyForMembers": false,
+      "allowAnonymousAdmin": true,
+      "aiModerationEnabled": true,
+      "rules": [
+        "Oʻzaro hurmat va chiroyli odob-axloqqa rioya qiling.",
+        "Spam, ruxsatsiz reklama va shubhali havolalar taqiqlanadi.",
+        "Shaxsiy maʼlumotlarni (karta, parol) hech qachon ochiq guruhga yubormang."
+      ],
+      "pinnedMessageId": "msg_mx89cfu8_9b2799",
+      "memberIds": [
+        "asaka_ziyo_admin"
+      ],
+      "members": {
+        "asaka_ziyo_admin": {
+          "userId": "asaka_ziyo_admin",
+          "role": "owner",
+          "joinedAt": "2026-12-04T00:40:53.552Z"
+        }
+      },
+      "messageCount": 1,
+      "lastMessagePreview": "Asaka tumanidagi xayrli tashabbuslar va mahalla yangiliklarini shu yerda ulashing.",
+      "lastMessageAt": "2026-12-04T00:40:53.552Z",
+      "createdBy": "asaka_ziyo_admin",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "updatedAt": "2026-12-04T00:40:53.552Z"
+    },
+    {
+      "id": "grp_ilm_darslar",
+      "slug": "ilm-va-darslar",
+      "title": "Ilm, Qurʼon va Darslar",
+      "description": "Tajvid, Hifz, kitob mutolaasi va foydali maʼrifiy darslar boʻyicha hamfikrlar guruhi.",
+      "type": "lessons",
+      "isOfficial": true,
+      "isReadOnlyForMembers": false,
+      "allowAnonymousAdmin": true,
+      "aiModerationEnabled": true,
+      "rules": [
+        "Oʻzaro hurmat va chiroyli odob-axloqqa rioya qiling.",
+        "Spam, ruxsatsiz reklama va shubhali havolalar taqiqlanadi.",
+        "Shaxsiy maʼlumotlarni (karta, parol) hech qachon ochiq guruhga yubormang."
+      ],
+      "pinnedMessageId": "msg_mx89cfu8_313df8",
+      "memberIds": [
+        "asaka_ziyo_admin"
+      ],
+      "members": {
+        "asaka_ziyo_admin": {
+          "userId": "asaka_ziyo_admin",
+          "role": "owner",
+          "joinedAt": "2026-12-04T00:40:53.552Z"
+        }
+      },
+      "messageCount": 1,
+      "lastMessagePreview": "Kitobxonlik, Hifz rejasi va foydali darslar boʻyicha oʻz tajribangizni ulashing.",
+      "lastMessageAt": "2026-12-04T00:40:53.552Z",
+      "createdBy": "asaka_ziyo_admin",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "updatedAt": "2026-12-04T00:40:53.552Z"
+    }
+  ],
+  "messages": [
+    {
+      "id": "msg_mx89cfu8_6aa9f1",
+      "groupId": "grp_umumiy",
+      "senderId": "asaka_ziyo_admin",
+      "senderDisplayName": "ASAKA ZIYO Maʼmuriyati",
+      "senderUsername": "asaka_ziyo_official",
+      "senderAvatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "senderRole": "owner",
+      "senderBadge": "Rasmiy",
+      "isAnonymousAdmin": true,
+      "realSenderId": "asaka_ziyo_admin",
+      "realSenderName": "ASAKA ZIYO Maʼmuriyati",
+      "text": "Assalomu alaykum! ASAKA ZIYO Umumiy Hamjamiyat guruhiga xush kelibsiz. Oʻzaro hurmat, manfaatli bilim va samimiy muloqot qoidalariga amal qilaylik. Savol boʻlsa @AI orqali yordamchidan ham soʻrashingiz mumkin.",
+      "attachments": [],
+      "reactions": {
+        "🤲": [
+          "asaka_ziyo_admin"
+        ]
+      },
+      "readBy": [
+        "asaka_ziyo_admin"
+      ],
+      "pinned": true,
+      "moderationStatus": "approved",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "deleted": false
+    },
+    {
+      "id": "msg_mx89cfu8_51718c",
+      "groupId": "grp_elonlar",
+      "senderId": "asaka_ziyo_admin",
+      "senderDisplayName": "ASAKA ZIYO Maʼmuriyati",
+      "senderUsername": "asaka_ziyo_official",
+      "senderAvatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "senderRole": "owner",
+      "senderBadge": "Rasmiy",
+      "isAnonymousAdmin": true,
+      "realSenderId": "asaka_ziyo_admin",
+      "realSenderName": "ASAKA ZIYO Maʼmuriyati",
+      "text": "Ushbu kanalda ASAKA ZIYO loyihasining rasmiy eʼlonlari, juma maʼruzalari va muhim yangiliklar joylab boriladi.",
+      "attachments": [],
+      "reactions": {
+        "🤲": [
+          "asaka_ziyo_admin"
+        ]
+      },
+      "readBy": [
+        "asaka_ziyo_admin"
+      ],
+      "pinned": true,
+      "moderationStatus": "approved",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "deleted": false
+    },
+    {
+      "id": "msg_mx89cfu8_a74f19",
+      "groupId": "grp_savol_javob",
+      "senderId": "asaka_ziyo_admin",
+      "senderDisplayName": "ASAKA ZIYO Maʼmuriyati",
+      "senderUsername": "asaka_ziyo_official",
+      "senderAvatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "senderRole": "owner",
+      "senderBadge": "Rasmiy",
+      "isAnonymousAdmin": true,
+      "realSenderId": "asaka_ziyo_admin",
+      "realSenderName": "ASAKA ZIYO Maʼmuriyati",
+      "text": "Savolingizni aniq va chiroyli yozing — hamjamiyat aʼzolari yoki moderatorlar yordam berishadi.",
+      "attachments": [],
+      "reactions": {
+        "🤲": [
+          "asaka_ziyo_admin"
+        ]
+      },
+      "readBy": [
+        "asaka_ziyo_admin"
+      ],
+      "pinned": true,
+      "moderationStatus": "approved",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "deleted": false
+    },
+    {
+      "id": "msg_mx89cfu8_9b2799",
+      "groupId": "grp_masjid_mahalla",
+      "senderId": "asaka_ziyo_admin",
+      "senderDisplayName": "ASAKA ZIYO Maʼmuriyati",
+      "senderUsername": "asaka_ziyo_official",
+      "senderAvatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "senderRole": "owner",
+      "senderBadge": "Rasmiy",
+      "isAnonymousAdmin": true,
+      "realSenderId": "asaka_ziyo_admin",
+      "realSenderName": "ASAKA ZIYO Maʼmuriyati",
+      "text": "Asaka tumanidagi xayrli tashabbuslar va mahalla yangiliklarini shu yerda ulashing.",
+      "attachments": [],
+      "reactions": {
+        "🤲": [
+          "asaka_ziyo_admin"
+        ]
+      },
+      "readBy": [
+        "asaka_ziyo_admin"
+      ],
+      "pinned": true,
+      "moderationStatus": "approved",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "deleted": false
+    },
+    {
+      "id": "msg_mx89cfu8_313df8",
+      "groupId": "grp_ilm_darslar",
+      "senderId": "asaka_ziyo_admin",
+      "senderDisplayName": "ASAKA ZIYO Maʼmuriyati",
+      "senderUsername": "asaka_ziyo_official",
+      "senderAvatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "senderRole": "owner",
+      "senderBadge": "Rasmiy",
+      "isAnonymousAdmin": true,
+      "realSenderId": "asaka_ziyo_admin",
+      "realSenderName": "ASAKA ZIYO Maʼmuriyati",
+      "text": "Kitobxonlik, Hifz rejasi va foydali darslar boʻyicha oʻz tajribangizni ulashing.",
+      "attachments": [],
+      "reactions": {
+        "🤲": [
+          "asaka_ziyo_admin"
+        ]
+      },
+      "readBy": [
+        "asaka_ziyo_admin"
+      ],
+      "pinned": true,
+      "moderationStatus": "approved",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "deleted": false
+    }
+  ],
+  "stories": [
+    {
+      "id": "story_welcome_official",
+      "authorId": "asaka_ziyo_admin",
+      "authorDisplayName": "ASAKA ZIYO Maʼmuriyati",
+      "authorAvatarUrl": "/images/asaka-ziyo-logo-seal.jpg",
+      "isAdminStory": true,
+      "officialLabel": "Rasmiy",
+      "mediaType": "text",
+      "text": "Assalomu alaykum! ASAKA ZIYO Hamjamiyati ishga tushdi. Guruhlarda muloqot qiling, tadbirlarga yoziling va foydali bilimlarni ulashing!",
+      "bgGradient": "linear-gradient(135deg, #064E3B 0%, #0D3A2D 55%, #8A6A2C 100%)",
+      "linkUrl": "/community",
+      "linkLabel": "Hamjamiyatga oʻtish",
+      "privacy": "all",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "expiresAt": "2026-12-07T00:40:53.553Z",
+      "archived": false,
+      "views": [
+        {
+          "userId": "mbr_mx7k52sx_ywas8",
+          "displayName": "Asaka%20Ziyo",
+          "viewedAt": "2026-12-04T00:43:37.747Z"
+        }
+      ],
+      "reactions": [],
+      "replies": []
+    }
+  ],
+  "events": [
+    {
+      "id": "evt_welcome_suhbat",
+      "title": "ASAKA ZIYO — Ilm va Maʼrifat Onlayn Suhbat",
+      "description": "Hifz rejasi, kundalik odob-axloq va hamjamiyat savollariga bagʻishlangan jonli uchrashuv.",
+      "category": "online_qa",
+      "mode": "online",
+      "locationOrLink": "ASAKA ZIYO Hamjamiyat jonli efiri",
+      "startAt": "2026-12-06T00:00:00.000Z",
+      "endAt": "2026-12-06T01:30:00.000Z",
+      "speakerName": "ASAKA ZIYO Tahririyati",
+      "rsvpUserIds": [],
+      "reminderUserIds": [],
+      "createdBy": "asaka_ziyo_admin",
+      "createdByName": "ASAKA ZIYO Maʼmuriyati",
+      "createdAt": "2026-12-04T00:40:53.552Z",
+      "updatedAt": "2026-12-04T00:40:53.552Z",
+      "status": "upcoming"
+    }
+  ],
+  "badges": [
+    {
+      "id": "badge-new",
+      "key": "yangi_azo",
+      "title": "Yangi aʼzo",
+      "description": "ASAKA ZIYO hamjamiyatiga qoʻshilgan yangi ishtirokchi",
+      "icon": "sparkles",
+      "color": "#10B981",
+      "category": "participation",
+      "autoRule": {
+        "metric": "days_active",
+        "threshold": 0
+      }
+    },
+    {
+      "id": "badge-active",
+      "key": "faol_ishtirokchi",
+      "title": "Faol ishtirokchi",
+      "description": "Hamjamiyat suhbatlarida faol va madaniyatli qatnashuvchi",
+      "icon": "flame",
+      "color": "#059669",
+      "category": "participation",
+      "autoRule": {
+        "metric": "messages",
+        "threshold": 10
+      }
+    },
+    {
+      "id": "badge-helper",
+      "key": "yordamchi",
+      "title": "Yordamchi",
+      "description": "Boshqa aʼzolarning savollariga foydali javob beruvchi",
+      "icon": "heart-handshake",
+      "color": "#0284C7",
+      "category": "helpful",
+      "autoRule": {
+        "metric": "helpful_replies",
+        "threshold": 5
+      }
+    },
+    {
+      "id": "badge-sharer",
+      "key": "bilim_ulashuvchi",
+      "title": "Bilim ulashuvchi",
+      "description": "Foydali maʼlumot va tadbirlar bilan faol oʻrtoqlashuvchi",
+      "icon": "book-open",
+      "color": "#7C3AED",
+      "category": "helpful",
+      "autoRule": {
+        "metric": "points",
+        "threshold": 120
+      }
+    },
+    {
+      "id": "badge-leader",
+      "key": "hamjamiyat_faoli",
+      "title": "Hamjamiyat faoli",
+      "description": "Hamjamiyat hayotiga doimiy hissa qoʻshib kelayotgan faol aʼzo",
+      "icon": "award",
+      "color": "#C8A85E",
+      "category": "participation",
+      "autoRule": {
+        "metric": "points",
+        "threshold": 300
+      }
+    },
+    {
+      "id": "badge-mod",
+      "key": "moderator",
+      "title": "Moderator",
+      "description": "Hamjamiyat tartib va odobini nazorat qiluvchi vakolatli moderator",
+      "icon": "shield",
+      "color": "#D97706",
+      "category": "staff",
+      "autoRule": {
+        "metric": "manual",
+        "threshold": 0
+      }
+    },
+    {
+      "id": "badge-staff",
+      "key": "tasdiqlangan_xodim",
+      "title": "Tasdiqlangan xodim",
+      "description": "ASAKA ZIYO rasmiy maʼmuriyat va tahririyat xodimi",
+      "icon": "badge-check",
+      "color": "#064E3B",
+      "category": "staff",
+      "autoRule": {
+        "metric": "manual",
+        "threshold": 0
+      }
+    }
+  ],
+  "pointsRules": {
+    "messagePoints": 3,
+    "helpfulReplyPoints": 8,
+    "reactionReceivedPoints": 2,
+    "storyPoints": 5,
+    "eventRsvpPoints": 10,
+    "dailyMessageCap": 45,
+    "dailyTotalCap": 150,
+    "minMessageLength": 8,
+    "cooldownSeconds": 20
+  },
+  "pointsLedger": [],
+  "reports": [
+    {
+      "id": "rep_mx89g4q7_ccb78e",
+      "targetType": "story",
+      "targetId": "story_welcome_official",
+      "targetPreview": "Assalomu alaykum! ASAKA ZIYO Hamjamiyati ishga tushdi. Guruhlarda muloqot qiling, tadbirlarga yoziling va foydali bilimlarni ulashing!",
+      "targetAuthorId": "asaka_ziyo_admin",
+      "reporterId": "mbr_mx7k52sx_ywas8",
+      "reporterName": "Asaka%20Ziyo",
+      "reason": "Nomaqbul Story kontenti",
+      "source": "user",
+      "status": "open",
+      "createdAt": "2026-12-04T00:43:45.775Z",
+      "updatedAt": "2026-12-04T00:43:45.775Z"
+    },
+    {
+      "id": "rep_mx89g3zz_70d14c",
+      "targetType": "story",
+      "targetId": "story_welcome_official",
+      "targetPreview": "Assalomu alaykum! ASAKA ZIYO Hamjamiyati ishga tushdi. Guruhlarda muloqot qiling, tadbirlarga yoziling va foydali bilimlarni ulashing!",
+      "targetAuthorId": "asaka_ziyo_admin",
+      "reporterId": "mbr_mx7k52sx_ywas8",
+      "reporterName": "Asaka%20Ziyo",
+      "reason": "Nomaqbul Story kontenti",
+      "source": "user",
+      "status": "open",
+      "createdAt": "2026-12-04T00:43:44.831Z",
+      "updatedAt": "2026-12-04T00:43:44.831Z"
+    }
+  ],
+  "notifications": [],
+  "aiModerator": {
+    "enabled": true,
+    "displayName": "ASAKA ZIYO AI Moderator",
+    "sensitivity": "standard",
+    "autoQuarantineLevel3": true,
+    "allowAutoAnswerQuestions": true,
+    "customBlockedKeywords": [],
+    "dailyReports": []
+  },
+  "auditLogs": [],
+  "updatedAt": "2026-12-04T00:43:45.775Z"
+}

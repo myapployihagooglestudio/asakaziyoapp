@@ -21,7 +21,7 @@ import {
   TelegramUserRecord,
 } from '../types';
 import { TelegramRepository } from '../database/telegramRepository';
-import { TelegramApiClient } from '../api/telegramApiClient';
+import { TelegramApiClient, isUnreachableTelegramChatError } from '../api/telegramApiClient';
 import { CustomEmojiRegistry } from '../emoji/customEmojiRegistry';
 
 function buildBroadcastInlineKeyboard(buttons?: TelegramBroadcastButtonSpec[]) {
@@ -261,12 +261,7 @@ export class TelegramBroadcastManager {
       return { ok: true };
     }
 
-    const desc = (res.description || '').toLowerCase();
-    const isBlocked =
-      res.error_code === 403 ||
-      desc.includes('blocked') ||
-      desc.includes('deactivated') ||
-      desc.includes('chat not found');
+    const isBlocked = isUnreachableTelegramChatError(res);
 
     return {
       ok: false,

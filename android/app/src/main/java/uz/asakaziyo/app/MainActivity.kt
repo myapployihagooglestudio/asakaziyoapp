@@ -85,15 +85,12 @@ import uz.asakaziyo.app.viewmodel.AsakaAppViewModel
 import java.util.Locale
 
 /**
- * ASAKA ZIYO v5.0.0 — Ultimate New-Generation Native Jetpack Compose Activity
+ * ASAKA ZIYO v8.0.0 — Native Jetpack Compose Application (API 36)
  *
- * Complete standalone native rebuild:
  * - Kotlin + Jetpack Compose + Material 3 + MVVM (StateFlow / AndroidViewModel)
- * - 5 Main Native Tabs: Home, Qur'on, O'rganish, Audio, Profil
- * - Native Islamic Modules: Prayer Times & Weather, Sensor Qibla, Haptic Tasbeh, Hadith/Duas, Offline Center, Voice AI Assistant
- * - Media3 ExoPlayer Background Service with Floating Mini Player & Full Player Sheet
- * - 5-Language Native Localization + Dark/Light/System Theme + Reduced Motion + BiometricPrompt Lock
- * - 4 Home Screen AppWidgets + 4 Launcher App Shortcuts + Deep Links + FCM Channels
+ * - Unified Auth (Telegram 1-Tap, Firebase Email, Employee RBAC, Active Sessions)
+ * - 5 Main Native Tabs: Home, Qur'on, O'rganish, Audio, Profil + Editorial Lenta & Community v8
+ * - Native Islamic Modules: Prayer Times (MANUAL_ADMIN + On-Demand GPS) & Weather, Sensor Qibla, Tasbeh, Hadith/Duas, Offline Center, AI Agent v8
  */
 class MainActivity : AppCompatActivity() {
 
@@ -208,11 +205,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchVoiceRecognition() {
+        val loc = AsakaLocale.fromCode(appViewModel.uiState.value.settings.languageCode)
+        val strings = resolveAsakaStrings(loc)
+        val sttLocale = when (loc) {
+            AsakaLocale.RU -> "ru-RU"
+            AsakaLocale.EN -> "en-US"
+            else -> "uz-UZ"
+        }
         try {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ")
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "AI Ustozga savolingizni ayting...")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, sttLocale)
+                putExtra(
+                    RecognizerIntent.EXTRA_PROMPT,
+                    strings.pick(
+                        "AI Ustozga savolingizni ayting...",
+                        "AI Устозга саволингизни айтинг...",
+                        "Задайте вопрос AI Устазу...",
+                        "Speak your question to AI Ustoz..."
+                    )
+                )
             }
             voiceSearchLauncher.launch(intent)
         } catch (_: Exception) {
@@ -221,6 +233,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun triggerBiometricUnlock() {
+        val loc = AsakaLocale.fromCode(appViewModel.uiState.value.settings.languageCode)
+        val strings = resolveAsakaStrings(loc)
         val biometricManager = BiometricManager.from(this)
         val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or
             BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -240,7 +254,14 @@ class MainActivity : AppCompatActivity() {
         )
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle("ASAKA ZIYO")
-            .setSubtitle("Shaxsiy profil va maʼlumotlarni ochish uchun tasdiqlang")
+            .setSubtitle(
+                strings.pick(
+                    "Shaxsiy profil va maʼlumotlarni ochish uchun tasdiqlang",
+                    "Шахсий профил ва маълумотларни очиш учун тасдиқланг",
+                    "Подтвердите вход для открытия профиля",
+                    "Verify identity to unlock profile and data"
+                )
+            )
             .setAllowedAuthenticators(authenticators)
             .build()
         prompt.authenticate(promptInfo)
@@ -312,8 +333,14 @@ private fun BiometricLockGateScreen(onAuthenticate: () -> Unit) {
                 color = palette.goldAccent
             )
             Spacer(modifier = Modifier.height(6.dp))
+            val lockStrings = LocalAsakaStrings.current
             Text(
-                text = "Ilova biometrik qulf bilan himoyalangan",
+                text = lockStrings.pick(
+                    "Ilova biometrik qulf bilan himoyalangan",
+                    "Илова биометрик қулф билан ҳимояланган",
+                    "Приложение защищено биометрическим замком",
+                    "App is protected with biometric lock"
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.textSecondary
             )
@@ -325,7 +352,14 @@ private fun BiometricLockGateScreen(onAuthenticate: () -> Unit) {
                     contentColor = Color(0xFF031814)
                 )
             ) {
-                Text("Barmoq izi / PIN bilan ochish")
+                Text(
+                    lockStrings.pick(
+                        "Barmoq izi / PIN bilan ochish",
+                        "Бармоқ изи / PIN билан очиш",
+                        "Разблокировать отпечатком / PIN",
+                        "Unlock with Biometrics / PIN"
+                    )
+                )
             }
             Spacer(modifier = Modifier.height(16.dp))
             val ctx = LocalContext.current
@@ -373,6 +407,12 @@ private fun AsakaV5RootApp(
             route.contains("hadith") || route.contains("dua") -> activeModuleId = "hadith"
             route.contains("offline") || route.contains("download") -> activeModuleId = "offline"
             route.contains("ai") -> activeModuleId = "ai"
+            route.contains("auth") || route.contains("login") -> activeModuleId = "auth"
+            route.contains("editorial") || route.contains("lenta") -> activeModuleId = "lenta"
+            route.contains("reel") -> activeModuleId = "reels"
+            route.contains("galler") -> activeModuleId = "galleries"
+            route.contains("post") -> activeModuleId = "posts"
+            route.contains("leaderboard") -> activeModuleId = "leaderboard"
             route.contains("article") -> activeModuleId = "articles"
             route.contains("news") -> activeModuleId = "news"
             route.contains("announcement") -> activeModuleId = "announcements"
@@ -520,7 +560,16 @@ private fun AsakaV5RootApp(
                         state = state,
                         vm = viewModel,
                         onBack = { activeModuleId = null },
-                        onOpenModule = { activeModuleId = it },
+                        onOpenModule = { target ->
+                            when (target) {
+                                "home" -> { activeModuleId = null; currentTab = AsakaMainTab.HOME }
+                                "quran", "mushaf" -> { activeModuleId = null; currentTab = AsakaMainTab.QURAN }
+                                "learn", "hifz", "tajweed" -> { activeModuleId = null; currentTab = AsakaMainTab.LEARN }
+                                "audio", "qaris" -> { activeModuleId = null; currentTab = AsakaMainTab.AUDIO }
+                                "profile", "premium" -> { activeModuleId = null; currentTab = AsakaMainTab.PROFILE }
+                                else -> activeModuleId = target
+                            }
+                        },
                         onSelectCity = { viewModel.selectCity(it) },
                         onTasbehTap = { viewModel.incrementTasbeh() },
                         onTasbehReset = { viewModel.resetTasbeh() },
@@ -578,6 +627,7 @@ private fun AsakaV5RootApp(
                         )
                         AsakaMainTab.PROFILE -> ProfileScreen(
                             state = state,
+                            vm = viewModel,
                             onUpdateDisplayName = { viewModel.updateDisplayName(it) },
                             onUpdateLanguage = { viewModel.updateLanguage(it) },
                             onUpdateTheme = { viewModel.updateTheme(it) },

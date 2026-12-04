@@ -1,4 +1,4 @@
-// Top-level build file for ASAKA ZIYO Native Android Application v5.0.0 (2026 · Jetpack Compose · API 36)
+// Top-level build file for ASAKA ZIYO Native Android Application v8.0.0 (2026 · Jetpack Compose · API 36)
 buildscript {
     ext {
         kotlin_version = '2.0.21'

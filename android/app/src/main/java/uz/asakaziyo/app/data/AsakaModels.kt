@@ -264,7 +264,16 @@ data class AiChatMessage(
     val id: String,
     val role: String, // user | assistant
     val text: String,
-    val timestampMs: Long = System.currentTimeMillis()
+    val timestampMs: Long = System.currentTimeMillis(),
+    val modelUsed: String = "",
+    val routingMode: String = "auto",
+    val reasoningTier: String = "",
+    val toolTrace: List<AiToolTraceItem> = emptyList(),
+    val actions: List<AiActionDirective> = emptyList(),
+    val sources: List<AiSourceCitation> = emptyList(),
+    val escalationTicketId: String? = null,
+    val sensitiveFatwaDetected: Boolean = false,
+    val latencyMs: Long = 0L
 )
 
 data class HadithItem(

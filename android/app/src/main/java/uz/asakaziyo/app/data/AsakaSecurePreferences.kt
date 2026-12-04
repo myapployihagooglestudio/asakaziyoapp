@@ -79,6 +79,77 @@ class AsakaSecurePreferences(private val context: Context) {
         encryptedPrefs.edit().remove(KEY_ADMIN_TOKEN).apply()
     }
 
+    fun saveUnifiedAuthSession(session: UnifiedAuthSession) {
+        encryptedPrefs.edit().apply {
+            putBoolean(KEY_UNIFIED_AUTHENTICATED, session.isAuthenticated)
+            putString(KEY_UNIFIED_SUBJECT_TYPE, session.subjectType)
+            putString(KEY_UNIFIED_USER_ID, session.userId)
+            putString(KEY_UNIFIED_USERNAME, session.username)
+            putString(KEY_UNIFIED_DISPLAY_NAME, session.displayName)
+            putString(KEY_UNIFIED_EMAIL, session.email)
+            putString(KEY_UNIFIED_ROLE, session.role)
+            putString(KEY_UNIFIED_TELEGRAM_ID, session.telegramId)
+            putString(KEY_UNIFIED_FIREBASE_UID, session.firebaseUid)
+            putString(KEY_UNIFIED_PHOTO_URL, session.photoUrl)
+            putString(KEY_UNIFIED_SESSION_ID, session.sessionId)
+            putString(KEY_UNIFIED_ACCESS_TOKEN, session.accessToken)
+            putString(KEY_UNIFIED_REFRESH_TOKEN, session.refreshToken)
+            putString(KEY_UNIFIED_EXPIRES_AT, session.expiresAt)
+        }.apply()
+        if (session.isAuthenticated && session.userId.isNotBlank()) {
+            saveCanonicalUserId(session.userId)
+        }
+        if (session.accessToken.isNotBlank()) {
+            saveAuthToken(session.accessToken)
+            if (session.isStaffAdmin) {
+                saveAdminToken(session.accessToken)
+            }
+        }
+    }
+
+    fun getUnifiedAuthSession(): UnifiedAuthSession {
+        val accessToken = encryptedPrefs.getString(KEY_UNIFIED_ACCESS_TOKEN, "") ?: ""
+        val isAuth = encryptedPrefs.getBoolean(KEY_UNIFIED_AUTHENTICATED, false) && accessToken.isNotBlank()
+        if (!isAuth) return UnifiedAuthSession()
+        return UnifiedAuthSession(
+            isAuthenticated = true,
+            subjectType = encryptedPrefs.getString(KEY_UNIFIED_SUBJECT_TYPE, "user") ?: "user",
+            userId = encryptedPrefs.getString(KEY_UNIFIED_USER_ID, "") ?: "",
+            username = encryptedPrefs.getString(KEY_UNIFIED_USERNAME, "") ?: "",
+            displayName = encryptedPrefs.getString(KEY_UNIFIED_DISPLAY_NAME, "") ?: "",
+            email = encryptedPrefs.getString(KEY_UNIFIED_EMAIL, "") ?: "",
+            role = encryptedPrefs.getString(KEY_UNIFIED_ROLE, "user") ?: "user",
+            telegramId = encryptedPrefs.getString(KEY_UNIFIED_TELEGRAM_ID, "") ?: "",
+            firebaseUid = encryptedPrefs.getString(KEY_UNIFIED_FIREBASE_UID, "") ?: "",
+            photoUrl = encryptedPrefs.getString(KEY_UNIFIED_PHOTO_URL, "") ?: "",
+            sessionId = encryptedPrefs.getString(KEY_UNIFIED_SESSION_ID, "") ?: "",
+            accessToken = accessToken,
+            refreshToken = encryptedPrefs.getString(KEY_UNIFIED_REFRESH_TOKEN, "") ?: "",
+            expiresAt = encryptedPrefs.getString(KEY_UNIFIED_EXPIRES_AT, "") ?: ""
+        )
+    }
+
+    fun clearUnifiedAuthSession() {
+        encryptedPrefs.edit().apply {
+            remove(KEY_UNIFIED_AUTHENTICATED)
+            remove(KEY_UNIFIED_SUBJECT_TYPE)
+            remove(KEY_UNIFIED_USER_ID)
+            remove(KEY_UNIFIED_USERNAME)
+            remove(KEY_UNIFIED_DISPLAY_NAME)
+            remove(KEY_UNIFIED_EMAIL)
+            remove(KEY_UNIFIED_ROLE)
+            remove(KEY_UNIFIED_TELEGRAM_ID)
+            remove(KEY_UNIFIED_FIREBASE_UID)
+            remove(KEY_UNIFIED_PHOTO_URL)
+            remove(KEY_UNIFIED_SESSION_ID)
+            remove(KEY_UNIFIED_ACCESS_TOKEN)
+            remove(KEY_UNIFIED_REFRESH_TOKEN)
+            remove(KEY_UNIFIED_EXPIRES_AT)
+            remove(KEY_AUTH_TOKEN)
+            remove(KEY_ADMIN_TOKEN)
+        }.apply()
+    }
+
     val settingsFlow: Flow<UserAppSettings> = context.asakaDataStore.data.map { prefs ->
         UserAppSettings(
             userId = getOrCreateDeviceUserId(),
@@ -220,6 +291,21 @@ class AsakaSecurePreferences(private val context: Context) {
         private const val KEY_SECURE_USER_ID = "secure_canonical_user_id"
         private const val KEY_AUTH_TOKEN = "secure_auth_token"
         private const val KEY_ADMIN_TOKEN = "secure_admin_bearer_token"
+
+        private const val KEY_UNIFIED_AUTHENTICATED = "unified_authenticated_v8"
+        private const val KEY_UNIFIED_SUBJECT_TYPE = "unified_subject_type_v8"
+        private const val KEY_UNIFIED_USER_ID = "unified_user_id_v8"
+        private const val KEY_UNIFIED_USERNAME = "unified_username_v8"
+        private const val KEY_UNIFIED_DISPLAY_NAME = "unified_display_name_v8"
+        private const val KEY_UNIFIED_EMAIL = "unified_email_v8"
+        private const val KEY_UNIFIED_ROLE = "unified_role_v8"
+        private const val KEY_UNIFIED_TELEGRAM_ID = "unified_telegram_id_v8"
+        private const val KEY_UNIFIED_FIREBASE_UID = "unified_firebase_uid_v8"
+        private const val KEY_UNIFIED_PHOTO_URL = "unified_photo_url_v8"
+        private const val KEY_UNIFIED_SESSION_ID = "unified_session_id_v8"
+        private const val KEY_UNIFIED_ACCESS_TOKEN = "unified_access_token_v8"
+        private const val KEY_UNIFIED_REFRESH_TOKEN = "unified_refresh_token_v8"
+        private const val KEY_UNIFIED_EXPIRES_AT = "unified_expires_at_v8"
 
         private val KEY_DISPLAY_NAME = stringPreferencesKey("display_name")
         private val KEY_LANGUAGE = stringPreferencesKey("language_code")

@@ -12,8 +12,13 @@
  *    - 07:30 Asia/Tashkent daily Islamic wisdom (hadith) for opted-in users
  */
 
-import { TelegramApiUpdate, TelegramNotificationDispatchRecord, TelegramPrayerNotificationKey } from '../types';
-import { TelegramApiClient } from '../api/telegramApiClient';
+import {
+  TelegramApiUpdate,
+  TelegramNotificationDispatchRecord,
+  TelegramPrayerNotificationKey,
+  TelegramUserRecord,
+} from '../types';
+import { TelegramApiClient, isUnreachableTelegramChatError } from '../api/telegramApiClient';
 import { TelegramLogger } from '../middlewares/logger';
 import { TelegramPrayerAdapter, getTashkentNowParts } from '../prayer/prayerAdapter';
 import { TelegramRepository } from '../database/telegramRepository';
@@ -382,15 +387,8 @@ export class TelegramJobScheduler {
                 dateKey: parts.dateKey,
               });
             }
-          } else if (res.error_code === 403) {
-            await this.repository.saveUser({
-              ...sub,
-              isBlocked: true,
-              announcementsEnabled: false,
-              prayerNotificationsEnabled: false,
-              dailyWisdomEnabled: false,
-              updatedAt: new Date().toISOString(),
-            });
+          } else if (isUnreachableTelegramChatError(res)) {
+            await this.markUserUnreachable(sub);
           }
         }
       }
@@ -537,6 +535,8 @@ export class TelegramJobScheduler {
                 dateKey: parts.dateKey,
               });
             }
+          } else if (isUnreachableTelegramChatError(res)) {
+            await this.markUserUnreachable(sub);
           }
         }
       }
@@ -596,6 +596,13 @@ export class TelegramJobScheduler {
               dateKey: item.dateKey,
             });
           }
+        } else if (isUnreachableTelegramChatError(res)) {
+          await this.hifzService.markReminderDispatched(
+            item.profile.telegramId,
+            item.slotKey,
+            item.dateKey
+          );
+          await this.markUserUnreachable(user);
         }
       }
     }
@@ -638,6 +645,8 @@ export class TelegramJobScheduler {
               dateKey: parts.dateKey,
             });
           }
+        } else if (isUnreachableTelegramChatError(res)) {
+          await this.markUserUnreachable(user);
         }
       }
     }
@@ -679,6 +688,8 @@ export class TelegramJobScheduler {
                     dateKey: parts.dateKey,
                   });
                 }
+              } else if (isUnreachableTelegramChatError(res)) {
+                await this.markUserUnreachable(sub);
               }
             }
           }
@@ -713,6 +724,18 @@ export class TelegramJobScheduler {
     // Single transient retry on 429 / 5xx / network error
     const retry = await this.apiClient.sendMessage(params);
     return { res: retry, retryCount: 1 };
+  }
+
+  private async markUserUnreachable(user: TelegramUserRecord): Promise<void> {
+    if (!this.repository || user.isBlocked) return;
+    await this.repository.saveUser({
+      ...user,
+      isBlocked: true,
+      announcementsEnabled: false,
+      prayerNotificationsEnabled: false,
+      dailyWisdomEnabled: false,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   private async recordDispatchLog(record: TelegramNotificationDispatchRecord): Promise<void> {

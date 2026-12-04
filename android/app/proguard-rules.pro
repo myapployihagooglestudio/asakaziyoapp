@@ -1,4 +1,4 @@
-# ASAKA ZIYO v5.0.0 — R8 / ProGuard Release Rules
+# ASAKA ZIYO v8.0.0 — R8 / ProGuard Release Rules
 -keepattributes *Annotation*
 -keepattributes Signature,InnerClasses,EnclosingMethod
 
@@ -19,7 +19,16 @@
 -keep class uz.asakaziyo.app.AsakaNextPrayerWidgetProvider { *; }
 -keep class uz.asakaziyo.app.AsakaQuranWidgetProvider { *; }
 -keep class uz.asakaziyo.app.AsakaDhikrWidgetProvider { *; }
+-keep class uz.asakaziyo.app.AsakaDailyAyahWidgetProvider { *; }
+-keep class uz.asakaziyo.app.AsakaDailyHadithWidgetProvider { *; }
+-keep class uz.asakaziyo.app.AsakaHifzWidgetProvider { *; }
+-keep class uz.asakaziyo.app.AsakaTasbehTileService { *; }
+-keep class uz.asakaziyo.app.AsakaQuranTileService { *; }
+-keep class uz.asakaziyo.app.AsakaAudioTileService { *; }
+-keep class uz.asakaziyo.app.AsakaPrayerTileService { *; }
+-keep class uz.asakaziyo.app.AsakaQiblaTileService { *; }
 -keep class uz.asakaziyo.app.data.AsakaOfflineSyncWorker { *; }
+-keep class uz.asakaziyo.app.data.** { *; }
 
 # AndroidX WebKit, SplashScreen, Media3, Biometric & Security
 -keep class androidx.webkit.** { *; }

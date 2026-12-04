@@ -22,7 +22,7 @@ import {
   TelegramLocale,
   TelegramUserRecord,
 } from '../types';
-import { TelegramApiClient } from '../api/telegramApiClient';
+import { TelegramApiClient, isUnreachableTelegramChatError } from '../api/telegramApiClient';
 import { TelegramRepository } from '../database/telegramRepository';
 import { CustomEmojiRegistry } from '../emoji/customEmojiRegistry';
 import { TelegramLogger } from '../middlewares/logger';
@@ -680,9 +680,16 @@ export class UnifiedSyncEngine {
 
           if (res.ok) {
             sent++;
-          } else if (res.error_code === 403) {
-            // User blocked the bot — respect Telegram policy and mark user blocked
-            await this.repository.saveUser({ ...user, isBlocked: true, updatedAt: new Date().toISOString() });
+          } else if (isUnreachableTelegramChatError(res)) {
+            // User blocked/deactivated the bot or chat not found — mark unreachable and skip
+            await this.repository.saveUser({
+              ...user,
+              isBlocked: true,
+              announcementsEnabled: false,
+              prayerNotificationsEnabled: false,
+              dailyWisdomEnabled: false,
+              updatedAt: new Date().toISOString(),
+            });
             ev.recipientsSkipped += 1;
           } else {
             failedCount++;

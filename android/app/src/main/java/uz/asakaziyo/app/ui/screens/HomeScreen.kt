@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Headphones
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -327,34 +329,96 @@ fun HomeScreen(
             }
         }
 
-        // 4. Native Android Modules Dock + Full Web App Parity Hub (27 Modules)
+        // 4. Native Android Modules Dock + Full Web App Parity Hub (34 Modules)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Islomiy Modullar & Xizmatlar", style = MaterialTheme.typography.titleSmall, color = palette.textSecondary)
+                Text(
+                    strings.pick("Islomiy Modullar & Xizmatlar", "Исломий Модуллар & Хизматлар", "Исламские модули и сервисы", "Islamic Modules & Services"),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.textSecondary
+                )
                 TextButton(onClick = { onOpenModule("all_services") }) {
-                    Text("Barchasi (27) →", color = palette.goldAccent, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        strings.pick("Barchasi (34) →", "Барчаси (34) →", "Все (34) →", "All (34) →"),
+                        color = palette.goldAccent,
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    HomeModuleTile("Qibla kompasi", "241° Sensor", Icons.Rounded.Explore, Modifier.weight(1f)) { onOpenModule("qibla") }
-                    HomeModuleTile("Tasbeh & Zikr", "${state.tasbehTotalToday} bugun", Icons.Rounded.TouchApp, Modifier.weight(1f)) { onOpenModule("tasbeh") }
+                    HomeModuleTile(
+                        strings.pick("Media Lenta v8", "Медиа Лента v8", "Медиа Лента v8", "Media Feed v8"),
+                        strings.pick("Reels · Galereya · Podkast", "Reels · Галерея · Подкаст", "Reels · Галерея · Подкасты", "Reels · Gallery · Audio"),
+                        Icons.Rounded.DynamicFeed,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("editorial") }
+                    HomeModuleTile(
+                        strings.pick("Hamjamiyat v8", "Ҳамжамият v8", "Сообщество v8", "Community v8"),
+                        strings.pick("Chat · Hikoya · Reyting", "Чат · Ҳикоя · Рейтинг", "Чат · Истории · Рейтинг", "Chat · Stories · Ranks"),
+                        Icons.Rounded.Forum,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("community") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    HomeModuleTile("Maqola & Eʼlon", "${state.centralDb.articles.size + state.centralDb.news.size} ta", Icons.AutoMirrored.Rounded.MenuBook, Modifier.weight(1f)) { onOpenModule("articles") }
-                    HomeModuleTile("Hamjamiyat", "Chat & Imom Q&A", Icons.Rounded.Forum, Modifier.weight(1f)) { onOpenModule("community") }
+                    HomeModuleTile(
+                        strings.qiblaCompass,
+                        strings.pick("Kaʼba yoʻnalishi", "Каъба йўналиши", "Направление Каабы", "Qibla Sensor"),
+                        Icons.Rounded.Explore,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("qibla") }
+                    HomeModuleTile(
+                        strings.tasbeh,
+                        "${state.tasbehTotalToday} ${strings.pick("bugun", "бугун", "сегодня", "today")}",
+                        Icons.Rounded.TouchApp,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("tasbeh") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    HomeModuleTile("Viktorina & Xatm", "30 Juz · Istiqomat", Icons.Rounded.Quiz, Modifier.weight(1f)) { onOpenModule("quiz") }
-                    HomeModuleTile("Kutubxona & Azon", "Kitob · Media · TV", Icons.Rounded.LibraryBooks, Modifier.weight(1f)) { onOpenModule("library") }
+                    HomeModuleTile(
+                        strings.pick("Maqola & Eʼlon", "Мақола & Эълон", "Статьи и новости", "Articles & News"),
+                        "${state.centralDb.articles.size + state.centralDb.news.size} ${strings.pick("ta", "та", "шт.", "items")}",
+                        Icons.AutoMirrored.Rounded.MenuBook,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("articles") }
+                    HomeModuleTile(
+                        strings.pick("Viktorina & Xatm", "Викторина & Хатм", "Викторина и Хатм", "Quiz & Khatm"),
+                        strings.pick("30 Juz · Istiqomat", "30 Жуз · Истиқомат", "30 Джуз · Истикама", "30 Juz · Istiqama"),
+                        Icons.Rounded.Quiz,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("quiz") }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    HomeModuleTile("Oflayn Markaz", "${state.downloadedTracks.size} audio · ${state.cachedMushafSurahs.size} sura", Icons.Rounded.CloudDone, Modifier.weight(1f)) { onOpenModule("offline") }
-                    HomeModuleTile("Barcha Xizmatlar", "Allomalar · Masjid · Admin", Icons.Rounded.Apps, Modifier.weight(1f)) { onOpenModule("all_services") }
+                    HomeModuleTile(
+                        strings.pick("Kutubxona & Azon", "Кутубхона & Азон", "Библиотека и Азан", "Library & TV"),
+                        strings.pick("Kitob · Media · TV", "Китоб · Медиа · TV", "Книги · Медиа · ТВ", "Books · Media · TV"),
+                        Icons.Rounded.LibraryBooks,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("library") }
+                    HomeModuleTile(
+                        strings.pick("Oflayn Markaz", "Офлайн Марказ", "Офлайн Центр", "Offline Center"),
+                        "${state.downloadedTracks.size} audio · ${state.cachedMushafSurahs.size} sura",
+                        Icons.Rounded.CloudDone,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("offline") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    HomeModuleTile(
+                        strings.pick("Yagona Kirish", "Ягона Кириш", "Единый вход", "Unified Auth"),
+                        if (state.unifiedAuth.isAuthenticated) state.unifiedAuth.displayName else "Telegram · Xodim",
+                        Icons.Rounded.VerifiedUser,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("auth") }
+                    HomeModuleTile(
+                        strings.pick("Barcha Xizmatlar", "Барча Хизматлар", "Все сервисы", "All Services"),
+                        strings.pick("Allomalar · Masjid · Admin", "Алломалар · Масжид · Админ", "Учёные · Мечети · Админ", "Scholars · Mosques · Admin"),
+                        Icons.Rounded.Apps,
+                        Modifier.weight(1f)
+                    ) { onOpenModule("all_services") }
                 }
             }
         }

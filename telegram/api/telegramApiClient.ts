@@ -36,6 +36,23 @@ import {
 export const TELEGRAM_WIDGET_MAX_RAW_BYTES = 32_768;
 export const TELEGRAM_WIDGET_MAX_ZLIB_BYTES = 4_096;
 
+export function isUnreachableTelegramChatError(res: {
+  error_code?: number;
+  description?: string;
+}): boolean {
+  if (!res) return false;
+  const desc = (res.description || '').toLowerCase();
+  return (
+    res.error_code === 403 ||
+    desc.includes('blocked') ||
+    desc.includes('deactivated') ||
+    desc.includes('chat not found') ||
+    desc.includes('user not found') ||
+    desc.includes('bot was kicked') ||
+    desc.includes('peer_id_invalid')
+  );
+}
+
 export interface SendMessageParams {
   chat_id: number | string;
   text: string;
@@ -175,7 +192,21 @@ export class TelegramApiClient {
           };
         }
         const isPollingConflict = method === 'getUpdates' && (parsed.error_code === 409 || response.status === 409);
-        if (!isPollingConflict) {
+        const isOutboundSend =
+          method.startsWith('send') || method === 'copyMessage' || method === 'forwardMessage';
+        const isUnreachableChat =
+          isOutboundSend &&
+          isUnreachableTelegramChatError({
+            error_code: parsed.error_code || response.status,
+            description: desc,
+          });
+        if (isUnreachableChat) {
+          this.logger.debug(`Telegram API ${method} skipped unreachable chat`, {
+            status: response.status,
+            errorCode: parsed.error_code,
+            description: parsed.description,
+          });
+        } else if (!isPollingConflict) {
           this.logger.warn(`Telegram API ${method} failed`, {
             status: response.status,
             errorCode: parsed.error_code,
