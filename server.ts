@@ -6973,8 +6973,17 @@ async function handleAndroidReleaseInfoRequest(req: Request, res: Response) {
   const forceRefresh = req.query.refresh === '1';
   const checkGitHub = req.query.checkGitHub !== '0';
   const release = await resolveCurrentAndroidRelease({ checkGitHub, forceRefresh });
+  const rawPlayStoreUrl = (process.env.GOOGLE_PLAY_STORE_URL || '').trim();
+  const rawPlayTestingUrl = (process.env.GOOGLE_PLAY_TESTING_URL || '').trim();
+  const playStoreUrl = rawPlayStoreUrl.startsWith('https://play.google.com/') ? rawPlayStoreUrl : undefined;
+  const playTestingUrl = rawPlayTestingUrl.startsWith('https://play.google.com/') ? rawPlayTestingUrl : undefined;
   // Never leak server filesystem path in public JSON API response
-  const publicRelease = { ...release, localFilePath: undefined };
+  const publicRelease = {
+    ...release,
+    ...(playStoreUrl ? { playStoreUrl } : {}),
+    ...(playTestingUrl ? { playTestingUrl } : {}),
+    localFilePath: undefined,
+  };
   return res.status(200).json({
     success: true,
     ...publicRelease,

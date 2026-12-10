@@ -376,22 +376,39 @@ jobs:
             fs.writeFileSync('release-output/apk_release_metadata.json', JSON.stringify(meta, null, 2) + '\n');
           "
 
+          if [ -n "$GITHUB_STEP_SUMMARY" ]; then
+            {
+              echo "## ASAKA ZIYO Unified Android TWA v${APP_VER} (Build ${APP_CODE})"
+              echo ""
+              if [ "$SIGNED_BOOL" = "true" ]; then
+                echo "- **Status:** Official Signed Release Verified"
+                echo "- **Signing Certificate SHA-256:** \`${CERT_SHA}\`"
+                echo "- **APK:** \`${APK_NAME}\` (\`${APK_SHA}\`)"
+                echo "- **AAB:** \`${AAB_NAME}\` (\`${AAB_SHA}\`)"
+              else
+                echo "- **Status:** Compile & Structure Verification Only (NOT a signed release)"
+                echo "- **Reason:** Signing secrets are not configured in GitHub Actions; unsigned binaries are never published as official releases."
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
           rm -f android-twa/keystore.properties "$RUNNER_TEMP/asaka-ziyo-release.jks"
           ls -lh release-output/
 
-      - name: 16a. Upload TWA APK artifact
+      - name: 16a. Upload verified signed TWA APK artifact
+        if: steps.verify.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Asaka-Ziyo-v9.0.0-twa-apk
-          path: release-output/*.apk
+          path: release-output/ASAKA_ZIYO_v9.0.0.apk
           retention-days: 90
 
-      - name: 16b. Upload signed TWA AAB artifact (Google Play)
-        if: steps.package.outputs.has_signed_aab == 'true'
+      - name: 16b. Upload verified signed TWA AAB artifact (Google Play)
+        if: steps.verify.outputs.signed == 'true' && steps.package.outputs.has_signed_aab == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Asaka-Ziyo-v9.0.0-twa-aab
-          path: release-output/*.aab
+          path: release-output/ASAKA_ZIYO_v9.0.0.aab
           retention-days: 90
 
       - name: 16c. Upload Release Metadata & Checksums

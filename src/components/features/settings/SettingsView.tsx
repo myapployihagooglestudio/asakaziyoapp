@@ -842,17 +842,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                    {getLocalizedText('ASAKA ZIYO Mobil Ilova (Unified Android TWA & PWA)')}
+                    {getLocalizedText('ASAKA ZIYO Mobil Ilova (PWA & Android)')}
                   </h3>
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#c5a869] text-[#071614]">
-                    {apkInfo.apkAvailable
+                    {apkInfo.apkAvailable && apkInfo.signed && apkInfo.apksignerVerified
                       ? `v${apkInfo.version} (Build ${apkInfo.buildCode})`
-                      : 'Target TWA v9.0.0 (Build 900)'}
+                      : 'PWA · Oflayn tayyor'}
                   </span>
                 </div>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   {getLocalizedText(
-                    'Web App bilan 100% yagona mahsulot: Trusted Web Activity (Android 7.0–16, API 24–36) va tezkor oflayn PWA ilova'
+                    'Android, iOS va kompyuterda toʻliq ekranli mustaqil ilova sifatida oʻrnating — oflayn kesh va avtomatik yangilanish bilan'
                   )}
                 </p>
               </div>
@@ -872,11 +872,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="p-3.5 rounded-xl bg-stone-100/70 dark:bg-black/20 border border-stone-200 dark:border-white/5 text-xs space-y-1.5">
             <div className="flex justify-between gap-2">
-              <span className="text-stone-500">{getLocalizedText('Serverdagi tasdiqlangan APK:')}</span>
+              <span className="text-stone-500">{getLocalizedText('Oʻrnatish turi:')}</span>
               <span className="font-mono text-stone-800 dark:text-stone-200 text-right">
-                {apkInfo.apkAvailable
+                {apkInfo.apkAvailable && apkInfo.signed && apkInfo.apksignerVerified
                   ? `${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename} (${apkInfo.fileSizeDisplay})`
-                  : getLocalizedText('CI/CD imzolash kutilmoqda (PWA tayyor)')}
+                  : getLocalizedText('Tezkor PWA Ilova (1-klik oʻrnatish)')}
               </span>
             </div>
             <div className="flex justify-between gap-2">
@@ -888,7 +888,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex justify-between gap-2">
               <span className="text-stone-500">{getLocalizedText('Sinxronizatsiya va oflayn:')}</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                {getLocalizedText('100% Web App parity + oflayn kesh')}
+                {getLocalizedText('100% oflayn kesh va real-time sinxronizatsiya')}
               </span>
             </div>
           </div>
@@ -898,7 +898,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={() => {
                 if (onOpenInstallModal) {
                   onOpenInstallModal();
-                } else if (apkInfo.apkAvailable) {
+                } else if (apkInfo.apkAvailable && apkInfo.signed && apkInfo.apksignerVerified) {
                   void triggerApkDownload(
                     apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v9.0.0.apk'
                   );
@@ -909,9 +909,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <Download className="w-4 h-4" />
               <span>
                 {getLocalizedText(
-                  apkInfo.apkAvailable
+                  apkInfo.apkAvailable && apkInfo.signed && apkInfo.apksignerVerified
                     ? `Ilova va APK v${apkInfo.version} Markazi`
-                    : 'PWA / Android Oʻrnatish Markazi'
+                    : 'Ilovani Oʻrnatish Markazi (PWA)'
                 )}
               </span>
             </button>

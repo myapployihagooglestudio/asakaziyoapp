@@ -20,6 +20,9 @@ android/app/google-services.json
 android/app/build/
 android/.gradle/
 android/app/src/main/assets/public/
+android-twa/keystore.properties
+android-twa/app/build/
+android-twa/.gradle/
 data/release/*.aab
 public/*.apk
 public/*.aab

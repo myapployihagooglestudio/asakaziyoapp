@@ -128,11 +128,31 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
   const [selectedQuality, setSelectedQuality] = useState<AudioDownloadQuality>('128kbps');
   const [isSyncingNow, setIsSyncingNow] = useState(false);
 
+  const hasVerifiedApk = Boolean(
+    apkInfo.apkAvailable &&
+      apkInfo.signed &&
+      apkInfo.apksignerVerified &&
+      apkInfo.sizeBytes >= 65536
+  );
+  const verifiedPlayUrl =
+    apkInfo.playStoreUrl && apkInfo.playStoreUrl.startsWith('https://play.google.com/')
+      ? apkInfo.playStoreUrl
+      : apkInfo.playTestingUrl && apkInfo.playTestingUrl.startsWith('https://play.google.com/')
+      ? apkInfo.playTestingUrl
+      : '';
+  const hasOfficialAndroidDistribution = hasVerifiedApk || Boolean(verifiedPlayUrl);
+
   useEffect(() => {
     if (isOpen) {
       fetchVerifiedApkInfo().then((info) => setApkInfo(info));
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (activeTab === 'apk' && !hasOfficialAndroidDistribution) {
+      setActiveTab('pwa');
+    }
+  }, [activeTab, hasOfficialAndroidDistribution]);
 
   useEffect(() => {
     const unsub = subscribeToOfflineManager((stats, tasks) => {
@@ -282,18 +302,20 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
             <span>Oflayn Yuklamalar ({offlineStats.formattedSize})</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('apk')}
-            className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'apk'
-                ? 'border-[#c9a84c] text-[#c9a84c]'
-                : 'border-transparent text-stone-400 hover:text-stone-200'
-            }`}
-          >
-            <Download className="w-4 h-4" />
-            <span>Android (TWA / APK)</span>
-          </button>
+          {hasOfficialAndroidDistribution && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('apk')}
+              className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'apk'
+                  ? 'border-[#c9a84c] text-[#c9a84c]'
+                  : 'border-transparent text-stone-400 hover:text-stone-200'
+              }`}
+            >
+              <Download className="w-4 h-4" />
+              <span>{verifiedPlayUrl && !hasVerifiedApk ? 'Google Play' : 'Android (APK)'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -309,58 +331,39 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
           </button>
         </div>
 
-        {/* TAB 1: REAL SIGNED ANDROID APK DOWNLOAD */}
-        {activeTab === 'apk' && (
+        {/* TAB 1: VERIFIED OFFICIAL ANDROID DISTRIBUTION (ONLY SHOWN WHEN VERIFIED) */}
+        {activeTab === 'apk' && hasOfficialAndroidDistribution && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-[#071a14] border border-[#c9a84c]/35 space-y-4">
               <div className="flex items-start gap-3">
                 <ShieldCheck className="w-6 h-6 text-[#c9a84c] shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <h4 className="font-bold text-white text-sm">
-                    {getLocalized(`ASAKA ZIYO Android v${apkInfo.version} (Build ${apkInfo.buildCode} · ${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename})`)}
+                    {getLocalized(`ASAKA ZIYO Android v${apkInfo.version} (Build ${apkInfo.buildCode})`)}
                   </h4>
                   <p className="text-xs text-stone-300 leading-relaxed">
                     {getLocalized(
-                      apkInfo.apkAvailable && apkInfo.signed
-                        ? "Haqiqiy Gradle orqali kompilatsiya qilingan, RSA-4096 imzolangan va SHA-256 tekshiruvidan oʻtgan rasmiy Android TWA APK (Android 7.0–16, API 24–36). Telefoningizga toʻgʻridan-toʻgʻri HTTPS orqali yuklab olib oʻrnating."
-                        : apkInfo.statusMessageUz ||
-                            `ASAKA ZIYO Unified Android TWA v${apkInfo.version || '9.0.0'} (Build ${apkInfo.buildCode || 900}) kompilatsiya qilingan; rasmiy RSA-4096 production keystore bilan imzolangach toʻgʻridan-toʻgʻri yuklab olish ochiladi.`
+                      hasVerifiedApk
+                        ? "Rasmiy imzolangan va SHA-256 tekshiruvidan oʻtgan Android ilovasi (Android 7.0–16, API 24–36). Telefoningizga toʻgʻridan-toʻgʻri HTTPS orqali yuklab olib oʻrnating."
+                        : "ASAKA ZIYO rasmiy Android ilovasini Google Play orqali xavfsiz oʻrnating."
                     )}
                   </p>
                 </div>
               </div>
 
-              {apkInfo.upcomingVersion && apkInfo.upcomingStatus === 'awaiting_ci_artifact' && apkInfo.apkAvailable && (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-amber-100 text-xs leading-relaxed flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
-                  <span>
-                    {getLocalized(
-                      apkInfo.upcomingMessageUz ||
-                        `v${apkInfo.upcomingVersion} (Build ${apkInfo.upcomingBuildCode || 900}) relizi CI/CD imzolash bosqichida. Hozirda tasdiqlangan v${apkInfo.version} APK yuklab olish uchun ochiq.`
-                    )}
-                  </span>
-                </div>
-              )}
-
               {/* Binary Integrity Badges */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{apkInfo.buildCode >= 900 ? `Unified TWA v${apkInfo.version}` : `Tasdiqlangan v${apkInfo.version}`}</span>
+                  <span>{`Tasdiqlangan v${apkInfo.version}`}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>API 24 – API 36</span>
                 </div>
-                <div
-                  className={`p-2.5 rounded-xl bg-[#04120e] border flex items-center gap-1.5 ${
-                    apkInfo.signed
-                      ? 'border-emerald-500/30 text-emerald-300'
-                      : 'border-amber-500/40 text-amber-300'
-                  }`}
-                >
+                <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <Lock className="w-3.5 h-3.5 shrink-0" />
-                  <span>{apkInfo.signed ? 'RSA-4096 Imzolangan' : 'RSA-4096 imzo kutilmoqda'}</span>
+                  <span>Rasmiy imzolangan</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <Cpu className="w-3.5 h-3.5 shrink-0" />
@@ -368,8 +371,20 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                 </div>
               </div>
 
-              {/* Primary Download Action */}
-              {apkInfo.apkAvailable && apkInfo.signed && apkInfo.sizeBytes >= 65536 ? (
+              {/* Primary Official Download Action */}
+              {verifiedPlayUrl && (
+                <a
+                  href={verifiedPlayUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold tracking-wider uppercase shadow-xl transition-colors"
+                >
+                  <Smartphone className="w-5 h-5" />
+                  <span>Google Play orqali oʻrnatish</span>
+                </a>
+              )}
+
+              {hasVerifiedApk && (
                 <div className="space-y-2">
                   <Button
                     variant="primary"
@@ -393,28 +408,6 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                     >
                       {apkInfo.canonicalDownloadFilename || apkInfo.apkFilename}
                     </a>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3.5 rounded-xl bg-amber-950/50 border border-amber-500/40 space-y-3">
-                  <div className="flex items-start gap-2.5 text-amber-200 text-xs leading-relaxed">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-                    <span>
-                      {getLocalized(
-                        `ASAKA ZIYO Unified Android TWA v${apkInfo.version || '9.0.0'} (Build ${apkInfo.buildCode || 900}) APK va AAB Gradle orqali kompilatsiya qilingan, ammo rasmiy RSA-4096 production keystore bilan imzolangan fayl hali nashr qilinmagan. Imzolanmagan APK tarqatilmaydi — hoziroq bir xil imkoniyatlarga ega PWA ilovasini oʻrnatishingiz mumkin.`
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Button
-                      variant="primary"
-                      size="md"
-                      onClick={() => setActiveTab('pwa')}
-                      className="flex-1 justify-center text-xs font-bold cursor-pointer"
-                    >
-                      <Smartphone className="w-4 h-4 mr-1.5" />
-                      <span>Tezkor PWA Ilova Sifatida Oʻrnatish</span>
-                    </Button>
                   </div>
                 </div>
               )}
@@ -702,12 +695,18 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-white/10 flex flex-col sm:flex-row gap-2">
-                  <Button variant="secondary" size="md" onClick={() => setActiveTab('apk')} className="flex-1 justify-center">
-                    <Download className="w-4 h-4 mr-2" />
-                    <span>Android APK v{apkInfo.version} Yuklab Olish</span>
-                  </Button>
-                </div>
+                {hasOfficialAndroidDistribution && (
+                  <div className="pt-2 border-t border-white/10 flex flex-col sm:flex-row gap-2">
+                    <Button variant="secondary" size="md" onClick={() => setActiveTab('apk')} className="flex-1 justify-center">
+                      <Download className="w-4 h-4 mr-2" />
+                      <span>
+                        {verifiedPlayUrl && !hasVerifiedApk
+                          ? 'Google Play orqali oʻrnatish'
+                          : `Android APK v${apkInfo.version} Yuklab Olish`}
+                      </span>
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 

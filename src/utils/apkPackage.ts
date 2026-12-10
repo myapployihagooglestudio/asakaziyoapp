@@ -34,6 +34,8 @@ export interface APKReleaseInfo {
   minAndroid: string;
   downloadUrl: string;
   remoteApkUrl?: string;
+  playStoreUrl?: string;
+  playTestingUrl?: string;
   axmlVerified: boolean;
   dexVerified: boolean;
   resourcesArscVerified: boolean;
