@@ -1,17 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { DhikrItem, NavigationTab, SupportedLocale } from '../../../types';
 import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
-import {
-  GeometricPattern,
-  IslamicMihrabArch,
-} from '../../ui/GeometricPattern';
 import { PageHero } from '../../ui/PageHero';
 import {
   AnimatedProgressRing,
-  ScrollReveal,
   StaggerCard,
   StaggerGrid,
 } from '../../ui/MotionPrimitives';
@@ -69,6 +64,7 @@ export const DhikrView: React.FC<DhikrViewProps> = ({
   soundEnabled,
 }) => {
   const { t, i18n } = useTranslation();
+  const prefersReduced = useReducedMotion();
   const currentLocale = (i18n.language as SupportedLocale) || 'uz-Latn';
 
   const [dhikrs, setDhikrs] = useState<DhikrItem[]>(() => getStoredDhikrs().filter(isPubliclyPublished));
@@ -388,76 +384,96 @@ export const DhikrView: React.FC<DhikrViewProps> = ({
           </Card>
         </div>
 
-        {/* Right Column: Dhikrs Library (7 cols) */}
+        {/* Right Column: Maghrib-Routine Distraction-Free Sanctuary Dhikr List (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          {/* Categories */}
-          <div className="flex flex-wrap gap-2">
+          {/* Spring Category Tabs */}
+          <div className="flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-[#EFECE3] dark:bg-[#091410] border border-[#064E3B]/10 dark:border-white/[0.08]">
             {categories.map((c) => {
               const isSelected = selectedCategory === c.id;
               return (
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => setSelectedCategory(c.id)}
-                  className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl border transition-all cursor-pointer ${
+                  onClick={() => {
+                    triggerTactileHaptic(6);
+                    setSelectedCategory(c.id);
+                  }}
+                  className={`relative px-4 py-2 min-h-[40px] text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
                     isSelected
-                      ? 'border-[#064E3B] dark:border-[#10B981] bg-[#064E3B] dark:bg-[#10B981] text-white dark:text-[#04140F]'
-                      : 'border-[#064E3B]/[0.1] dark:border-white/[0.08] bg-white dark:bg-[#0B1411] text-[#334F46] dark:text-[#D4DDD8] hover:border-[#10B981]/45'
+                      ? 'text-[#F7F4EC] dark:text-[#050A08]'
+                      : 'text-[#334F46] dark:text-[#A4B9B1] hover:text-[#091813] dark:hover:text-[#F5F2EA]'
                   }`}
                 >
-                  {c.label}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="dhikr-category-active"
+                      transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-xl bg-[#064E3B] dark:bg-[#C8A85E] shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{c.label}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* List of Dhikrs */}
-          <StaggerGrid className="space-y-3" staggerDelay={0.03}>
-            {filteredDhikrs.map((dhikr) => {
-              const isSelected = activeDhikr.id === dhikr.id;
-              const title = getLocalizedText(dhikr.titleUz);
-              const translit = getLocalizedText(dhikr.transliterationUz);
+          {/* Maghrib-Routine Single-Elevation Hairline List */}
+          <Card className="px-4 sm:px-6 py-2">
+            <StaggerGrid className="divide-y divide-[#091813]/[0.075] dark:divide-white/[0.08]" staggerDelay={0.025}>
+              {filteredDhikrs.map((dhikr) => {
+                const isSelected = activeDhikr.id === dhikr.id;
+                const title = getLocalizedText(dhikr.titleUz);
+                const translit = getLocalizedText(dhikr.transliterationUz);
 
-              return (
-                <StaggerCard key={dhikr.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerTactileHaptic(6);
-                      setActiveDhikr(dhikr);
-                      setCount(0);
-                    }}
-                    className={`w-full text-left p-5 rounded-2xl border transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-[#10B981]/60 bg-[#064E3B]/[0.06] dark:bg-[#10B981]/10 shadow-xs'
-                        : 'az-liquid-glass hover:border-[#10B981]/40'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-xs text-[#5F776F] dark:text-[#8FA69D] mb-2">
-                      <span className="font-semibold text-[#064E3B] dark:text-[#C8A85E]">
-                        {getLocalizedText(dhikr.categoryTitleUz)}
-                      </span>
-                      <span className="az-type-numeric font-bold text-[#064E3B] dark:text-emerald-300">
-                        {dhikr.targetCount}×
-                      </span>
-                    </div>
+                return (
+                  <StaggerCard key={dhikr.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerTactileHaptic(6);
+                        setActiveDhikr(dhikr);
+                        setCount(0);
+                      }}
+                      className={`w-full text-left py-4 sm:py-5 px-3 -mx-3 rounded-2xl transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#064E3B]/[0.06] dark:bg-[#10B981]/[0.11]'
+                          : 'hover:bg-[#EFECE3]/60 dark:hover:bg-white/[0.03]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0 flex items-center gap-2.5">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              isSelected ? 'bg-[#064E3B] dark:bg-[#DFC37E]' : 'bg-[#064E3B]/20 dark:bg-white/20'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <h4 className="font-serif text-base sm:text-lg font-bold text-[#091813] dark:text-[#F5F2EA] truncate">
+                            {title}
+                          </h4>
+                        </div>
+                        <span className="az-type-numeric text-sm font-extrabold text-[#064E3B] dark:text-[#DFC37E] shrink-0">
+                          {dhikr.targetCount}×
+                        </span>
+                      </div>
 
-                    <h4 className="text-sm font-display font-bold text-[#091813] dark:text-[#F7F4EC] mb-1">
-                      {title}
-                    </h4>
+                      <p dir="rtl" className="font-arabic text-xl sm:text-2xl text-[#091813] dark:text-[#F5F2EA] text-right my-2 leading-loose">
+                        {dhikr.textAr}
+                      </p>
 
-                    <p dir="rtl" className="font-arabic text-lg text-[#091813] dark:text-[#F7F4EC] text-right my-1.5">
-                      {dhikr.textAr}
-                    </p>
-
-                    <p className="text-xs text-[#5F776F] dark:text-[#8FA69D] italic line-clamp-1">
-                      {translit}
-                    </p>
-                  </button>
-                </StaggerCard>
-              );
-            })}
-          </StaggerGrid>
+                      <div className="flex items-center justify-between gap-3 text-xs text-[#556C64] dark:text-[#8FA79E]">
+                        <span className="italic line-clamp-1">{translit}</span>
+                        <span className="shrink-0 font-semibold text-[#8C6D32] dark:text-[#C8A85E]">
+                          {getLocalizedText(dhikr.categoryTitleUz)}
+                        </span>
+                      </div>
+                    </button>
+                  </StaggerCard>
+                );
+              })}
+            </StaggerGrid>
+          </Card>
         </div>
       </div>
     </div>

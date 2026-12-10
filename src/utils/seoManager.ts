@@ -25,6 +25,11 @@ const ROUTE_DEFAULT_SEO: Record<string, { title: string; description: string; og
     description:
       'ASAKA ZIYO platformasidagi barcha boʻlimlar: Qurʼon, Hifz, Namoz vaqtlari, Hadis, Zikr, Medialar, AI Ustoz va shaxsiy xizmatlar.',
   },
+  ziyo_life: {
+    title: 'ZIYO Raqamli Hayot — Booking, Languages, Mahalla, Volunteer, Kids, Finance & Vault | ASAKA ZIYO',
+    description:
+      'ASAKA ZIYO raqamli xizmatlar ekotizimi: onlayn bron, til kurslari, mahalla hamkorligi, koʻngillilar, bolalar taʼlimi, shaxsiy budjet va AES-256 shifrlangan ombor.',
+  },
   quran: {
     title: 'Qurʼoni Karim — Oʻqish, Tafsir va Audio Tilovatlar | ASAKA ZIYO',
     description:

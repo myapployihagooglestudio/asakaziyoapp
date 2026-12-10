@@ -125,12 +125,12 @@ async function main() {
   });
 
   // 3. Android TWA Module Configuration Audits
-  await test('android-twa/app/build.gradle defines API 36, minSdk 24, version 7.1.0 (701), uz.asakaziyo.app', async () => {
+  await test('android-twa/app/build.gradle defines API 36, minSdk 24, version 9.0.0 (900), uz.asakaziyo.app', async () => {
     const gradle = fs.readFileSync(path.join(ROOT, 'android-twa/app/build.gradle'), 'utf8');
     const rootGradle = fs.readFileSync(path.join(ROOT, 'android-twa/build.gradle'), 'utf8');
     assert.match(gradle, /applicationId\s+['"]uz\.asakaziyo\.app['"]/);
-    assert.match(gradle, /versionCode\s+701/);
-    assert.match(gradle, /versionName\s+['"]7\.1\.0['"]/);
+    assert.match(gradle, /versionCode\s+900/);
+    assert.match(gradle, /versionName\s+['"]9\.0\.0['"]/);
     assert.match(gradle, /debuggable\s+false/);
     assert.match(rootGradle, /compileSdkVersion\s*=\s*36/);
     assert.match(rootGradle, /targetSdkVersion\s*=\s*36/);
@@ -160,14 +160,14 @@ async function main() {
     }
   });
 
-  await test('android-twa has Gradle wrapper (8.9) and launcher mipmap icons', async () => {
+  await test('android-twa has Gradle wrapper (8.11.1) and launcher mipmap icons', async () => {
     assert.ok(fs.existsSync(path.join(ROOT, 'android-twa/gradlew')));
     assert.ok(fs.existsSync(path.join(ROOT, 'android-twa/gradle/wrapper/gradle-wrapper.jar')));
     const wrapperProps = fs.readFileSync(
       path.join(ROOT, 'android-twa/gradle/wrapper/gradle-wrapper.properties'),
       'utf8',
     );
-    assert.match(wrapperProps, /gradle-8\.9/);
+    assert.match(wrapperProps, /gradle-8\.11\.1/);
     assert.ok(
       fs.existsSync(
         path.join(ROOT, 'android-twa/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'),

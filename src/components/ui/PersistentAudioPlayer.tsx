@@ -115,7 +115,7 @@ export const PersistentAudioPlayer: React.FC = () => {
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed bottom-[86px] lg:bottom-5 right-3 left-3 sm:left-auto sm:w-[444px] z-40 rounded-[28px] az-liquid-glass-elevated !bg-[#07120E]/92 text-[#F7F4EC] border border-white/[0.15] shadow-[0_28px_72px_-14px_rgba(0,0,0,0.88)] overflow-hidden"
+        className="fixed bottom-[86px] lg:bottom-5 right-3 left-3 sm:left-auto sm:w-[444px] z-40 rounded-[26px] bg-gradient-to-br from-[#0B251B]/95 via-[#071812]/96 to-[#040E0B]/98 backdrop-blur-2xl text-[#F7F5EE] border border-white/[0.14] shadow-[0_28px_72px_-14px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,255,255,0.16)] overflow-hidden"
         role="region"
         aria-label="Global Azon va Audio Pleyer"
       >

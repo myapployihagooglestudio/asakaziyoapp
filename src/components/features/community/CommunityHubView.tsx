@@ -33,6 +33,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { MorphingTabs } from '../../ui/MotionPrimitives';
 import type {
   ChatAttachment,
   ChatMessage,
@@ -471,36 +472,36 @@ const CommunityHubInner: React.FC<CommunityHubViewProps> = ({ onNavigatePath }) 
     .map(([, name]) => name);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-10">
-      {/* Header Banner */}
-      <div className="rounded-3xl border border-[#064E3B]/15 dark:border-white/10 bg-gradient-to-br from-[#064E3B] via-[#0A3A2C] to-[#0D261F] text-[#F7F4EC] p-5 sm:p-6 shadow-md">
+    <div className="max-w-7xl mx-auto space-y-5 pb-12">
+      {/* Header Banner — IQRA Sanctuary */}
+      <div className="az-iqra-hero rounded-[28px] border border-[#E3CC93]/22 text-[#F4F1EA] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C8A85E]">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#E3CC93]">
               <Users className="w-4 h-4" />
               <span>ASAKA ZIYO Ijtimoiy Ekotizimi</span>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold">Hamjamiyat</h1>
-            <p className="text-xs sm:text-sm text-[#D6E2DC] max-w-2xl">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">Hamjamiyat</h1>
+            <p className="text-xs sm:text-sm text-[#D6E2DC] max-w-2xl leading-relaxed">
               Guruh chatlari, shaxsiy xabarlar, Stories, foydali tadbirlar va AI Moderator himoyasidagi sogʻlom muloqot maydoni.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{onlineUserIds.length} onlayn</span>
-            </span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-white/[0.08] border border-white/[0.12] text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
+              <span className="font-mono-numbers">{onlineUserIds.length} onlayn</span>
+            </div>
             {me && (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#C8A85E]/20 border border-[#C8A85E]/40 text-[#F4D992] text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#E3CC93]/18 border border-[#E3CC93]/35 text-[#F4D992] text-xs font-bold">
                 <Trophy className="w-3.5 h-3.5" />
                 <span className="font-mono-numbers">{me.pointsTotal} ball</span>
-              </span>
+              </div>
             )}
             {onNavigatePath && (
               <button
                 type="button"
                 onClick={() => onNavigatePath('/ask-imam')}
-                className="px-3.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-xs font-semibold cursor-pointer"
+                className="min-h-[40px] px-4 py-2 rounded-2xl bg-white/[0.12] hover:bg-white/[0.2] border border-white/[0.12] text-xs font-semibold transition-colors cursor-pointer"
               >
                 Imomdan soʻrash →
               </button>
@@ -511,8 +512,8 @@ const CommunityHubInner: React.FC<CommunityHubViewProps> = ({ onNavigatePath }) 
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-20 lg:bottom-6 right-4 z-[110] max-w-sm px-4 py-3 rounded-2xl bg-[#064E3B] text-white border border-[#C8A85E]/50 shadow-xl text-xs font-semibold flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#C8A85E] shrink-0" />
+        <div className="fixed bottom-24 lg:bottom-6 right-4 z-[110] max-w-sm px-4 py-3 rounded-2xl az-iqra-hero text-[#F4F1EA] border border-[#E3CC93]/40 shadow-2xl text-xs font-semibold flex items-center gap-2.5">
+          <Sparkles className="w-4 h-4 text-[#E3CC93] shrink-0" />
           <span>{toast}</span>
         </div>
       )}
@@ -525,39 +526,25 @@ const CommunityHubInner: React.FC<CommunityHubViewProps> = ({ onNavigatePath }) 
         onNavigatePath={onNavigatePath}
       />
 
-      {/* Community Sub-Navigation */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {[
-          { id: 'chats', label: 'Chatlar va Guruhlar', icon: MessageSquare },
-          { id: 'users', label: 'Foydalanuvchilar & DM', icon: Users },
-          { id: 'stories', label: 'Stories & Arxiv', icon: Archive },
-          { id: 'ranking', label: 'Faollik Reytingi', icon: Trophy },
-          { id: 'events', label: 'Tadbirlar', icon: Calendar },
+      {/* Community Sub-Navigation — Framer Motion Spring Tabs */}
+      <MorphingTabs
+        items={[
+          { id: 'chats', label: 'Chatlar va Guruhlar', icon: <MessageSquare className="w-4 h-4" /> },
+          { id: 'users', label: 'Foydalanuvchilar & DM', icon: <Users className="w-4 h-4" /> },
+          { id: 'stories', label: 'Stories & Arxiv', icon: <Archive className="w-4 h-4" /> },
+          { id: 'ranking', label: 'Faollik Reytingi', icon: <Trophy className="w-4 h-4" /> },
+          { id: 'events', label: 'Tadbirlar', icon: <Calendar className="w-4 h-4" /> },
           {
             id: 'settings',
-            label: unreadNotifs > 0 ? `Bildirishnomalar (${unreadNotifs})` : 'Sozlamalar',
-            icon: unreadNotifs > 0 ? Bell : Settings,
+            label: unreadNotifs > 0 ? 'Bildirishnomalar' : 'Sozlamalar',
+            count: unreadNotifs > 0 ? unreadNotifs : undefined,
+            icon: unreadNotifs > 0 ? <Bell className="w-4 h-4" /> : <Settings className="w-4 h-4" />,
           },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = subTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setSubTab(tab.id as CommunitySubTab)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[#064E3B] text-white dark:bg-[#C8A85E] dark:text-[#071410] shadow-sm'
-                  : 'bg-white dark:bg-[#0B1C16] border border-[#064E3B]/12 dark:border-white/10 text-[#1F352E] dark:text-[#D5E1DC] hover:border-[#064E3B]/35'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+        ]}
+        activeId={subTab}
+        onChange={(id) => setSubTab(id as CommunitySubTab)}
+        layoutId="community-hub-subtabs"
+      />
 
       {/* ================================================================ */}
       {/* TAB 1: REAL-TIME CHATS & GROUPS                                  */}
@@ -566,24 +553,24 @@ const CommunityHubInner: React.FC<CommunityHubViewProps> = ({ onNavigatePath }) 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[600px]">
           {/* Left Pane: Groups & DMs */}
           <div
-            className={`lg:col-span-4 rounded-2xl border border-[#064E3B]/12 dark:border-white/10 bg-white dark:bg-[#0B1C16] flex flex-col overflow-hidden ${
+            className={`lg:col-span-4 az-leafora-panel rounded-[24px] flex flex-col overflow-hidden ${
               mobileShowChat ? 'hidden lg:flex' : 'flex'
             }`}
           >
-            <div className="p-3.5 border-b border-[#064E3B]/10 dark:border-white/10 space-y-2.5">
+            <div className="p-3.5 border-b border-[#064E3B]/[0.07] dark:border-white/[0.07] space-y-2.5">
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B7068] dark:text-[#8DA399]" />
                 <input
                   type="text"
                   value={groupSearch}
                   onChange={(e) => setGroupSearch(e.target.value)}
                   placeholder="Guruh yoki suhbat qidirish..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-stone-50 dark:bg-[#071510] border border-stone-200 dark:border-white/10 text-xs focus:outline-none focus:border-[#064E3B]"
+                  className="w-full min-h-[42px] pl-10 pr-3.5 py-2 rounded-2xl bg-[#F7F5EE] dark:bg-[#07120E] border border-[#064E3B]/[0.09] dark:border-white/[0.08] text-xs text-[#0D1A15] dark:text-[#F4F1EA] placeholder:text-[#5B7068] dark:placeholder:text-[#8DA399] focus:outline-none focus:border-[#064E3B] dark:focus:border-[#E3CC93]"
                 />
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-stone-100 dark:divide-white/[0.06]">
+            <div className="flex-1 overflow-y-auto divide-y divide-[#064E3B]/[0.06] dark:divide-white/[0.06]">
               {filteredGroups.map((g) => {
                 const selected = g.id === activeGroupId;
                 return (
@@ -594,29 +581,35 @@ const CommunityHubInner: React.FC<CommunityHubViewProps> = ({ onNavigatePath }) 
                       setActiveGroupId(g.id);
                       setMobileShowChat(true);
                     }}
-                    className={`w-full text-left p-3.5 transition-colors cursor-pointer ${
+                    className={`w-full min-h-[64px] text-left px-4 py-3.5 transition-colors cursor-pointer ${
                       selected
-                        ? 'bg-[#064E3B]/10 dark:bg-[#C8A85E]/15 border-l-4 border-[#064E3B] dark:border-[#C8A85E]'
-                        : 'hover:bg-stone-50 dark:hover:bg-white/[0.03]'
+                        ? 'bg-[#064E3B]/[0.09] dark:bg-[#E3CC93]/[0.12]'
+                        : 'hover:bg-[#064E3B]/[0.04] dark:hover:bg-white/[0.03]'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-2.5">
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-bold text-[#091813] dark:text-[#F7F4EC] truncate">
+                          <span
+                            className={`text-sm font-bold truncate ${
+                              selected
+                                ? 'text-[#064E3B] dark:text-[#E3CC93]'
+                                : 'text-[#0D1A15] dark:text-[#F4F1EA]'
+                            }`}
+                          >
                             {g.title}
                           </span>
-                          {g.isOfficial && <ShieldCheck className="w-3.5 h-3.5 text-[#064E3B] dark:text-[#C8A85E] shrink-0" />}
+                          {g.isOfficial && <ShieldCheck className="w-3.5 h-3.5 text-[#064E3B] dark:text-[#E3CC93] shrink-0" />}
                         </div>
-                        <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate mt-0.5">
+                        <p className="text-[11px] text-[#5B7068] dark:text-[#8DA399] truncate mt-0.5">
                           {g.lastMessagePreview || g.description}
                         </p>
                       </div>
                       <div className="flex flex-col items-end gap-1 shrink-0">
-                        <span className="text-[10px] font-mono-numbers text-stone-400">
+                        <span className="text-[10px] font-mono-numbers text-[#5B7068] dark:text-[#8DA399]">
                           {formatTashkentTime(g.lastMessageAt)}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-white/10 text-[10px] font-semibold text-stone-600 dark:text-stone-300">
+                        <span className="text-[10px] font-semibold text-[#9D7A32] dark:text-[#E3CC93]">
                           {groupTypeLabel(g.type)}
                         </span>
                       </div>
@@ -629,14 +622,14 @@ const CommunityHubInner: React.FC<CommunityHubViewProps> = ({ onNavigatePath }) 
 
           {/* Right Pane: Active Chat Room */}
           <div
-            className={`lg:col-span-8 rounded-2xl border border-[#064E3B]/12 dark:border-white/10 bg-white dark:bg-[#0B1C16] flex flex-col overflow-hidden h-[660px] ${
+            className={`lg:col-span-8 az-leafora-panel rounded-[24px] flex flex-col overflow-hidden h-[660px] ${
               mobileShowChat ? 'flex' : 'hidden lg:flex'
             }`}
           >
             {activeGroup ? (
               <>
                 {/* Chat Header */}
-                <div className="px-4 py-3 border-b border-[#064E3B]/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 bg-[#F8F6F0] dark:bg-[#081612]">
+                <div className="px-4 py-3.5 border-b border-[#064E3B]/[0.07] dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2 bg-[#F7F5EE] dark:bg-[#08130F]">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <button
                       type="button"

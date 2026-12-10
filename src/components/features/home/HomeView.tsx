@@ -34,17 +34,11 @@ import {
   EditorialSectionTitle,
   EditorialStoryStrip,
   EditorialTimelineItem,
-  SolarPrayerArc,
 } from '../../ui/EditorialPortalPrimitives';
 import { StoriesTray } from '../community/StoriesTray';
+import { PremiumPrayerTimesHero } from './PremiumPrayerTimesHero';
 import { triggerTactileHaptic } from '../../../utils/motionSystem';
-import { resolveAsakaDateContext } from '../../../../telegram/services/dateCalendarService';
 import { toNewUzbekAlphabet } from '../../../utils/newUzbekAlphabet';
-import {
-  getNextPrayerCalculation,
-  timeStringToSeconds,
-  getCurrentTashkentSeconds,
-} from '../../../utils/prayerTimeUtils';
 import {
   getActiveDailyBundle,
   getDailyBundleForDate,
@@ -69,11 +63,6 @@ import {
   localizeEditorialField,
   subscribeEditorialUpdates,
 } from '../../../utils/editorialClient';
-import {
-  toggleAdhanAudio,
-  subscribeToAdhanPlayerState,
-  ADHAN_TRACKS,
-} from '../../../utils/notificationService';
 import {
   SURAHS_LIST,
   getActiveQuranReciters,
@@ -106,6 +95,10 @@ import {
   CalendarDays,
   ScrollText,
   Moon,
+  Sun,
+  Sunrise,
+  Sunset,
+  ChevronRight,
   Film,
   Eye,
 } from 'lucide-react';
@@ -134,14 +127,6 @@ interface HomeViewProps {
 type WisdomTab = 'ayah' | 'hadith' | 'dhikr';
 type CommunityTab = 'announcements' | 'events' | 'favorites';
 
-const FIVE_PRAYERS: Array<{ key: 'bomdod' | 'peshin' | 'asr' | 'shom' | 'xufton'; label: string }> = [
-  { key: 'bomdod', label: 'Bomdod' },
-  { key: 'peshin', label: 'Peshin' },
-  { key: 'asr', label: 'Asr' },
-  { key: 'shom', label: 'Shom' },
-  { key: 'xufton', label: 'Xufton' },
-];
-
 export const HomeView: React.FC<HomeViewProps> = ({
   prayerSchedule,
   favorites = [],
@@ -159,7 +144,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     currentLocale === 'uz-Latn-new' ? toNewUzbekAlphabet(text) : text;
 
   const [currentDateStr, setCurrentDateStr] = useState<string>('');
-  const [clockDisplay, setClockDisplay] = useState<string>('--:--');
   const [wisdomTab, setWisdomTab] = useState<WisdomTab>('ayah');
   const [communityTab, setCommunityTab] = useState<CommunityTab>('announcements');
   const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
@@ -176,16 +160,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [featuredSurahNum, setFeaturedSurahNum] = useState<number>(1);
   const [isRecitationPlaying, setIsRecitationPlaying] = useState(false);
   const [recitationAudioEl, setRecitationAudioEl] = useState<HTMLAudioElement | null>(null);
-  const [isAdhanPreviewPlaying, setIsAdhanPreviewPlaying] = useState(false);
 
-  // Live daily & prayer context
+  // Live daily content bundle
   const [dailyBundle, setDailyBundle] = useState<DailyIslamicBundle>(() => getActiveDailyBundle());
-  const [liveDateContext, setLiveDateContext] = useState(() =>
-    resolveAsakaDateContext(new Date(), currentLocale),
-  );
-  const [nextPrayerInfo, setNextPrayerInfo] = useState(() =>
-    getNextPrayerCalculation(prayerSchedule.times),
-  );
 
   // Real Firestore / Editorial CMS / database-synced content
   const [editorialOverview, setEditorialOverview] = useState<EditorialOverviewResponse | null>(null);
@@ -260,15 +237,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     const unsubscribeDb = subscribeToDatabase(refreshLiveContent);
     const unsubscribeEditorial = subscribeEditorialUpdates(loadEditorial);
     window.addEventListener('asaka_ziyo_db_updated', refreshLiveContent);
-    const unsubAdhan = subscribeToAdhanPlayerState((state) => {
-      setIsAdhanPreviewPlaying(state.isPlaying);
-    });
 
     return () => {
       mounted = false;
       unsubscribeDb();
       unsubscribeEditorial();
-      unsubAdhan();
       window.removeEventListener('asaka_ziyo_db_updated', refreshLiveContent);
     };
   }, []);
@@ -285,51 +258,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
   }, [audioElement, recitationAudioEl]);
 
-  // Live Tashkent clock + prayer countdown
+  // Keep daily Islamic bundle synchronized with Tashkent midnight rollover
   useEffect(() => {
-    const tick = () => {
+    const checkDate = () => {
       try {
-        const now = new Date();
-        const tashkentDateKey = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
+        const tashkentDateKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tashkent' });
         if (tashkentDateKey !== currentDateStr) {
           setCurrentDateStr(tashkentDateKey);
           setDailyBundle(getDailyBundleForDate(tashkentDateKey));
         }
-        setLiveDateContext(resolveAsakaDateContext(now, currentLocale));
-        setClockDisplay(
-          now.toLocaleTimeString('uz-UZ', {
-            hour: '2-digit',
-            minute: '2-digit',
-            timeZone: 'Asia/Tashkent',
-            hour12: false,
-          }),
-        );
-        setNextPrayerInfo(getNextPrayerCalculation(prayerSchedule.times));
       } catch {
-        setClockDisplay(new Date().toTimeString().slice(0, 5));
+        // ignore
       }
     };
-    tick();
-    const timer = setInterval(tick, 1000);
+    checkDate();
+    const timer = setInterval(checkDate, 60_000);
     return () => clearInterval(timer);
-  }, [currentDateStr, currentLocale, prayerSchedule.times]);
-
-  // Solar / Day arc percentage across Bomdod -> Xufton
-  let dayArcPercent = 45;
-  try {
-    const { totalSeconds } = getCurrentTashkentSeconds();
-    const bomdodSlot = prayerSchedule.times.find((s) => s.key === 'bomdod');
-    const xuftonSlot = prayerSchedule.times.find((s) => s.key === 'xufton');
-    if (bomdodSlot && xuftonSlot) {
-      const startSec = timeStringToSeconds(bomdodSlot.time);
-      const endSec = timeStringToSeconds(xuftonSlot.time);
-      if (endSec > startSec) {
-        dayArcPercent = Math.min(96, Math.max(4, ((totalSeconds - startSec) / (endSec - startSec)) * 100));
-      }
-    }
-  } catch {
-    // fallback
-  }
+  }, [currentDateStr]);
 
   const formatLentaTime = (rawDate?: string) => {
     if (!rawDate) return '--:--';
@@ -493,7 +438,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [cmsMostRead, cmsCatMap, publishedFallbackArticles, currentLocale]);
 
   const unreadNotifs = notifications.filter((n) => !n.read);
-  const completedCount = FIVE_PRAYERS.filter((p) => Boolean(completedPrayers[p.key])).length;
 
   const togglePrayerCompleted = (key: string) => {
     triggerTactileHaptic(8);
@@ -602,223 +546,240 @@ export const HomeView: React.FC<HomeViewProps> = ({
         }}
       />
 
-      {/* 2. DARYO.UZ-INSPIRED DAILY HIGHLIGHTS CIRCULAR STORY STRIP */}
-      <EditorialStoryStrip
-        ariaLabel={formatLocalized('Kunlik tezkor boʻlimlar')}
-        items={[
-          {
-            id: 'story-prayer',
-            label: formatLocalized('Namoz'),
-            icon: <Clock className="w-5 h-5" />,
-            accent: 'emerald',
-            active: true,
-            onClick: () => onNavigate('prayer'),
-          },
-          {
-            id: 'story-news',
-            label: formatLocalized('Yangiliklar'),
-            icon: <Newspaper className="w-5 h-5" />,
-            accent: 'gold',
-            onClick: () => openPath('/media/news', 'news'),
-          },
-          {
-            id: 'story-articles',
-            label: formatLocalized('Maqolalar'),
-            icon: <BookOpen className="w-5 h-5" />,
-            accent: 'emerald',
-            onClick: () => openPath('/media/articles', 'articles'),
-          },
-          {
-            id: 'story-quran',
-            label: formatLocalized('Qurʼon MP3'),
-            icon: <Headphones className="w-5 h-5" />,
-            accent: 'teal',
-            onClick: () => onNavigate('quran'),
-          },
-          {
-            id: 'story-reels',
-            label: formatLocalized('Reels'),
-            icon: <Film className="w-5 h-5" />,
-            accent: 'amber',
-            onClick: () => openPath('/media/reels', 'media_center'),
-          },
-          {
-            id: 'story-hadith',
-            label: formatLocalized('Hadislar'),
-            icon: <ScrollText className="w-5 h-5" />,
-            accent: 'emerald',
-            onClick: () => onNavigate('hadith'),
-          },
-          {
-            id: 'story-dhikr',
-            label: formatLocalized('Zikrlar'),
-            icon: <Sparkles className="w-5 h-5" />,
-            accent: 'gold',
-            onClick: () => onNavigate('dhikr'),
-          },
-          {
-            id: 'story-hifz',
-            label: formatLocalized('Hifz'),
-            icon: <Flame className="w-5 h-5" />,
-            accent: 'amber',
-            onClick: () => onNavigate('hifz_istiqomat'),
-          },
-          {
-            id: 'story-ai',
-            label: formatLocalized('AI Ustoz'),
-            icon: <Bot className="w-5 h-5" />,
-            accent: 'teal',
-            onClick: () => onNavigate('ai_assistant'),
-          },
-        ]}
-      />
+      {/* 2. SIGNATURE 2026 EIGHT-PRAYER HERO + FLOATING CONTINUE-READING BRIDGE CARD */}
+      <section className="space-y-0">
+        <PremiumPrayerTimesHero
+          prayerSchedule={prayerSchedule}
+          completedPrayers={completedPrayers}
+          onTogglePrayerCompleted={togglePrayerCompleted}
+          onNavigate={onNavigate}
+          onOpenTvMode={onOpenTvMode}
+        />
 
-      {/* 3. FLAGSHIP 12-COLUMN EDITORIAL FRONT PAGE & SANCTUARY SPLIT */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left 8 Columns: Sanctuary + Solar Prayer Arc + Primary Services */}
-        <div className="lg:col-span-8 flex flex-col gap-4">
-          <div className="relative rounded-[22px] overflow-hidden border border-white/[0.12] bg-[#04120D] text-[#F5F2EA] shadow-[0_24px_60px_-24px_rgba(2,10,7,0.72)] p-5 sm:p-7">
-            <img
-              src="/images/asaka_islamic_architecture_1793634657962.jpg"
-              alt="Asaka «MuhammadSolih Hoji» Jomeʼ Masjidi"
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover object-center opacity-[0.14] mix-blend-luminosity pointer-events-none"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-br from-[#040E0A]/96 via-[#061D15]/88 to-[#0B2D22]/78 pointer-events-none"
-            />
-            <GeometricPattern opacity={0.03} />
+        {/* SIGNATURE IQRA FLOATING BRIDGE CARD: Continue Reading Quran straddling Hero & Canvas */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.34, delay: 0.06, ease: PREMIUM_EASE }}
+          className="relative z-20 -mt-7 sm:-mt-8 mx-2 sm:mx-6"
+        >
+          <div className="az-bridge-card rounded-[24px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                triggerTactileHaptic(8);
+                onNavigate('quran');
+              }}
+              className="group flex items-center gap-4 text-left min-w-0 flex-1 cursor-pointer"
+            >
+              <AnimatedProgressRing
+                progress={
+                  lastReadSurah.numberOfAyahs > 0
+                    ? Math.min(
+                        100,
+                        Math.max(
+                          4,
+                          Math.round(((quranProgress?.lastReadAyah || 1) / lastReadSurah.numberOfAyahs) * 100),
+                        ),
+                      )
+                    : 15
+                }
+                size={60}
+                strokeWidth={5.5}
+                trackClassName="stroke-[#064E3B]/10 dark:stroke-white/12"
+                strokeColor="#064E3B"
+                secondaryStrokeColor="#C8A85E"
+                className="shrink-0"
+              >
+                <span className="font-mono-numbers text-xs font-extrabold text-[#064E3B] dark:text-[#DFC37E]">
+                  {lastReadSurah.numberOfAyahs > 0
+                    ? Math.min(
+                        100,
+                        Math.max(
+                          1,
+                          Math.round(((quranProgress?.lastReadAyah || 1) / lastReadSurah.numberOfAyahs) * 100),
+                        ),
+                      )
+                    : 1}
+                  %
+                </span>
+              </AnimatedProgressRing>
 
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              {/* Brand Headline & Actions */}
-              <div className="md:col-span-7 space-y-4">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#A8BFB6]">
-                  <span className="inline-flex items-center gap-1.5 text-[#F5F2EA] font-semibold">
-                    <img
-                      src="/assets/aistudio/IMG_20261114_084331_924_8f6ccba1.jpg"
-                      alt="ASAKA ZIYO"
-                      className="w-4 h-4 rounded-full object-cover ring-1 ring-white/25"
-                    />
-                    <span>«MuhammadSolih Hoji» Masjidi</span>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#064E3B] dark:text-[#34D399]">
+                  {formatLocalized('Qurʼon mutolaasini davom ettirish')}
+                </div>
+                <div className="flex items-baseline gap-2.5 flex-wrap">
+                  <span className="font-serif text-lg sm:text-xl font-bold text-[#091813] dark:text-[#F5F2EA] group-hover:text-[#064E3B] dark:group-hover:text-[#34D399] transition-colors truncate">
+                    {lastReadSurah.number}. {lastReadSurah.nameUz}
                   </span>
-                  <span aria-hidden="true" className="opacity-35">·</span>
-                  <span>{liveDateContext.gregorian.formatted}</span>
-                  <span aria-hidden="true" className="opacity-35">·</span>
-                  <span className="text-[#E3CC93] font-semibold">{liveDateContext.hijri.formatted}</span>
+                  <span className="font-arabic text-xl text-[#B89347] dark:text-[#DFC37E] leading-none" dir="rtl">
+                    {lastReadSurah.nameAr}
+                  </span>
                 </div>
-
-                <div className="space-y-2">
-                  <h1 className="font-serif font-bold text-2xl sm:text-3xl lg:text-[34px] leading-[1.14] tracking-[-0.02em] text-[#F5F2EA]">
-                    {t('home:heroTitle', 'Ilm, Zikr va Ibodat Maskani')}
-                  </h1>
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#BBD0C8] max-w-lg">
-                    {t(
-                      'home:heroSubtitle',
-                      'Asaka shahri namoz vaqtlari, Qurʼoni Karim mushafi va 114 sura qiroatlari, ilmiy maqolalar, yangiliklar va masjid hayoti bir tizimda.',
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button variant="champagne" size="sm" onClick={() => onNavigate('quran')}>
-                    <BookOpen className="w-4 h-4" />
-                    <span>{t('common:quran', 'Qurʼoni Karim')}</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openPath('/media', 'media_center')}
-                    className="!border-white/20 !text-[#F5F2EA] hover:!bg-white/10"
-                  >
-                    <Newspaper className="w-4 h-4 text-[#DFC37E]" />
-                    <span>Media portal</span>
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerTactileHaptic(8);
-                      const defaultTrack = ADHAN_TRACKS[0];
-                      if (defaultTrack) toggleAdhanAudio(defaultTrack.id);
-                    }}
-                    className="min-h-[40px] px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] text-xs font-semibold text-[#F5F2EA] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Volume2 className="w-3.5 h-3.5 text-[#DFC37E]" />
-                    <span>{isAdhanPreviewPlaying ? 'Azonni toʻxtatish' : 'Azon'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('mosques')}
-                    className="min-h-[40px] px-2.5 rounded-xl text-xs font-semibold text-[#BBD0C8] hover:text-white hover:bg-white/[0.08] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <Compass className="w-3.5 h-3.5 text-[#DFC37E]" />
-                    <span className="font-mono-numbers">{prayerSchedule.qiblaAngleDeg || 241}°</span>
-                  </button>
-                </div>
+                <InlineMeta
+                  items={[
+                    `${lastReadSurah.numberOfAyahs} oyat`,
+                    quranProgress?.lastReadAyah
+                      ? `${quranProgress.lastReadAyah}-oyatda toʻxtagansiz`
+                      : 'Mushafni ochish',
+                  ]}
+                />
               </div>
+            </button>
 
-              {/* Semi-Circular Solar & Prayer Progress Arc */}
-              <div className="md:col-span-5">
-                <div className="rounded-2xl bg-[#040E0A]/75 border border-white/[0.1] p-4">
-                  <SolarPrayerArc
-                    darkSurface
-                    locationLabel={prayerSchedule.location || 'Asaka · UTC+5'}
-                    currentTimeLabel={clockDisplay}
-                    currentPrayerLabel={
-                      nextPrayerInfo.currentPrayer
-                        ? t(`prayer:${nextPrayerInfo.currentPrayer.key}`, nextPrayerInfo.currentPrayer.nameUz)
-                        : 'Bomdod'
-                    }
-                    nextPrayerLabel={
-                      nextPrayerInfo.nextPrayer
-                        ? t(`prayer:${nextPrayerInfo.nextPrayer.key}`, nextPrayerInfo.nextPrayer.nameUz)
-                        : 'Bomdod'
-                    }
-                    nextPrayerTime={nextPrayerInfo.nextPrayer?.time || '--:--'}
-                    countdownLabel={nextPrayerInfo.countdownText}
-                    progressPercent={dayArcPercent}
-                  />
-                </div>
-              </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button variant="primary" size="sm" onClick={() => onNavigate('quran')}>
+                <BookOpen className="w-4 h-4" />
+                <span>Davom ettirish</span>
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => onNavigate('hifz_istiqomat')}>
+                <Flame className="w-4 h-4 text-[#C8A85E]" />
+                <span className="hidden xs:inline">Hifz</span>
+              </Button>
+              <button
+                type="button"
+                onClick={() => onNavigate('quran')}
+                aria-label="Mushafga oʻtish"
+                className="hidden sm:flex w-10 h-10 rounded-xl bg-[#EFECE3] dark:bg-white/[0.06] text-[#064E3B] dark:text-[#DFC37E] items-center justify-center hover:bg-[#064E3B] hover:text-white dark:hover:bg-[#C8A85E] dark:hover:text-[#050A08] transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
+        </motion.div>
+      </section>
 
-          {/* 8-Service Quick Matrix */}
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-            {[
-              { tab: 'quran' as NavigationTab, label: 'Qurʼon', icon: <BookOpen className="w-[18px] h-[18px]" /> },
-              { tab: 'prayer' as NavigationTab, label: 'Namoz', icon: <Clock className="w-[18px] h-[18px]" /> },
-              { tab: 'hadith' as NavigationTab, label: 'Hadislar', icon: <ScrollText className="w-[18px] h-[18px]" /> },
-              { tab: 'dhikr' as NavigationTab, label: 'Zikrlar', icon: <Sparkles className="w-[18px] h-[18px]" /> },
-              { tab: 'media_center' as NavigationTab, label: 'Medialar', icon: <Newspaper className="w-[18px] h-[18px]" /> },
-              { tab: 'hifz_istiqomat' as NavigationTab, label: 'Hifz', icon: <Flame className="w-[18px] h-[18px]" /> },
-              { tab: 'ai_assistant' as NavigationTab, label: 'AI Ustoz', icon: <Bot className="w-[18px] h-[18px]" /> },
-              { tab: 'all_sections' as NavigationTab, label: 'Barchasi', icon: <LayoutGrid className="w-[18px] h-[18px]" /> },
-            ].map((item) => (
-              <button
-                key={item.tab}
-                type="button"
-                onClick={() => {
-                  triggerTactileHaptic(6);
-                  onNavigate(item.tab);
-                }}
-                className="group min-h-[76px] p-2.5 rounded-2xl bg-white dark:bg-[#0C1512] border border-[#091813]/[0.09] dark:border-white/[0.08] hover:border-[#064E3B]/35 dark:hover:border-emerald-400/35 transition-colors flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer"
-              >
-                <span className="w-9 h-9 rounded-xl bg-[#064E3B]/[0.08] dark:bg-emerald-500/12 text-[#064E3B] dark:text-[#34D399] group-hover:bg-[#064E3B] group-hover:text-white dark:group-hover:bg-[#C8A85E] dark:group-hover:text-[#040B08] flex items-center justify-center transition-colors">
-                  {item.icon}
-                </span>
-                <span className="text-[11px] font-semibold text-[#091813] dark:text-[#EAE6DB] leading-tight line-clamp-1">
-                  {formatLocalized(item.label)}
-                </span>
-              </button>
-            ))}
-          </div>
+      {/* 3. IQRA QUICK ACCESS BENTO GRID (Uniform Champagne-Gold Icons on Ceramic / Leafora Surfaces) */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <h2 className="font-serif font-bold text-lg sm:text-xl text-[#091813] dark:text-[#F5F2EA]">
+            {formatLocalized('Tezkor kirish')}
+          </h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('all_sections')}
+            className="text-xs font-bold text-[#064E3B] dark:text-[#DFC37E] hover:underline cursor-pointer"
+          >
+            Barcha 30+ boʻlim →
+          </button>
         </div>
 
-        {/* Right 4 Columns: Daryo.uz Live Chronological News Rail ("Soʻnggi yangiliklar · Tasma") */}
-        <Card className="lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#091813]/[0.1] dark:border-white/[0.09]">
+        <div className="grid grid-cols-5 sm:grid-cols-5 lg:grid-cols-10 gap-2 sm:gap-2.5">
+          {[
+            { tab: 'quran' as NavigationTab, label: 'Qurʼon', icon: <BookOpen className="w-[19px] h-[19px]" /> },
+            { tab: 'prayer' as NavigationTab, label: 'Namoz', icon: <Clock className="w-[19px] h-[19px]" /> },
+            { tab: 'mosques' as NavigationTab, label: 'Qibla', icon: <Compass className="w-[19px] h-[19px]" /> },
+            { tab: 'hadith' as NavigationTab, label: 'Hadis', icon: <ScrollText className="w-[19px] h-[19px]" /> },
+            { tab: 'dhikr' as NavigationTab, label: 'Zikr', icon: <Sparkles className="w-[19px] h-[19px]" /> },
+            { tab: 'hifz_istiqomat' as NavigationTab, label: 'Hifz', icon: <Flame className="w-[19px] h-[19px]" /> },
+            { tab: 'media_center' as NavigationTab, label: 'Media', icon: <Newspaper className="w-[19px] h-[19px]" /> },
+            { tab: 'ziyo_life' as NavigationTab, path: '/ziyo', label: 'ZIYO', icon: <Calendar className="w-[19px] h-[19px]" /> },
+            { tab: 'ai_assistant' as NavigationTab, label: 'AI Ustoz', icon: <Bot className="w-[19px] h-[19px]" /> },
+            { tab: 'all_sections' as NavigationTab, label: 'Barchasi', icon: <LayoutGrid className="w-[19px] h-[19px]" /> },
+          ].map((item) => (
+            <motion.button
+              key={item.tab}
+              type="button"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+              onClick={() => {
+                triggerTactileHaptic(6);
+                if (item.path && onNavigatePath) {
+                  onNavigatePath(item.path);
+                } else {
+                  onNavigate(item.tab);
+                }
+              }}
+              className="group min-h-[78px] p-2.5 rounded-2xl az-leafora-panel hover:border-[#C8A85E]/55 dark:hover:border-[#C8A85E]/45 transition-colors flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer"
+            >
+              <span className="w-10 h-10 rounded-xl bg-[#FAF5E8] dark:bg-[#172821] text-[#9A7830] dark:text-[#DFC37E] border border-[#C8A85E]/22 group-hover:bg-[#064E3B] group-hover:text-[#F5F2EA] group-hover:border-[#064E3B] dark:group-hover:bg-[#C8A85E] dark:group-hover:text-[#050A08] flex items-center justify-center transition-colors">
+                {item.icon}
+              </span>
+              <span className="text-[11px] font-semibold text-[#091813] dark:text-[#EAE6DB] leading-tight line-clamp-1">
+                {formatLocalized(item.label)}
+              </span>
+            </motion.button>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. DAILY HIGHLIGHTS STRIP + LIVE CHRONOLOGICAL NEWS RAIL ("Soʻnggi yangiliklar · Tasma") */}
+      <ScrollReveal>
+        <div className="space-y-4">
+          <EditorialStoryStrip
+            ariaLabel={formatLocalized('Kunlik tezkor boʻlimlar')}
+            items={[
+              {
+                id: 'story-prayer',
+                label: formatLocalized('Namoz'),
+                icon: <Clock className="w-5 h-5" />,
+                accent: 'emerald',
+                active: true,
+                onClick: () => onNavigate('prayer'),
+              },
+              {
+                id: 'story-news',
+                label: formatLocalized('Yangiliklar'),
+                icon: <Newspaper className="w-5 h-5" />,
+                accent: 'gold',
+                onClick: () => openPath('/media/news', 'news'),
+              },
+              {
+                id: 'story-articles',
+                label: formatLocalized('Maqolalar'),
+                icon: <BookOpen className="w-5 h-5" />,
+                accent: 'emerald',
+                onClick: () => openPath('/media/articles', 'articles'),
+              },
+              {
+                id: 'story-quran',
+                label: formatLocalized('Qurʼon MP3'),
+                icon: <Headphones className="w-5 h-5" />,
+                accent: 'teal',
+                onClick: () => onNavigate('quran'),
+              },
+              {
+                id: 'story-reels',
+                label: formatLocalized('Reels'),
+                icon: <Film className="w-5 h-5" />,
+                accent: 'amber',
+                onClick: () => openPath('/media/reels', 'media_center'),
+              },
+              {
+                id: 'story-hadith',
+                label: formatLocalized('Hadislar'),
+                icon: <ScrollText className="w-5 h-5" />,
+                accent: 'emerald',
+                onClick: () => onNavigate('hadith'),
+              },
+              {
+                id: 'story-dhikr',
+                label: formatLocalized('Zikrlar'),
+                icon: <Sparkles className="w-5 h-5" />,
+                accent: 'gold',
+                onClick: () => onNavigate('dhikr'),
+              },
+              {
+                id: 'story-hifz',
+                label: formatLocalized('Hifz'),
+                icon: <Flame className="w-5 h-5" />,
+                accent: 'amber',
+                onClick: () => onNavigate('hifz_istiqomat'),
+              },
+              {
+                id: 'story-ai',
+                label: formatLocalized('AI Ustoz'),
+                icon: <Bot className="w-5 h-5" />,
+                accent: 'teal',
+                onClick: () => onNavigate('ai_assistant'),
+              },
+            ]}
+          />
+
+          <Card className="p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#091813]/[0.08] dark:border-white/[0.08]">
               <div>
                 <div className="az-editorial-kicker text-[#064E3B] dark:text-[#34D399]">
                   {formatLocalized('Tasma · Jonli lenta')}
@@ -836,9 +797,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </button>
             </div>
 
-            <div className="mt-1">
+            <div className="mt-1 grid grid-cols-1 md:grid-cols-2 gap-x-6">
               {tasmaNewsItems.length > 0 ? (
-                tasmaNewsItems.map((item) => (
+                tasmaNewsItems.slice(0, 6).map((item) => (
                   <EditorialTimelineItem
                     key={item.id}
                     time={item.time}
@@ -849,109 +810,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   />
                 ))
               ) : (
-                <p className="text-xs text-[#556C64] dark:text-[#8FA79E] py-8 text-center">
+                <p className="text-xs text-[#556C64] dark:text-[#8FA79E] py-6 text-center md:col-span-2">
                   Hozircha yangiliklar mavjud emas.
                 </p>
               )}
             </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => openPath('/media/news', 'news')}
-            className="mt-4 w-full min-h-[42px] rounded-xl bg-[#F2F0EA] dark:bg-white/[0.06] hover:bg-[#E7E4DC] dark:hover:bg-white/[0.1] text-xs font-bold text-[#064E3B] dark:text-[#DFC37E] transition-colors cursor-pointer"
-          >
-            {formatLocalized('Barcha yangiliklar lentasi →')}
-          </button>
-        </Card>
-      </section>
-
-      {/* 4. TODAY'S 5+1 PRAYER TIMES STRIP + DAILY COMPLETION TRACKER */}
-      <ScrollReveal>
-        <Card className="p-4 sm:p-5 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-serif font-bold text-lg text-[#091813] dark:text-[#F5F2EA]">
-                {formatLocalized('Bugungi namoz vaqtlari')}
-              </h2>
-              <InlineMeta
-                items={[
-                  prayerSchedule.location || 'Asaka',
-                  `${completedCount}/5 namoz belgilandi`,
-                ]}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => onNavigate('prayer')}
-                className="min-h-[38px] px-3 rounded-xl text-xs font-bold text-[#064E3B] dark:text-[#34D399] hover:bg-[#064E3B]/[0.06] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                Oylik jadval →
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('prayer_journal')}
-                className="min-h-[38px] px-3 rounded-xl text-xs font-semibold text-[#556C64] dark:text-[#9AB0A7] hover:text-[#091813] dark:hover:text-white transition-colors cursor-pointer"
-              >
-                Kundalik
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-            {prayerSchedule.times.slice(0, 6).map((slot) => {
-              const isNext = nextPrayerInfo.nextPrayer?.key === slot.key;
-              const isTrackable = FIVE_PRAYERS.some((p) => p.key === slot.key);
-              const isDone = Boolean(completedPrayers[slot.key]);
-
-              return (
-                <div
-                  key={slot.key}
-                  className={`rounded-xl p-3.5 border transition-colors ${
-                    isNext
-                      ? 'bg-[#064E3B] text-[#F5F2EA] border-[#064E3B] dark:bg-[#102B22] dark:border-[#C8A85E]/55'
-                      : 'bg-[#F8F7F4] dark:bg-[#101C18] border-[#091813]/[0.08] dark:border-white/[0.07]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span
-                      className={`text-xs font-semibold truncate ${
-                        isNext ? 'text-emerald-200' : 'text-[#486058] dark:text-[#9AB0A7]'
-                      }`}
-                    >
-                      {t(`prayer:${slot.key}`, slot.nameUz)}
-                    </span>
-                    {isTrackable && (
-                      <button
-                        type="button"
-                        onClick={() => togglePrayerCompleted(slot.key)}
-                        aria-label={`${slot.nameUz} namozini belgilash`}
-                        aria-pressed={isDone}
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                          isDone
-                            ? 'bg-emerald-500 text-white'
-                            : isNext
-                            ? 'bg-white/15 text-white/80 hover:bg-white/25'
-                            : 'bg-[#064E3B]/8 dark:bg-white/[0.06] text-[#556C64] hover:text-[#064E3B] dark:hover:text-emerald-300'
-                        }`}
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                  <div
-                    className={`mt-1.5 font-mono-numbers text-xl font-bold tabular-nums ${
-                      isNext ? 'text-[#E3CC93]' : 'text-[#091813] dark:text-[#F5F2EA]'
-                    }`}
-                  >
-                    {slot.time}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+          </Card>
+        </div>
       </ScrollReveal>
 
       {/* 5. DARYO.UZ 3-TIER EDITORIAL NEWSROOM & ARTICLES PORTAL */}
@@ -1128,7 +993,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           key={item.id}
                           type="button"
                           onClick={() => openPath('/media/announcements', 'announcements')}
-                          className="w-full text-left p-3 rounded-xl bg-[#F8F7F4] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
+                          className="w-full text-left p-3 rounded-xl bg-[#F7F5EE] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
                         >
                           <div className="flex items-center gap-2 text-xs font-bold text-[#091813] dark:text-[#F5F2EA]">
                             <Megaphone className="w-3.5 h-3.5 text-[#C8A85E] shrink-0" />
@@ -1152,7 +1017,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           key={ev.id}
                           type="button"
                           onClick={() => openPath('/media/events', 'mosque_events')}
-                          className="w-full text-left p-3 rounded-xl bg-[#F8F7F4] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
+                          className="w-full text-left p-3 rounded-xl bg-[#F7F5EE] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
                         >
                           <div className="flex items-center gap-2 text-xs font-bold text-[#091813] dark:text-[#F5F2EA]">
                             <CalendarDays className="w-3.5 h-3.5 text-[#C8A85E] shrink-0" />
@@ -1174,7 +1039,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           key={fav.id}
                           type="button"
                           onClick={() => onNavigate(fav.routeTab)}
-                          className="w-full text-left p-3 rounded-xl bg-[#F8F7F4] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
+                          className="w-full text-left p-3 rounded-xl bg-[#F7F5EE] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35 transition-colors cursor-pointer space-y-1"
                         >
                           <div className="text-xs font-bold text-[#091813] dark:text-[#F5F2EA] truncate">
                             {fav.title}
@@ -1308,7 +1173,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="space-y-4">
                   <div
                     dir="rtl"
-                    className="font-arabic text-2xl sm:text-[28px] text-right text-[#091813] dark:text-[#F5F2EA] leading-[2.25] p-4 sm:p-5 rounded-2xl bg-[#F8F7F4] dark:bg-[#081511] border border-[#091813]/[0.08] dark:border-white/[0.07]"
+                    className="font-arabic text-2xl sm:text-[28px] text-right text-[#091813] dark:text-[#F5F2EA] leading-[2.25] p-4 sm:p-5 rounded-2xl bg-[#F7F5EE] dark:bg-[#081511] border border-[#091813]/[0.08] dark:border-white/[0.07]"
                   >
                     {dailyBundle.ayah.textAr}
                   </div>
@@ -1329,7 +1194,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {dailyBundle.hadith.textAr && (
                     <div
                       dir="rtl"
-                      className="font-arabic text-xl sm:text-2xl text-right text-[#091813] dark:text-[#F5F2EA] leading-[2.2] p-4 sm:p-5 rounded-2xl bg-[#F8F7F4] dark:bg-[#081511] border border-[#091813]/[0.08] dark:border-white/[0.07]"
+                      className="font-arabic text-xl sm:text-2xl text-right text-[#091813] dark:text-[#F5F2EA] leading-[2.2] p-4 sm:p-5 rounded-2xl bg-[#F7F5EE] dark:bg-[#081511] border border-[#091813]/[0.08] dark:border-white/[0.07]"
                     >
                       {dailyBundle.hadith.textAr}
                     </div>
@@ -1347,7 +1212,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="space-y-4">
                   <div
                     dir="rtl"
-                    className="font-arabic text-2xl sm:text-[28px] text-right text-[#091813] dark:text-[#F5F2EA] leading-[2.25] p-4 sm:p-5 rounded-2xl bg-[#F8F7F4] dark:bg-[#081511] border border-[#091813]/[0.08] dark:border-white/[0.07]"
+                    className="font-arabic text-2xl sm:text-[28px] text-right text-[#091813] dark:text-[#F5F2EA] leading-[2.25] p-4 sm:p-5 rounded-2xl bg-[#F7F5EE] dark:bg-[#081511] border border-[#091813]/[0.08] dark:border-white/[0.07]"
                   >
                     {dailyBundle.dhikr.textAr}
                   </div>
@@ -1713,7 +1578,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     triggerTactileHaptic(6);
                     onNavigate(tile.tab);
                   }}
-                  className="group p-3.5 rounded-xl bg-[#F8F7F4] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.08] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/40 text-left transition-colors cursor-pointer space-y-2"
+                  className="group p-3.5 rounded-xl bg-[#F7F5EE] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.08] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/40 text-left transition-colors cursor-pointer space-y-2"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#064E3B]/10 dark:bg-emerald-500/12 text-[#064E3B] dark:text-[#34D399] group-hover:bg-[#064E3B] group-hover:text-white dark:group-hover:bg-[#C8A85E] dark:group-hover:text-[#040B08] flex items-center justify-center transition-colors">
                     {tile.icon}
@@ -1798,7 +1663,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {getDailyArchiveBundles().slice(0, 7).map((entry) => (
             <div
               key={entry.dateKey}
-              className="p-4 rounded-xl bg-[#F8F7F4] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.08] space-y-2"
+              className="p-4 rounded-xl bg-[#F7F5EE] dark:bg-[#101C18] border border-[#091813]/[0.08] dark:border-white/[0.08] space-y-2"
             >
               <div className="text-xs font-mono-numbers font-bold text-[#064E3B] dark:text-[#DFC37E]">
                 {entry.dateKey}

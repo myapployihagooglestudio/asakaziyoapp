@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useId } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -212,11 +213,13 @@ export function SegmentedControl<T extends string = string>({
   className?: string;
   ariaLabel?: string;
 }) {
+  const prefersReduced = useReducedMotion();
+  const controlId = useId();
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 p-1 rounded-2xl bg-[#EFECE3] dark:bg-[#0B1512] border border-[#064E3B]/10 dark:border-white/[0.08] overflow-x-auto max-w-full ${className}`}
+      className={`inline-flex items-center gap-1 p-1 rounded-2xl bg-[#EFECE3] dark:bg-[#091410] border border-[#064E3B]/10 dark:border-white/[0.08] overflow-x-auto max-w-full ${className}`}
     >
       {options.map((opt) => {
         const active = opt.id === activeId;
@@ -230,17 +233,31 @@ export function SegmentedControl<T extends string = string>({
               triggerTactileHaptic(6);
               onChange(opt.id);
             }}
-            className={`min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-[background-color,color,box-shadow] duration-150 cursor-pointer ${
+            className={`relative min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors duration-150 cursor-pointer ${
               active
-                ? 'bg-[#FAF8F2] dark:bg-[#132620] text-[#064E3B] dark:text-[#F7F4EC] shadow-sm border border-[#064E3B]/10 dark:border-emerald-400/25'
-                : 'text-[#4A635B] dark:text-[#90A79E] hover:text-[#091813] dark:hover:text-[#F7F4EC]'
+                ? 'text-[#064E3B] dark:text-[#F5F2EA]'
+                : 'text-[#4A635B] dark:text-[#90A79E] hover:text-[#091813] dark:hover:text-[#F5F2EA]'
             }`}
           >
-            {opt.icon && <span className="shrink-0">{opt.icon}</span>}
-            <span>{opt.label}</span>
-            {typeof opt.count === 'number' && opt.count > 0 && (
-              <span className="font-mono-numbers text-[10px] opacity-70">{opt.count}</span>
+            {active && (
+              <motion.span
+                layoutId={`seg-active-${controlId}`}
+                transition={
+                  prefersReduced
+                    ? { duration: 0 }
+                    : { type: 'spring', stiffness: 420, damping: 32 }
+                }
+                aria-hidden="true"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#142821] shadow-[0_2px_8px_-2px_rgba(6,42,29,0.14)] dark:shadow-[0_4px_14px_-4px_rgba(0,0,0,0.6)] border border-[#064E3B]/10 dark:border-emerald-400/25"
+              />
             )}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {opt.icon && <span className="shrink-0">{opt.icon}</span>}
+              <span>{opt.label}</span>
+              {typeof opt.count === 'number' && opt.count > 0 && (
+                <span className="font-mono-numbers text-[10px] opacity-70">{opt.count}</span>
+              )}
+            </span>
           </button>
         );
       })}

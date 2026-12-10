@@ -30,8 +30,29 @@ export interface UsePWAInstallReturn {
   isIOS: boolean;
   isAndroid: boolean;
   isStandalone: boolean;
+  isTwa: boolean;
   isOnline: boolean;
   promptInstall: () => Promise<boolean>;
+}
+
+const TWA_SESSION_KEY = 'asaka_ziyo_twa_session_v1';
+
+function detectAndroidTwaSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (document.referrer && document.referrer.startsWith('android-app://')) {
+      window.sessionStorage?.setItem(TWA_SESSION_KEY, '1');
+      return true;
+    }
+    if (window.sessionStorage?.getItem(TWA_SESSION_KEY) === '1') {
+      return true;
+    }
+  } catch {
+    if (typeof document !== 'undefined' && document.referrer.startsWith('android-app://')) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function usePWAInstall(): UsePWAInstallReturn {
@@ -56,9 +77,12 @@ export function usePWAInstall(): UsePWAInstallReturn {
   const isAndroid =
     typeof window !== 'undefined' && /Android/i.test(navigator.userAgent);
 
+  const isTwa = detectAndroidTwaSession();
+
   const isStandalone =
     typeof window !== 'undefined' &&
-    (window.matchMedia('(display-mode: standalone)').matches ||
+    (isTwa ||
+      window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
       document.referrer.includes('android-app://'));
 
@@ -141,6 +165,7 @@ export function usePWAInstall(): UsePWAInstallReturn {
     isIOS,
     isAndroid,
     isStandalone,
+    isTwa,
     isOnline,
     promptInstall,
   };

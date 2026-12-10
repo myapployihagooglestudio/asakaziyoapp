@@ -97,6 +97,28 @@ export interface SmartDisplayLocaleBundle {
     classic_mosque: string;
     premium_emerald: string;
     minimal_modern: string;
+    tv2_al_masjid_an_nabawi: string;
+    tv2_makkah_haram: string;
+    tv2_ottoman_royal: string;
+    tv2_minimal_emerald: string;
+    tv2_oled_midnight: string;
+    tv2_islamic_geometry: string;
+    tv2_modern_digital_led: string;
+    tv2_ivory_architecture: string;
+    tv2_royal_navy: string;
+    tv2_asaka_ziyo_signature: string;
+  };
+  displayModes: {
+    classic_prayer_board: string;
+    jamaat_iqamah_board: string;
+    countdown_display: string;
+    friday_jumuah_display: string;
+    ramadan_display: string;
+    quran_dhikr_display: string;
+    announcements_display: string;
+    minimal_clock_display: string;
+    full_information_display: string;
+    rotating_multi_screen: string;
   };
   admin: {
     headerTitle: string;
@@ -169,6 +191,16 @@ export interface SmartDisplayLocaleBundle {
       islamic_heritage: string;
       masjid_al_nabawi: string;
       masjid_namoz_tablosa_uz_cyrl: string;
+      tv2_al_masjid_an_nabawi: string;
+      tv2_makkah_haram: string;
+      tv2_ottoman_royal: string;
+      tv2_minimal_emerald: string;
+      tv2_oled_midnight: string;
+      tv2_islamic_geometry: string;
+      tv2_modern_digital_led: string;
+      tv2_ivory_architecture: string;
+      tv2_royal_navy: string;
+      tv2_asaka_ziyo_signature: string;
     };
   };
 }
@@ -298,6 +330,28 @@ const UZ_LATN_BUNDLE: SmartDisplayLocaleBundle = {
     classic_mosque: 'Royal Ivory',
     premium_emerald: 'Emerald Royal',
     minimal_modern: 'Modern Minimal',
+    tv2_al_masjid_an_nabawi: '01 · Al-Masjid an-Nabawi',
+    tv2_makkah_haram: '02 · Makkah Haram',
+    tv2_ottoman_royal: '03 · Ottoman Royal',
+    tv2_minimal_emerald: '04 · Minimal Emerald',
+    tv2_oled_midnight: '05 · OLED Midnight',
+    tv2_islamic_geometry: '06 · Islamic Geometry',
+    tv2_modern_digital_led: '07 · Modern Digital LED',
+    tv2_ivory_architecture: '08 · Ivory Architecture',
+    tv2_royal_navy: '09 · Royal Navy',
+    tv2_asaka_ziyo_signature: '10 · ASAKA ZIYO Signature',
+  },
+  displayModes: {
+    classic_prayer_board: 'Klassik namoz jadvali',
+    jamaat_iqamah_board: 'Jamoat va iqomat tablosi',
+    countdown_display: 'Yirik hisoblagich ekrani',
+    friday_jumuah_display: 'Juma namozi ekrani',
+    ramadan_display: 'Ramazon ekrani',
+    quran_dhikr_display: 'Qurʼon va zikr ekrani',
+    announcements_display: 'Masjid eʼlonlari ekrani',
+    minimal_clock_display: 'Minimal soat ekrani',
+    full_information_display: 'Toʻliq axborot ekrani',
+    rotating_multi_screen: 'Avtomatik almashuvchi ekran',
   },
   admin: {
     headerTitle: 'ASAKA ZIYO — Smart Mosque Display Boshqaruvi',
@@ -372,6 +426,16 @@ const UZ_LATN_BUNDLE: SmartDisplayLocaleBundle = {
       islamic_heritage: 'Toʻq zumrad va iliq ivory ramkali, nafis islomiy meʼmoriy naqshli dizayn',
       masjid_al_nabawi: 'Masjid an-Nabaviy namunaviy monitori asosida: markaziy soat, 5 qator va yashil pastki panel',
       masjid_namoz_tablosa_uz_cyrl: 'Faqat oʻzbek kirill yozuvidagi mustaqil /masjid-tv namoz vaqtlari tablosi',
+      tv2_al_masjid_an_nabawi: 'Madina yashili, oq va oltin uygʻunligi; yirik markaziy soat va ravshan 5 namoz jadvali',
+      tv2_makkah_haram: 'Kaʼba ilhomidagi qora, oltin va ivory kompozitsiya; ulugʻvor markaziy soat va aniq chegara chiziqlari',
+      tv2_ottoman_royal: 'Shohona toʻq koʻk, zumrad va oltin; nozik Usmoniy geometriya va muhtasham raqamli tablo',
+      tv2_minimal_emerald: 'Ortiqcha bezaksiz toza zumrad va oq; keksalar ham uzoqdan oson oʻqiydigan ulkan raqamlar',
+      tv2_oled_midnight: 'Sof qora (#000000) OLED fon, oq va zumrad raqamlar — tungi va energiya tejamkor ekranlar uchun',
+      tv2_islamic_geometry: 'Nafis islomiy geometrik naqshli toʻq koʻk-zumrad va oltin muvozanatli kompozitsiya',
+      tv2_modern_digital_led: 'Haqiqiy masjid LED tablosi uslubi: ravshan raqamli soat, joriy, keyingi namoz va iqomat bloklari',
+      tv2_ivory_architecture: 'Yorugʻ quyoshli masjid zallari uchun oq, ivory, bej va nozik oltin chiziqli meʼmoriy uslub',
+      tv2_royal_navy: 'Toʻq koʻk, oltin va oq; markaziy yirik soat hamda alohida ajratilgan jadval va hisoblagich bloklari',
+      tv2_asaka_ziyo_signature: 'ASAKA ZIYO brend dizayni: zumrad, ivory, oltin va nafis sokin geometrik nurli zamonaviy kompozitsiya',
     },
   },
 };
@@ -501,6 +565,28 @@ const UZ_CYRL_BUNDLE: SmartDisplayLocaleBundle = {
     classic_mosque: 'Royal Ivory (Оқ)',
     premium_emerald: 'Emerald Royal (Зумрад)',
     minimal_modern: 'Modern Minimal',
+    tv2_al_masjid_an_nabawi: '01 · Ал-Масжид ан-Набавий',
+    tv2_makkah_haram: '02 · Макка Ҳарами',
+    tv2_ottoman_royal: '03 · Усмоний Шоҳона',
+    tv2_minimal_emerald: '04 · Минимал Зумрад',
+    tv2_oled_midnight: '05 · OLED Тунги',
+    tv2_islamic_geometry: '06 · Исломий Геометрия',
+    tv2_modern_digital_led: '07 · Замонавий LED Табло',
+    tv2_ivory_architecture: '08 · Ivory Меъморчилик',
+    tv2_royal_navy: '09 · Қироллик Тўқ Кўк',
+    tv2_asaka_ziyo_signature: '10 · ASAKA ZIYO Фирмавий',
+  },
+  displayModes: {
+    classic_prayer_board: 'Классик намоз жадвали',
+    jamaat_iqamah_board: 'Жамоат ва иқомат таблоси',
+    countdown_display: 'Йирик ҳисоблагич экрани',
+    friday_jumuah_display: 'Жума намози экрани',
+    ramadan_display: 'Рамазон экрани',
+    quran_dhikr_display: 'Қуръон ва зикр экрани',
+    announcements_display: 'Масжид эълонлари экрани',
+    minimal_clock_display: 'Минимал соат экрани',
+    full_information_display: 'Тўлиқ ахборот экрани',
+    rotating_multi_screen: 'Автоматик алмашувчи экран',
   },
   admin: {
     headerTitle: 'ASAKA ZIYO — Smart Mosque Display Бошқаруви',
@@ -575,6 +661,16 @@ const UZ_CYRL_BUNDLE: SmartDisplayLocaleBundle = {
       islamic_heritage: 'Тўқ зумрад ва илиқ оқ рамкали, нафис исломий меъморий нақшли дизайн',
       masjid_al_nabawi: 'Масжид ан-Набавий намунавий монитори асосида: марказий соат, 5 қатор ва яшил пастки панел',
       masjid_namoz_tablosa_uz_cyrl: 'Фақат ўзбек кирилл ёзувидаги мустақил /masjid-tv намоз вақтлари таблоси',
+      tv2_al_masjid_an_nabawi: 'Мадина яшили, оқ ва олтин уйғунлиги; йирик марказий соат ва равшан намоз жадвали',
+      tv2_makkah_haram: 'Каъба илҳомидаги қора, олтин ва оқ композиция; улуғвор марказий соат',
+      tv2_ottoman_royal: 'Шоҳона тўқ кўк, зумрад ва олтин; нозик Усмоний геометрия ва муҳташам табло',
+      tv2_minimal_emerald: 'Ортиқча безаксиз тоза зумрад ва оқ; кексалар учун улкан равшан рақамлар',
+      tv2_oled_midnight: 'Соф қора (#000000) OLED фон — тунги ва энергия тежамкор экранлар учун',
+      tv2_islamic_geometry: 'Нафис исломий геометрик нақшли зумрад-кўк ва олтин мувозанатли дизайн',
+      tv2_modern_digital_led: 'Ҳақиқий масжид LED таблоси услуби: равшан рақамли соат ва иқомат блоклари',
+      tv2_ivory_architecture: 'Ёруғ қуёшли масжид заллари учун оқ, ivory ва нозик олтин меъморий услуб',
+      tv2_royal_navy: 'Тўқ кўк, олтин ва оқ; йирик марказий соат ва аниқ ажратилган жадвал блоклари',
+      tv2_asaka_ziyo_signature: 'ASAKA ZIYO фирмавий дизайни: зумрад, ivory, олтин ва сокин геометрик нур',
     },
   },
 };
@@ -704,6 +800,28 @@ const RU_BUNDLE: SmartDisplayLocaleBundle = {
     classic_mosque: 'Royal Ivory (Светлый)',
     premium_emerald: 'Emerald Royal (Изумруд)',
     minimal_modern: 'Modern Minimal',
+    tv2_al_masjid_an_nabawi: '01 · Аль-Масджид ан-Набави',
+    tv2_makkah_haram: '02 · Мекка Харам',
+    tv2_ottoman_royal: '03 · Османский Королевский',
+    tv2_minimal_emerald: '04 · Минимал Изумруд',
+    tv2_oled_midnight: '05 · OLED Полночь',
+    tv2_islamic_geometry: '06 · Исламская Геометрия',
+    tv2_modern_digital_led: '07 · Цифровое LED Табло',
+    tv2_ivory_architecture: '08 · Архитектура Айвори',
+    tv2_royal_navy: '09 · Королевский Тёмно-синий',
+    tv2_asaka_ziyo_signature: '10 · ASAKA ZIYO Фирменный',
+  },
+  displayModes: {
+    classic_prayer_board: 'Классическое расписание',
+    jamaat_iqamah_board: 'Табло джамаата и икамата',
+    countdown_display: 'Крупный таймер отсчёта',
+    friday_jumuah_display: 'Пятничный экран (Джума)',
+    ramadan_display: 'Экран Рамадана',
+    quran_dhikr_display: 'Экран Корана и зикра',
+    announcements_display: 'Объявления мечети',
+    minimal_clock_display: 'Минималистичные часы',
+    full_information_display: 'Полный инфо-экран',
+    rotating_multi_screen: 'Авто-смена экранов',
   },
   admin: {
     headerTitle: 'ASAKA ZIYO — Управление Smart Mosque Display',
@@ -778,6 +896,16 @@ const RU_BUNDLE: SmartDisplayLocaleBundle = {
       islamic_heritage: 'Изумрудно-кремовая архитектурная рамка с деликатными геометрическими узорами',
       masjid_al_nabawi: 'На основе монитора Масджид ан-Набави: центральные часы, 5 строк и зелёный баннер',
       masjid_namoz_tablosa_uz_cyrl: 'Независимое табло намаза /masjid-tv строго на узбекской кириллице',
+      tv2_al_masjid_an_nabawi: 'Зелень Медины, белый и золото; крупные центральные часы и чёткая таблица намаза',
+      tv2_makkah_haram: 'Чёрный, золото и слоновая кость в стиле Каабы; величественные часы и тонкие золотые линии',
+      tv2_ottoman_royal: 'Глубокий королевский синий, изумруд и золото с деликатной османской геометрией',
+      tv2_minimal_emerald: 'Чистый изумруд и слоновая кость без орнамента — сверхкрупные цифры для лёгкого чтения',
+      tv2_oled_midnight: 'Истинный чёрный OLED (#000000), белые и изумрудные цифры для ночных и OLED-экранов',
+      tv2_islamic_geometry: 'Изысканная исламская геометрическая решётка в изумрудных, синих и золотых тонах',
+      tv2_modern_digital_led: 'Аутентичный стиль цифрового LED-табло мечети с чёткими блоками азана и икамата',
+      tv2_ivory_architecture: 'Светлая архитектура цвета слоновой кости и бежевого камня для солнечных залов мечети',
+      tv2_royal_navy: 'Глубокий тёмно-синий, золото и белый с крупными часами и структурированными блоками',
+      tv2_asaka_ziyo_signature: 'Фирменный стиль ASAKA ZIYO: изумруд, слоновая кость, золото и мягкий геометрический свет',
     },
   },
 };
@@ -907,6 +1035,28 @@ const EN_BUNDLE: SmartDisplayLocaleBundle = {
     classic_mosque: 'Royal Ivory',
     premium_emerald: 'Emerald Royal',
     minimal_modern: 'Modern Minimal',
+    tv2_al_masjid_an_nabawi: '01 · Al-Masjid an-Nabawi',
+    tv2_makkah_haram: '02 · Makkah Haram',
+    tv2_ottoman_royal: '03 · Ottoman Royal',
+    tv2_minimal_emerald: '04 · Minimal Emerald',
+    tv2_oled_midnight: '05 · OLED Midnight',
+    tv2_islamic_geometry: '06 · Islamic Geometry',
+    tv2_modern_digital_led: '07 · Modern Digital LED',
+    tv2_ivory_architecture: '08 · Ivory Architecture',
+    tv2_royal_navy: '09 · Royal Navy',
+    tv2_asaka_ziyo_signature: '10 · ASAKA ZIYO Signature',
+  },
+  displayModes: {
+    classic_prayer_board: 'Classic Prayer Board',
+    jamaat_iqamah_board: 'Jamaat & Iqamah Board',
+    countdown_display: 'Countdown Display',
+    friday_jumuah_display: 'Friday Jumuah Display',
+    ramadan_display: 'Ramadan Display',
+    quran_dhikr_display: 'Quran & Dhikr Display',
+    announcements_display: 'Announcements Display',
+    minimal_clock_display: 'Minimal Clock Display',
+    full_information_display: 'Full Information Display',
+    rotating_multi_screen: 'Rotating Multi-Screen',
   },
   admin: {
     headerTitle: 'ASAKA ZIYO — Smart Mosque Display Management',
@@ -981,6 +1131,16 @@ const EN_BUNDLE: SmartDisplayLocaleBundle = {
       islamic_heritage: 'Deep emerald & warm ivory architectural framing with restrained gold geometric motifs',
       masjid_al_nabawi: 'Faithful Masjid Al-Nabawi monitor composition: centered clock, 5 prayer rows & rich green banner',
       masjid_namoz_tablosa_uz_cyrl: 'Independent Uzbek Cyrillic-only prayer timetable screen at /masjid-tv',
+      tv2_al_masjid_an_nabawi: 'Madina green, white & gold; large central digital clock and clear current/next prayer highlights',
+      tv2_makkah_haram: 'Kaaba-inspired obsidian black, gold & ivory with monumental central clock and refined gold rules',
+      tv2_ottoman_royal: 'Deep royal blue, emerald & gold accented by restrained Ottoman geometry for regal mosque signage',
+      tv2_minimal_emerald: 'Clean emerald & ivory with zero ornament and oversized high-legibility numerals for elderly readers',
+      tv2_oled_midnight: 'True #000000 OLED black with crisp white & emerald digits for low-glare night & OLED efficiency',
+      tv2_islamic_geometry: 'Subtle architectural geometric tessellation harmonizing emerald, deep teal-blue, and warm gold',
+      tv2_modern_digital_led: 'Authentic mosque digital LED board with crisp tabular readouts for current, next, and iqamah',
+      tv2_ivory_architecture: 'Bright sunlit mosque aesthetic in ivory, travertine beige, and fine architectural gold hairlines',
+      tv2_royal_navy: 'Deep royal navy, gold & crisp white with a monumental centered clock and structured schedule blocks',
+      tv2_asaka_ziyo_signature: 'Signature ASAKA ZIYO brand identity blending emerald, ivory, gold, and calm ambient geometric light',
     },
   },
 };

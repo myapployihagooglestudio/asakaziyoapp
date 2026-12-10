@@ -154,8 +154,8 @@ export const MosquesDirectoryView: React.FC = () => {
                     onClick={() => setSelectedMosque(mosque)}
                     className={`w-full text-left p-5 rounded-[22px] border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-gradient-to-br from-[#064E3B] to-[#052E23] text-[#F7F4EC] border-[#C8A85E]/55 shadow-[0_18px_40px_-14px_rgba(6,78,59,0.5)]'
-                        : 'az-liquid-glass-card text-[#091813] dark:text-[#F7F4EC] hover:border-emerald-500/35'
+                        ? 'az-iqra-hero text-[#F4F1EA] border-[#E3CC93]/45 shadow-[0_18px_40px_-14px_rgba(6,78,59,0.5)]'
+                        : 'az-leafora-panel text-[#0D1A15] dark:text-[#F4F1EA] hover:border-[#064E3B]/30 dark:hover:border-white/20'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">

@@ -99,6 +99,7 @@ import {
   fetchUnifiedPrayerScheduleClient,
   loadLocalLocationPreference,
   resolveGpsLocationClient,
+  subscribeToLocationPreference,
   syncLocationPreferenceToServer,
 } from '../../../utils/globalPrayerClient';
 import { GlobalLocationPickerModal } from './GlobalLocationPickerModal';
@@ -205,9 +206,13 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
     const unsubPlayer = subscribeToAdhanPlayerState((state) => {
       setPlayerState(state);
     });
+    const unsubLoc = subscribeToLocationPreference((pref) => {
+      setLocationPref(pref);
+    });
     return () => {
       unsubSettings();
       unsubPlayer();
+      unsubLoc();
     };
   }, []);
 
@@ -594,15 +599,14 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
 
   return (
     <div className="space-y-8 pb-16 max-w-7xl mx-auto">
-      {/* 1. NEO 2026 AURORA OBSIDIAN HERO BANNER */}
-      <div className="relative rounded-[28px] overflow-hidden az-aurora-surface text-[#F7F5F0] p-6 sm:p-9">
+      {/* 1. IQRA × LEAFORA 2026 SANCTUARY PRAYER HERO */}
+      <div className="relative rounded-[28px] overflow-hidden az-iqra-hero text-[#F7F5F0] p-6 sm:p-9">
         <img
           src="/images/asaka_dawn_spiritual_1793634658872.jpg"
           alt="Asaka Dawn Spiritual"
-          className="absolute inset-0 w-full h-full object-cover object-center opacity-18 mix-blend-luminosity scale-105"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-14 mix-blend-luminosity scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#050C0A]/92 via-[#071813]/82 to-[#09241C]/65" />
-        <GeometricPattern opacity={0.045} />
+        <GeometricPattern opacity={0.04} />
         <IslamicMihrabArch opacity={0.1} className="right-6 max-w-[260px] ml-auto hidden md:block" />
 
         <div className="relative z-10 max-w-5xl space-y-5">
@@ -719,7 +723,7 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
               const nowPt = pointOnArc(dayRatio);
 
               return (
-                <div className="lg:col-span-6 rounded-[24px] bg-[#04110C]/80 backdrop-blur-xl border border-white/[0.12] px-5 pt-4 pb-5 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.8)]">
+                <div className="lg:col-span-6 rounded-[24px] az-iqra-glass-tile px-5 pt-4 pb-5">
                   <div className="flex items-start justify-between gap-2 text-xs">
                     <div>
                       <div className="text-[10px] uppercase tracking-[0.14em] text-[#98B4AA] font-semibold">
@@ -1084,8 +1088,8 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
         <div className="space-y-6">
           {/* TOP GRID: Next Prayer Countdown (Left) + Visually Separated Current Weather Card (Right) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <Card elevated className="lg:col-span-7 p-6 sm:p-8 bg-gradient-to-br from-[#051d18] via-[#072620] to-[#031d17] text-white border-[#c5a869]/50 relative overflow-hidden shadow-2xl">
-              <GeometricPattern opacity={0.06} />
+            <Card variant="emerald" className="lg:col-span-7 p-6 sm:p-8 text-white relative overflow-hidden">
+              <GeometricPattern opacity={0.05} />
               <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6 h-full">
                 <div className="space-y-3 text-center sm:text-left max-w-md">
                   <div className="inline-flex items-center gap-2 text-[#DFBD69] text-xs font-bold uppercase tracking-[0.2em]">
@@ -1341,7 +1345,7 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
 
                   {/* Explicit Sections for Azon and Iqomat */}
                   <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-[#091813]/[0.08] dark:border-white/[0.08] text-xs">
-                    <div className={`p-3 rounded-xl border ${isNext ? 'bg-black/35 border-white/[0.12]' : 'bg-[#F8F7F4] dark:bg-[#101C18] border-[#091813]/[0.08] dark:border-white/[0.08]'}`}>
+                    <div className={`p-3 rounded-xl border ${isNext ? 'bg-black/35 border-white/[0.12]' : 'bg-[#F7F5EE] dark:bg-[#0C1713] border-[#064E3B]/[0.08] dark:border-white/[0.08]'}`}>
                       <div className={`text-[11px] font-medium ${isNext ? 'text-[#C8D6D0]' : 'text-[#556C64] dark:text-[#8FA79E]'}`}>Azon vaqti</div>
                       <div className={`text-lg sm:text-xl font-extrabold font-mono-numbers tracking-tight mt-0.5 tabular-nums ${isNext ? 'text-[#F7F4EC]' : 'text-[#091813] dark:text-[#F5F2EA]'}`}>
                         {item.time}
@@ -1479,7 +1483,7 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
         const isAligned = angularDelta !== null && angularDelta <= 5;
 
         return (
-          <div className="rounded-[28px] az-aurora-surface p-7 sm:p-11 text-center max-w-xl mx-auto space-y-7 relative overflow-hidden">
+          <div className="rounded-[28px] az-iqra-hero border border-[#E3CC93]/25 p-7 sm:p-11 text-center max-w-xl mx-auto space-y-7 relative overflow-hidden">
             <GeometricPattern opacity={0.04} />
 
             <div className="relative z-10 space-y-2">

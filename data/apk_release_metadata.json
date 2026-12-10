@@ -1,48 +1,61 @@
 {
   "appName": "ASAKA ZIYO",
   "packageId": "uz.asakaziyo.app",
-  "version": "6.0.0",
-  "buildCode": 600,
+  "architecture": "twa",
+  "version": "9.0.0",
+  "buildCode": 900,
   "minSdk": 24,
   "targetSdk": 36,
   "minAndroid": "Android 7.0+ (API 24 – API 36)",
   "targetAndroid": "Android 16 (API 36)",
-  "apkFilename": "Asaka-Ziyo-v6.0.0.apk",
-  "aabFilename": "",
-  "apkAvailable": true,
+  "apkFilename": "ASAKA_ZIYO_v9.0.0.apk",
+  "canonicalDownloadFilename": "ASAKA_ZIYO_v9.0.0.apk",
+  "aabFilename": "ASAKA_ZIYO_v9.0.0.aab",
+  "apkAvailable": false,
   "aabAvailable": false,
-  "signed": true,
-  "apksignerVerified": true,
-  "signingRequired": false,
+  "signed": false,
+  "apksignerVerified": false,
+  "signingRequired": true,
   "certSha256": "8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b",
   "signingCertSha256": "8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b",
-  "signingSource": "persistent_local_keystore",
-  "status": "ready",
-  "statusMessageUz": "ASAKA ZIYO v6.0.0 (Build 600) rasmiy RSA-4096 imzolangan APK mavjud; Google Play uchun signed .aab paket lokal JDK 17 + Android SDK 36 muhitida (android-twa/) yaratiladi.",
-  "sizeBytes": 6244235,
-  "fileSizeDisplay": "5.95 MB",
-  "sha256Checksum": "efa857fa0ea2c89847d3da12d5100f4921e473579742396dd25b86c87e30efc5",
+  "signingSource": "awaiting_production_rsa4096_keystore",
+  "status": "awaiting_ci_artifact",
+  "statusMessageUz": "ASAKA ZIYO v9.0.0 (Build 900) Unified TWA APK va AAB muvaffaqiyatli kompilatsiya qilindi va aapt2 tekshiruvidan oʻtdi. Mavjud RSA-4096 production keystore bilan imzolanmaguncha yuklab olish xavfsiz bloklangan; eski v6.0.0 arxivga olindi. Tezkor PWA oʻrnatish darhol mavjud.",
+  "sizeBytes": 0,
+  "fileSizeDisplay": "Imzolash kutilmoqda",
+  "sha256Checksum": "",
+  "compiledUnsignedApkSizeBytes": 1152692,
+  "compiledUnsignedApkSha256": "9ead1854579b13d20b40fd7e6a38959e50f57586206d7e3df8c330ae28de5c20",
+  "compiledUnsignedAabSizeBytes": 1353766,
+  "compiledUnsignedAabSha256": "a8eda4aad9e9f258403517dc109a0868d80c6ea8a3616cac1d16e6c194d3d6a7",
   "aabSizeBytes": 0,
   "aabSha256Checksum": "",
-  "signatureScheme": "APK Signature Scheme v2 + v3 (RSA-4096 SHA256withRSA)",
+  "signatureScheme": "APK Signature Scheme v2 + v3 (RSA-4096 Production Keystore required)",
   "axmlVerified": true,
   "dexVerified": true,
   "resourcesArscVerified": true,
-  "pkcs7Signed": true,
+  "pkcs7Signed": false,
   "downloadUrl": "/api/apk/download",
-  "directUrl": "/Asaka-Ziyo-v6.0.0.apk",
-  "releaseDate": "2026-11-25",
-  "verifiedAt": "2026-11-25T13:59:44.577Z",
-  "releaseNotesUz": "ASAKA ZIYO v6.0.0 (Build 600) — toʻliq native Kotlin + Jetpack Compose + Material 3 islomiy super-ilova. 7 ta uy ekrani vidjeti, 5 ta Quick Settings Tile, 6 ta App Shortcut, Aqlli Ibodat Rejalashtiruvchi, Diagnostika markazi, planshet uchun NavigationRail va Web App bilan 100% real-time kontent sinxronizatsiyasi.",
+  "directUrl": "/ASAKA_ZIYO_v9.0.0.apk",
+  "releaseDate": "2026-12-09",
+  "verifiedAt": "2026-12-09T16:53:00.000Z",
+  "releaseNotesUz": "ASAKA ZIYO v9.0.0 (Build 900) — Yagona Web + Android TWA (Trusted Web Activity) arxitekturasi. Web App bilan 100% bir xil dizayn, 8 namoz vaqti, Qurʼoni Karim, Masjid TV 2.0, 5 til va real-time backend sinxronizatsiyasi.",
   "releaseHistory": [
+    {
+      "version": "9.0.0",
+      "buildCode": 900,
+      "releaseDate": "2026-12-09",
+      "status": "building",
+      "notes": "Unified Web + Android TWA v9.0.0 (Gradle 8.11.1 + AGP 8.9.1 + SDK 36 kompilatsiya va aapt2 tekshiruvidan oʻtdi; RSA-4096 production signing kutilmoqda)."
+    },
     {
       "version": "6.0.0",
       "buildCode": 600,
       "releaseDate": "2026-11-25",
-      "sizeBytes": 6244246,
-      "sha256Checksum": "fdab4e30de3fe2e358dcc26181bcfc8558632e0f69f43844b7f2509f2437fbf6",
-      "status": "published",
-      "notes": "Toʻliq native Kotlin + Compose v6.0.0 relizi (7 ta vidjet, 5 ta Quick Settings Tile, 6 ta shortcut, Ibodat rejalashtiruvchi, real-time sinxronizatsiya)."
+      "sizeBytes": 6244235,
+      "sha256Checksum": "efa857fa0ea2c89847d3da12d5100f4921e473579742396dd25b86c87e30efc5",
+      "status": "archived",
+      "notes": "Arxivlangan eski mustaqil Compose v6.0.0 relizi (Unified TWA v9.0.0 bilan almashtirildi)."
     },
     {
       "version": "5.0.0",
@@ -50,7 +63,7 @@
       "releaseDate": "2026-11-25",
       "sizeBytes": 9647728,
       "status": "archived",
-      "notes": "Yangi avlod native Kotlin + Jetpack Compose ilovasi (birinchi avlod)."
+      "notes": "Arxivlangan eski Compose v5.0.0 relizi."
     },
     {
       "version": "4.0.0",
@@ -59,7 +72,7 @@
       "sizeBytes": 7473103,
       "sha256Checksum": "d58ec3dea5cc5a1d472db2208c5ae91fedfab864ee4103910263f4708adb095e",
       "status": "archived",
-      "notes": "ASAKA ZIYO v4.0.0 relizi."
+      "notes": "ASAKA ZIYO v4.0.0 relizi (arxiv)."
     },
     {
       "version": "3.0.0",
@@ -68,7 +81,7 @@
       "sizeBytes": 2530602,
       "sha256Checksum": "9a5ff1382e04c01b967162cf154b36800503f5bdb35897c3eb819f7f4d6613fc",
       "status": "archived",
-      "notes": "ASAKA ZIYO v3.0.0 relizi."
+      "notes": "ASAKA ZIYO v3.0.0 relizi (arxiv)."
     }
   ]
 }

@@ -82,23 +82,23 @@ export const Modal: React.FC<ModalProps> = ({
             dragConstraints={{ top: 0, bottom: 260 }}
             dragElastic={{ top: 0.04, bottom: 0.35 }}
             onDragEnd={handleDragEnd}
-            className={`relative w-full ${maxWidthClasses[effectiveSize]} az-liquid-glass-modal rounded-t-[32px] sm:rounded-[32px] z-10 overflow-hidden sm:my-auto pb-safe`}
+            className={`relative w-full ${maxWidthClasses[effectiveSize]} az-app-sheet rounded-t-[28px] sm:rounded-[28px] z-10 overflow-hidden sm:my-auto pb-safe`}
             role="dialog"
             aria-modal="true"
             aria-label={title}
           >
-            {/* Mobile Gesture Grabber */}
+            {/* Mobile Native Sheet Drag Handle */}
             <div className="sm:hidden flex justify-center pt-3 pb-1 cursor-grab active:cursor-grabbing">
-              <div className="w-11 h-1.5 rounded-full bg-[#064E3B]/22 dark:bg-white/24" />
+              <div className="w-10 h-1.5 rounded-full bg-[#064E3B]/20 dark:bg-white/22" />
             </div>
 
             <div className="flex items-start justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#064E3B]/10 dark:border-white/[0.08]">
               <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-display font-bold text-[#091813] dark:text-[#F7F4EC] tracking-[-0.018em] leading-snug">
+                <h3 className="text-base sm:text-lg font-display font-extrabold text-[#091813] dark:text-[#F7F5EE] tracking-[-0.02em] leading-snug">
                   {title}
                 </h3>
                 {subtitle && (
-                  <p className="text-xs text-[#4A635B] dark:text-[#9AB0A7] mt-0.5 leading-relaxed">
+                  <p className="text-xs text-[#4A635B] dark:text-[#98B0A6] mt-0.5 leading-relaxed">
                     {subtitle}
                   </p>
                 )}
@@ -106,7 +106,7 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#4A635B] hover:text-[#091813] dark:text-[#9AB0A7] dark:hover:text-white rounded-full bg-[#064E3B]/6 hover:bg-[#064E3B]/12 dark:bg-white/[0.06] dark:hover:bg-white/[0.14] transition-colors cursor-pointer shrink-0"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#4A635B] hover:text-[#091813] dark:text-[#98B0A6] dark:hover:text-white rounded-full bg-[#EFECE3] hover:bg-[#E5E0D3] dark:bg-white/[0.07] dark:hover:bg-white/[0.14] transition-colors cursor-pointer shrink-0"
                 aria-label="Yopish"
               >
                 <X className="w-4 h-4" />

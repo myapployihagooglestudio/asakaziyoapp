@@ -88,7 +88,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     >
       <div className="space-y-6">
         {/* Brand Identity Banner */}
-        <div className="p-4 sm:p-5 rounded-2xl az-aurora-surface border border-white/[0.12] flex items-center gap-4 text-[#F7F4EC]">
+        <div className="p-4 sm:p-5 rounded-2xl az-iqra-hero border border-[#E3CC93]/25 flex items-center gap-4 text-[#F4F1EA]">
           <div className="w-12 h-12 rounded-2xl bg-[#10B981]/15 border border-[#10B981]/35 flex items-center justify-center shrink-0">
             <IslamicStarEmblem size={22} className="text-[#10B981]" />
           </div>

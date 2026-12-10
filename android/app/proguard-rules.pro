@@ -6,11 +6,7 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
--keep class uz.asakaziyo.app.MainActivity$AsakaNativeBridge { *; }
--keep class uz.asakaziyo.app.MainActivity$AsakaAndroidBridge { *; }
 -keep class uz.asakaziyo.app.MainActivity { *; }
--keep class uz.asakaziyo.app.AsakaWebPortalActivity { *; }
--keep class uz.asakaziyo.app.AsakaWebPortalActivity$AsakaNativeBridge { *; }
 -keep class uz.asakaziyo.app.AsakaMediaPlaybackService { *; }
 -keep class uz.asakaziyo.app.AsakaFirebaseMessagingService { *; }
 -keep class uz.asakaziyo.app.AsakaPrayerAlarmReceiver { *; }
@@ -42,3 +38,6 @@
 -dontwarn com.google.firebase.**
 -dontwarn androidx.webkit.**
 -dontwarn com.google.crypto.tink.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+

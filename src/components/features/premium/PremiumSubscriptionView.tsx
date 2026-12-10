@@ -241,25 +241,25 @@ export const PremiumSubscriptionView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Hero Subscription Status Banner */}
-      <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#072B21] via-[#061812] to-[#040C09] text-[#F7F4EC] border border-[#C8A85E]/30 shadow-xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+      {/* IQRA x Leafora Hero Subscription Status Banner */}
+      <div className="az-iqra-hero rounded-[28px] p-6 sm:p-8 text-[#F7F5EE]">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#C8A85E]">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#E3CC93]">
               <Crown className="w-4 h-4" />
               <span>ASAKA ZIYO · Yagona Premium Ekotizim</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-display font-extrabold">
+            <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white">
               Bitta Obuna — Web, Android va Telegramda
             </h1>
-            <p className="text-xs sm:text-sm text-[#A5BAB2] max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#D1E3DC] max-w-2xl leading-relaxed">
               Namoz vaqtlari, Qurʼon Mushaf, Tasbeh, Hadislar, Duolar va Qibla doimo bepul qoladi. Premium obuna esa barcha 17 boʻlimdagi kengaytirilgan imkoniyatlarni — cheksiz AI Ustoz, offline Qori yuklash, AI Hifz, Tajvid akademiyasi, viktorina va shaxsiy statistikani barcha qurilmalarda ochadi.
             </p>
           </div>
 
           {/* Live Server-Verified Status Box */}
-          <div className="p-4 rounded-2xl bg-white/[0.06] border border-white/[0.12] min-w-[240px] space-y-1.5">
-            <div className="text-[11px] uppercase tracking-wider text-[#9AB0A7]">Joriy Holatingiz</div>
+          <div className="az-iqra-glass-tile p-4 rounded-2xl min-w-[240px] space-y-1.5">
+            <div className="text-[11px] uppercase tracking-wider text-[#C6DCD3]">Joriy Holatingiz</div>
             <div className="flex items-center gap-2">
               <span
                 className={`text-lg font-extrabold ${
@@ -275,18 +275,18 @@ export const PremiumSubscriptionView: React.FC = () => {
               )}
             </div>
             {mySub?.expiresAt && mySub?.isPremium && (
-              <div className="text-[11px] text-[#9AB0A7] font-mono-numbers">
+              <div className="text-[11px] text-[#C6DCD3] font-mono-numbers">
                 Tugash sanasi: {new Date(mySub.expiresAt).toLocaleDateString('uz-UZ')}
               </div>
             )}
-            <div className="text-[10px] font-mono-numbers text-[#7D968D] truncate">ID: {userId}</div>
+            <div className="text-[10px] font-mono-numbers text-[#A4C1B6] truncate">ID: {userId}</div>
           </div>
         </div>
       </div>
 
       {/* Celebratory Activation Banner */}
       {justActivated && (
-        <div className="p-5 rounded-3xl bg-gradient-to-r from-emerald-600/20 via-[#C8A85E]/25 to-emerald-600/20 border border-[#C8A85E]/50 text-[#091813] dark:text-[#F7F4EC] flex items-center gap-4 shadow-lg animate-pulse">
+        <div className="p-5 rounded-[24px] bg-gradient-to-r from-emerald-600/20 via-[#C8A85E]/25 to-emerald-600/20 border border-[#C8A85E]/50 text-[#091813] dark:text-[#F7F4EC] flex items-center gap-4 shadow-lg">
           <div className="w-11 h-11 rounded-2xl bg-[#C8A85E] text-[#050C09] flex items-center justify-center shrink-0">
             <Crown className="w-6 h-6" />
           </div>
@@ -301,7 +301,7 @@ export const PremiumSubscriptionView: React.FC = () => {
 
       {/* Active Premium Member Summary (Zero Spam — Clean Management View) */}
       {mySub?.isPremium && (
-        <div className="p-5 rounded-3xl az-liquid-glass border border-[#C8A85E]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-5 rounded-[24px] az-leafora-panel border-[#C8A85E]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#8A6B2D] dark:text-[#E6CE8A]">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
@@ -347,13 +347,13 @@ export const PremiumSubscriptionView: React.FC = () => {
                 setSelectedPlanId(plan.id);
                 setAppliedPromo(null);
               }}
-              className={`text-left p-5 rounded-3xl border transition-all cursor-pointer flex flex-col justify-between ${
+              className={`text-left p-5 rounded-[24px] transition-all cursor-pointer flex flex-col justify-between ${
                 isSelected
-                  ? 'bg-[#06281E] text-[#F7F4EC] border-[#C8A85E] shadow-lg ring-2 ring-[#C8A85E]/35'
-                  : 'az-liquid-glass border-[#064E3B]/15 dark:border-white/10 hover:border-[#C8A85E]/50'
+                  ? 'az-iqra-hero text-[#F7F5EE] ring-2 ring-[#C8A85E]/55'
+                  : 'az-leafora-panel hover:border-[#C8A85E]/50 hover:-translate-y-0.5'
               }`}
             >
-              <div>
+              <div className="relative z-10">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-base">{plan.nameUz}</span>
                   {plan.badgeUz && (
@@ -382,7 +382,7 @@ export const PremiumSubscriptionView: React.FC = () => {
                 </ul>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-white/10 text-xs font-bold text-center">
+              <div className="relative z-10 mt-5 pt-3 border-t border-white/10 text-xs font-bold text-center">
                 {isSelected ? 'Tanlangan tarif' : 'Shu tarifni tanlash'}
               </div>
             </button>
@@ -394,21 +394,21 @@ export const PremiumSubscriptionView: React.FC = () => {
       {/* Manual Card Checkout + Promo Code + Payme/Click Status */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Left: Card Payment Details & Receipt Submission */}
-        <div className="rounded-3xl az-liquid-glass p-5 sm:p-6 border border-[#064E3B]/15 dark:border-white/10 space-y-4">
+        <div className="rounded-[24px] az-leafora-panel p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold text-base text-[#091813] dark:text-[#F7F4EC] flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-[#064E3B] dark:text-emerald-400" />
               <span>Karta orqali Toʻlov (Admin tasdigʻi)</span>
             </h3>
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+            <span className="text-[11px] font-semibold text-[#064E3B] dark:text-emerald-300">
               Xavfsiz · PIN/CVV soʻralmaydi
             </span>
           </div>
 
           {catalog?.cardSettings?.isActive ? (
             <>
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#072B21] to-[#0B1E17] text-[#F7F4EC] border border-[#C8A85E]/30 space-y-2">
-                <div className="flex items-center justify-between text-[11px] text-[#C8A85E]">
+              <div className="p-4 rounded-2xl az-iqra-hero text-[#F7F5EE] space-y-2">
+                <div className="flex items-center justify-between text-[11px] text-[#E3CC93]">
                   <span>{catalog.cardSettings.bankName}</span>
                   <span>Rasmiy qabul kartasi</span>
                 </div>

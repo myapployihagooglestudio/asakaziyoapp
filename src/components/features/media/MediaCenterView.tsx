@@ -123,7 +123,7 @@ export const MediaCenterView: React.FC = () => {
       {activeAudioPost && (
         <Card
           elevated
-          className="p-4 sm:p-5 bg-gradient-to-r from-[#064E3B] via-[#06362A] to-[#041D16] text-[#F7F4EC] border-[#C8A85E]/40 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          className="p-4 sm:p-5 az-iqra-hero text-[#F4F1EA] border-[#E3CC93]/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3.5 min-w-0">
             <button

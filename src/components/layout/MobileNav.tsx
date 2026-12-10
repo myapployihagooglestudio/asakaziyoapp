@@ -75,45 +75,45 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   };
 
   return (
-    <div className="md:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3 pb-safe pt-2">
+    <div className="md:hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none px-3 pb-safe pt-1.5">
       <nav
-        className="pointer-events-auto max-w-md mx-auto rounded-full az-liquid-glass-dock px-1.5 py-1.5 overflow-hidden"
+        className="pointer-events-auto max-w-md mx-auto rounded-[28px] az-liquid-glass-dock px-2 py-1.5"
         aria-label="Mobil asosiy navigatsiya"
       >
-        <div className="grid grid-cols-5 items-center gap-0.5">
+        <div className="grid grid-cols-5 items-center gap-1">
           {items.map((item) => {
             const isActive = isTabHighlighted(item.id);
             return (
               <motion.button
                 key={item.id}
                 type="button"
-                whileTap={prefersReduced ? undefined : { scale: 0.94 }}
+                whileTap={prefersReduced ? undefined : { scale: 0.92 }}
                 onClick={() => {
                   triggerTactileHaptic(8);
                   onSelectTab(item.id);
                 }}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative flex flex-col items-center justify-center min-h-[50px] px-1 rounded-full transition-colors cursor-pointer min-w-0 ${
+                className={`relative flex flex-col items-center justify-center min-h-[48px] px-1 rounded-[22px] transition-colors cursor-pointer min-w-0 ${
                   isActive
-                    ? 'text-[#F7F4EC] dark:text-[#050C09] font-bold'
-                    : 'text-[#4B665D] dark:text-[#9AB0A7] hover:text-[#091813] dark:hover:text-white'
+                    ? 'text-[#F7F5EE] dark:text-[#051812] font-bold'
+                    : 'text-[#4B665D] dark:text-[#98B2A8] hover:text-[#091813] dark:hover:text-white'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="mobile-dock-active-pill"
-                    className="absolute inset-0 rounded-full bg-[#064E3B]/95 dark:bg-[#C8A85E] shadow-[0_1px_0_rgba(255,255,255,0.34)_inset,0_10px_22px_-8px_rgba(6,78,59,0.58)] dark:shadow-[0_1px_0_rgba(255,255,255,0.5)_inset,0_10px_22px_-8px_rgba(200,168,94,0.5)]"
+                    className="absolute inset-0 rounded-[22px] bg-[#064E3B] dark:bg-[#E3CC93] shadow-[0_8px_20px_-8px_rgba(6,78,59,0.65)] dark:shadow-[0_8px_20px_-8px_rgba(227,204,147,0.5)]"
                     transition={
                       prefersReduced
                         ? { duration: 0 }
-                        : { type: 'spring', stiffness: 420, damping: 32 }
+                        : { type: 'spring', stiffness: 460, damping: 32 }
                     }
                   />
                 )}
                 <span className="relative z-10 mb-0.5">
                   {item.icon}
                   {item.badge && item.badge > 0 ? (
-                    <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center leading-none tabular-nums">
+                    <span className="absolute -top-1 -right-2 min-w-[15px] h-[15px] px-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center leading-none tabular-nums ring-2 ring-white dark:ring-[#0A1713]">
                       {item.badge > 9 ? '9+' : item.badge}
                     </span>
                   ) : null}

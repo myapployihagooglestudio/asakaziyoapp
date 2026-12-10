@@ -1,11 +1,12 @@
 /**
- * ASAKA ZIYO — Smart Mosque Display Accuracy, Countdown & Conflict Resolution Engine
+ * ASAKA ZIYO — Smart Mosque Display 2.0 Accuracy, Multi-Mosque, Multi-Device & Conflict Resolution Engine
  *
- * CRITICAL GUARANTEE:
+ * CRITICAL GUARANTEES:
  * - Prayer times are NEVER auto-calculated astronomically.
- * - All prayer times, iqamah times, Ishraq, and Juma times come strictly from
- *   administrator-verified schedules in Asia/Tashkent timezone.
- * - Countdowns are deterministically derived from live Asia/Tashkent wall clock,
+ * - All prayer times, iqamah times, Ishraq, Juma, Khutbah, and Ramadan times come strictly from
+ *   administrator-verified schedules in each mosque's configured IANA timezone (default Asia/Tashkent).
+ * - Unconfigured values are NEVER fabricated or auto-filled over administrator data.
+ * - Countdowns are deterministically derived from live wall clock in the mosque's timezone,
  *   so page reloads never reset timers to zero and midnight transitions update automatically.
  */
 
@@ -25,12 +26,54 @@ export type Phase2PremiumProfileId =
   | 'islamic_heritage'
   | 'masjid_al_nabawi';
 
+export type MasjidTv2ProfileId =
+  | 'tv2_al_masjid_an_nabawi'
+  | 'tv2_makkah_haram'
+  | 'tv2_ottoman_royal'
+  | 'tv2_minimal_emerald'
+  | 'tv2_oled_midnight'
+  | 'tv2_islamic_geometry'
+  | 'tv2_modern_digital_led'
+  | 'tv2_ivory_architecture'
+  | 'tv2_royal_navy'
+  | 'tv2_asaka_ziyo_signature';
+
 export type DedicatedTabloProfileId = 'masjid_namoz_tablosa_uz_cyrl';
 
 export type CanonicalDisplayProfileId =
   | OriginalDisplayProfileId
   | Phase2PremiumProfileId
+  | MasjidTv2ProfileId
   | DedicatedTabloProfileId;
+
+export type DisplayModeId =
+  | 'classic_prayer_board'
+  | 'jamaat_iqamah_board'
+  | 'countdown_display'
+  | 'friday_jumuah_display'
+  | 'ramadan_display'
+  | 'quran_dhikr_display'
+  | 'announcements_display'
+  | 'minimal_clock_display'
+  | 'full_information_display'
+  | 'rotating_multi_screen';
+
+export type DisplayColorPaletteId =
+  | 'theme_default'
+  | 'emerald_gold'
+  | 'obsidian_gold'
+  | 'ivory_gold'
+  | 'navy_gold'
+  | 'oled_pure'
+  | 'high_contrast';
+
+export type DisplayTargetResolution =
+  | '1920x1080'
+  | '3840x2160'
+  | '1920x1200'
+  | '1080x1920'
+  | '2160x3840'
+  | 'custom';
 
 export const ORIGINAL_DISPLAY_PROFILE_IDS: OriginalDisplayProfileId[] = [
   'royal_ivory',
@@ -48,11 +91,61 @@ export const PHASE2_PREMIUM_PROFILE_IDS: Phase2PremiumProfileId[] = [
   'masjid_al_nabawi',
 ];
 
+export const MASJID_TV2_PROFILE_IDS: MasjidTv2ProfileId[] = [
+  'tv2_al_masjid_an_nabawi',
+  'tv2_makkah_haram',
+  'tv2_ottoman_royal',
+  'tv2_minimal_emerald',
+  'tv2_oled_midnight',
+  'tv2_islamic_geometry',
+  'tv2_modern_digital_led',
+  'tv2_ivory_architecture',
+  'tv2_royal_navy',
+  'tv2_asaka_ziyo_signature',
+];
+
 export const ALL_CANONICAL_DISPLAY_PROFILE_IDS: CanonicalDisplayProfileId[] = [
+  ...MASJID_TV2_PROFILE_IDS,
   ...ORIGINAL_DISPLAY_PROFILE_IDS,
   ...PHASE2_PREMIUM_PROFILE_IDS,
   'masjid_namoz_tablosa_uz_cyrl',
 ];
+
+export const ALL_DISPLAY_MODE_IDS: DisplayModeId[] = [
+  'classic_prayer_board',
+  'jamaat_iqamah_board',
+  'countdown_display',
+  'friday_jumuah_display',
+  'ramadan_display',
+  'quran_dhikr_display',
+  'announcements_display',
+  'minimal_clock_display',
+  'full_information_display',
+  'rotating_multi_screen',
+];
+
+export const ROTATABLE_DISPLAY_MODE_IDS: DisplayModeId[] = ALL_DISPLAY_MODE_IDS.filter(
+  (m) => m !== 'rotating_multi_screen'
+);
+
+export const SUPPORTED_MOSQUE_TIMEZONES: readonly string[] = [
+  'Asia/Tashkent',
+  'Asia/Samarkand',
+  'Asia/Almaty',
+  'Asia/Bishkek',
+  'Asia/Dushanbe',
+  'Asia/Ashgabat',
+  'Asia/Riyadh',
+  'Asia/Dubai',
+  'Europe/Istanbul',
+  'Europe/Moscow',
+  'Europe/London',
+  'America/New_York',
+];
+
+export function isMasjidTv2Profile(id: string): id is MasjidTv2ProfileId {
+  return (MASJID_TV2_PROFILE_IDS as string[]).includes(id);
+}
 
 export type DisplayTemplateId =
   | CanonicalDisplayProfileId
@@ -87,8 +180,39 @@ export function normalizeDisplayTemplate(template?: string | null): CanonicalDis
       return 'masjid_al_nabawi';
     case 'masjid_namoz_tablosa_uz_cyrl':
       return 'masjid_namoz_tablosa_uz_cyrl';
+    case 'tv2_al_masjid_an_nabawi':
+    case 'tv2_makkah_haram':
+    case 'tv2_ottoman_royal':
+    case 'tv2_minimal_emerald':
+    case 'tv2_oled_midnight':
+    case 'tv2_islamic_geometry':
+    case 'tv2_modern_digital_led':
+    case 'tv2_ivory_architecture':
+    case 'tv2_royal_navy':
+    case 'tv2_asaka_ziyo_signature':
+      return template;
     default:
       return 'royal_ivory';
+  }
+}
+
+export function normalizeDisplayMode(mode?: string | null): DisplayModeId {
+  if (mode && (ALL_DISPLAY_MODE_IDS as string[]).includes(mode)) {
+    return mode as DisplayModeId;
+  }
+  return 'classic_prayer_board';
+}
+
+export function isSafeDisplayMediaUrl(url?: string | null): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length > 1000) return false;
+  if (trimmed.startsWith('/')) return !trimmed.startsWith('//');
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
   }
 }
 
@@ -112,6 +236,7 @@ export type DisplayMonitorStatus = 'active' | 'disabled' | 'blocked';
 export interface SmartDisplaySettings {
   showSeconds: boolean;
   showHijriDate: boolean;
+  showGregorianDate?: boolean;
   showTahajjud: boolean;
   showSubh: boolean;
   showIshraq: boolean;
@@ -127,11 +252,36 @@ export interface SmartDisplaySettings {
   showBackgroundTexture?: boolean;
   showSideIndicators?: boolean;
   orientationPreference?: 'auto' | 'portrait' | 'landscape';
+  // Masjid TV 2.0 Studio & Mode Settings
+  displayMode?: DisplayModeId;
+  rotationModes?: DisplayModeId[];
+  pageRotationSec?: number;
+  colorPalette?: DisplayColorPaletteId;
+  clockSize?: 'compact' | 'standard' | 'large' | 'monumental';
+  clockPosition?: 'top' | 'center' | 'left';
+  tableSize?: 'compact' | 'standard' | 'large';
+  tableLayout?: 'horizontal' | 'vertical' | 'grid';
+  contrastMode?: 'standard' | 'high';
+  showLogo?: boolean;
+  showMosqueName?: boolean;
+  showTicker?: boolean;
+  tickerText?: string;
+  showWeather?: boolean;
+  reducedMotion?: boolean;
+  logoUrl?: string;
+  // Admin-configured content for Quran & Dhikr / Friday / Ramadan displays (never fabricated)
+  quranVerseTranslation?: string;
+  quranVerseReference?: string;
+  dhikrTitle?: string;
+  dhikrText?: string;
+  khutbahTopic?: string;
+  ramadanModeNote?: string;
 }
 
 export const DEFAULT_SMART_DISPLAY_SETTINGS: SmartDisplaySettings = {
   showSeconds: true,
   showHijriDate: true,
+  showGregorianDate: true,
   showTahajjud: true,
   showSubh: true,
   showIshraq: true,
@@ -147,20 +297,74 @@ export const DEFAULT_SMART_DISPLAY_SETTINGS: SmartDisplaySettings = {
   showBackgroundTexture: true,
   showSideIndicators: true,
   orientationPreference: 'auto',
+  displayMode: 'classic_prayer_board',
+  rotationModes: [
+    'classic_prayer_board',
+    'jamaat_iqamah_board',
+    'countdown_display',
+    'announcements_display',
+  ],
+  pageRotationSec: 18,
+  colorPalette: 'theme_default',
+  clockSize: 'standard',
+  clockPosition: 'center',
+  tableSize: 'standard',
+  tableLayout: 'horizontal',
+  contrastMode: 'standard',
+  showLogo: true,
+  showMosqueName: true,
+  showTicker: true,
+  tickerText: '',
+  showWeather: true,
+  reducedMotion: false,
+  logoUrl: '',
+  quranVerseTranslation: '',
+  quranVerseReference: '',
+  dhikrTitle: '',
+  dhikrText: '',
+  khutbahTopic: '',
+  ramadanModeNote: '',
 };
+
+export interface MosqueDisplayProfile {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  address: string;
+  timezone: string;
+  logoUrl?: string;
+  scheduleId: string;
+  defaultTemplate: DisplayTemplateId;
+  defaultDisplayMode: DisplayModeId;
+  defaultLanguage: SupportedLocale;
+  defaultSettings: SmartDisplaySettings;
+  operatorEmails: string[];
+  weatherCityKey?: string;
+  isActive: boolean;
+  isPrimary?: boolean;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface SmartMosqueScheduleProfile {
   id: string;
+  mosqueId?: string;
   mosqueName: string;
   location: string;
-  timezone: 'Asia/Tashkent';
+  timezone: string;
   effectiveDate: string; // YYYY-MM-DD
   validUntil: string; // YYYY-MM-DD
   hijriDate: string;
   qiblaAngleDeg: number;
-  ishraqTime: string; // Explicit admin-managed Ishroq time (HH:MM)
-  jumaTime: string; // Explicit admin-managed Juma azan time (HH:MM)
-  jumaIqamahTime: string; // Explicit admin-managed Juma iqamah time (HH:MM)
+  ishraqTime: string; // Explicit admin-managed Ishroq time (HH:MM) or '' if unset
+  jumaTime: string; // Explicit admin-managed Juma azan time (HH:MM) or '' if unset
+  jumaIqamahTime: string; // Explicit admin-managed Juma iqamah time (HH:MM) or '' if unset
+  khutbahTime?: string; // Explicit admin-managed Friday Khutbah time (HH:MM)
+  saharlikTime?: string; // Explicit admin-managed Ramadan Saharlik end time (HH:MM)
+  iftorlikTime?: string; // Explicit admin-managed Ramadan Iftorlik time (HH:MM)
+  ramadanDay?: number; // Optional explicit Ramadan day (1..30)
   isAdministratorPublished: boolean;
   sourceScheduleId?: string;
   times: PrayerTimeEntry[];
@@ -171,6 +375,8 @@ export interface SmartMosqueScheduleProfile {
 
 export interface DisplayAnnouncementItem {
   id: string;
+  mosqueId?: string; // Strict multi-mosque isolation (undefined => legacy 'asaka-main')
+  category?: 'general' | 'juma' | 'charity' | 'event' | 'ramadan';
   title: string;
   body: string;
   translations?: Partial<Record<SupportedLocale, { title: string; body: string }>>;
@@ -180,7 +386,7 @@ export interface DisplayAnnouncementItem {
   startsAt?: string;
   expiresAt?: string;
   displayDurationSec: number;
-  monitorIds?: string[]; // empty or omitted = show on all monitors
+  monitorIds?: string[]; // empty or omitted = all devices belonging to this mosque
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -188,15 +394,20 @@ export interface DisplayAnnouncementItem {
 
 export interface SmartDisplayMonitor {
   id: string;
+  mosqueId?: string;
+  devicePublicKey?: string;
   name: string;
   mosqueName: string;
   locationLabel: string;
+  placement?: string;
+  targetResolution?: DisplayTargetResolution;
   scheduleId: string;
   pairingCode: string;
   pairingCodeExpiresAt?: string;
   status: DisplayMonitorStatus;
   language: SupportedLocale;
   template: DisplayTemplateId;
+  displayMode?: DisplayModeId;
   settings: SmartDisplaySettings;
   lastHeartbeatAt?: string;
   lastSyncAt?: string;
@@ -206,6 +417,9 @@ export interface SmartDisplayMonitor {
     fullscreen?: boolean;
     wakeLockActive?: boolean;
     userAgent?: string;
+    currentMode?: DisplayModeId;
+    uptimeMinutes?: number;
+    reconnectCount?: number;
   };
   onlineStatus?: 'online' | 'offline';
   version: number;
@@ -216,6 +430,7 @@ export interface SmartDisplayMonitor {
 export interface DisplayConnectionRecord {
   id: string;
   monitorId: string;
+  mosqueId?: string;
   monitorName: string;
   pairedAt: string;
   lastHeartbeatAt: string;
@@ -249,6 +464,7 @@ export interface TashkentClockParts {
   hh: string;
   mm: string;
   ss: string;
+  timezone: string;
 }
 
 export interface SmartDisplayTimeline {
@@ -261,6 +477,8 @@ export interface SmartDisplayTimeline {
   secondsToNextAzan: number;
   nextAzanCountdown: string;
   isNextAzanTomorrow: boolean;
+  isPrayerTimeNow: boolean; // True during the first 60s when a prayer time arrives
+  hasExplicitIqamah: boolean;
   iqamahPrayerKey: PrayerKey | 'juma' | null;
   iqamahTime: string;
   secondsToIqamah: number;
@@ -294,16 +512,30 @@ export function formatSecondsHms(totalSec: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+export function sanitizeSlug(raw: string, fallback = 'mosque'): string {
+  const cleaned = String(raw || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return cleaned || fallback;
+}
+
 /**
- * Extracts exact Asia/Tashkent calendar and clock components from any Date instance.
- * Asia/Tashkent is permanently UTC+5 (no DST), so even if a Smart TV browser lacks
- * full ICU timezone tables, fallback computes exact UTC+5 without drifting.
+ * Extracts exact calendar and clock components in the mosque's configured IANA timezone
+ * (defaulting to Asia/Tashkent UTC+5 with deterministic fallback for older TV browsers).
  */
-export function getTashkentClockParts(nowInput?: Date): TashkentClockParts {
+export function getMosqueClockParts(
+  timezoneInput = 'Asia/Tashkent',
+  nowInput?: Date
+): TashkentClockParts {
   const now = nowInput ? new Date(nowInput.getTime()) : new Date();
+  const timezone = timezoneInput && timezoneInput.trim() ? timezoneInput.trim() : 'Asia/Tashkent';
   try {
     const formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Tashkent',
+      timeZone: timezone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -333,7 +565,8 @@ export function getTashkentClockParts(nowInput?: Date): TashkentClockParts {
       Fri: 5,
       Sat: 6,
     };
-    const weekdayIndex = weekdayMap[map.weekday] ?? new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const weekdayIndex =
+      weekdayMap[map.weekday] ?? new Date(Date.UTC(year, month - 1, day)).getUTCDay();
     const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     return {
       dateStr,
@@ -349,9 +582,10 @@ export function getTashkentClockParts(nowInput?: Date): TashkentClockParts {
       hh: String(hours).padStart(2, '0'),
       mm: String(minutes).padStart(2, '0'),
       ss: String(seconds).padStart(2, '0'),
+      timezone,
     };
   } catch {
-    // Deterministic UTC+5 fallback for older Smart TV WebKit engines
+    // Deterministic UTC+5 fallback for older Smart TV WebKit engines or unrecognized timezone
     const shifted = new Date(now.getTime() + 5 * 3600 * 1000);
     const year = shifted.getUTCFullYear();
     const month = shifted.getUTCMonth() + 1;
@@ -374,14 +608,19 @@ export function getTashkentClockParts(nowInput?: Date): TashkentClockParts {
       hh: String(hours).padStart(2, '0'),
       mm: String(minutes).padStart(2, '0'),
       ss: String(seconds).padStart(2, '0'),
+      timezone: 'Asia/Tashkent',
     };
   }
 }
 
+/** Backwards-compatible Asia/Tashkent wall clock extractor */
+export function getTashkentClockParts(nowInput?: Date): TashkentClockParts {
+  return getMosqueClockParts('Asia/Tashkent', nowInput);
+}
+
 /**
- * Adds a specified number of minutes to an HH:MM string (used ONLY to prefill initial
- * default admin editor field for Ishroq when an existing schedule has never saved ishraqTime yet;
- * once saved, administrator's explicit value is always used verbatim).
+ * Adds a specified number of minutes to an HH:MM string (used ONLY when an admin explicitly
+ * triggers an assist helper; NEVER automatically overwrites admin-entered values).
  */
 export function addMinutesToHHMM(hhmm: string, deltaMinutes: number): string {
   const sec = parseTimeToSeconds(hhmm);
@@ -395,17 +634,17 @@ export function addMinutesToHHMM(hhmm: string, deltaMinutes: number): string {
 
 /**
  * Builds a SmartMosqueScheduleProfile from the existing primary ASAKA ZIYO PrayerSchedule
- * without altering any admin-entered prayer or iqamah time.
+ * without altering or fabricating any admin-entered prayer or iqamah time.
  */
 export function buildDisplayScheduleFromMainSchedule(
   mainSchedule: PrayerSchedule,
   overrides?: Partial<SmartMosqueScheduleProfile>
 ): SmartMosqueScheduleProfile {
-  const clock = getTashkentClockParts();
+  const tz = overrides?.timezone || 'Asia/Tashkent';
+  const clock = getMosqueClockParts(tz);
   const quyoshEntry = mainSchedule.times.find((t) => t.key === 'quyosh');
   const peshinEntry = mainSchedule.times.find((t) => t.key === 'peshin');
 
-  // Default validity window: from schedule date to end of its month (unless admin specified validUntil)
   const effectiveDate = overrides?.effectiveDate || mainSchedule.date || clock.dateStr;
   const defaultValidUntil = (() => {
     const baseDate = /^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) ? effectiveDate : clock.dateStr;
@@ -415,23 +654,44 @@ export function buildDisplayScheduleFromMainSchedule(
     return `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
   })();
 
+  const id = overrides?.id || 'asaka-main';
+  const isMainAsaka = id === 'asaka-main';
+
   return {
-    id: overrides?.id || 'asaka-main',
+    id,
+    mosqueId: overrides?.mosqueId || id,
     mosqueName: overrides?.mosqueName || '«MuhammadSolih Hoji» Jomeʼ Masjidi',
     location: overrides?.location || mainSchedule.location || 'Asaka shahri, Andijon viloyati',
-    timezone: 'Asia/Tashkent',
+    timezone: tz,
     effectiveDate,
     validUntil: overrides?.validUntil || defaultValidUntil,
     hijriDate: overrides?.hijriDate || mainSchedule.hijriDate || '',
     qiblaAngleDeg: overrides?.qiblaAngleDeg ?? mainSchedule.qiblaAngleDeg ?? 241,
     ishraqTime:
-      overrides?.ishraqTime ||
-      (quyoshEntry?.time ? addMinutesToHHMM(quyoshEntry.time, 20) : '07:06'),
-    jumaTime: overrides?.jumaTime || peshinEntry?.time || '13:00',
-    jumaIqamahTime: overrides?.jumaIqamahTime || peshinEntry?.iqamahTime || '13:15',
+      overrides?.ishraqTime !== undefined
+        ? overrides.ishraqTime
+        : isMainAsaka && quyoshEntry?.time
+          ? addMinutesToHHMM(quyoshEntry.time, 20)
+          : '',
+    jumaTime:
+      overrides?.jumaTime !== undefined
+        ? overrides.jumaTime
+        : isMainAsaka
+          ? peshinEntry?.time || '13:00'
+          : '',
+    jumaIqamahTime:
+      overrides?.jumaIqamahTime !== undefined
+        ? overrides.jumaIqamahTime
+        : isMainAsaka
+          ? peshinEntry?.iqamahTime || ''
+          : '',
+    khutbahTime: overrides?.khutbahTime || '',
+    saharlikTime: overrides?.saharlikTime || '',
+    iftorlikTime: overrides?.iftorlikTime || '',
+    ramadanDay: overrides?.ramadanDay,
     isAdministratorPublished:
       overrides?.isAdministratorPublished ?? Boolean(mainSchedule.isAdministratorPublished),
-    sourceScheduleId: overrides?.sourceScheduleId || 'asaka-main',
+    sourceScheduleId: overrides?.sourceScheduleId || id,
     times: overrides?.times && overrides.times.length > 0 ? overrides.times : mainSchedule.times,
     version: overrides?.version ?? mainSchedule.version ?? 1,
     updatedAt: overrides?.updatedAt || mainSchedule.verifiedAt || new Date().toISOString(),
@@ -440,14 +700,44 @@ export function buildDisplayScheduleFromMainSchedule(
 }
 
 /**
+ * Builds the primary default MosqueDisplayProfile preserving the existing Asaka Jome' Mosque.
+ */
+export function buildPrimaryMosqueProfile(
+  schedule: SmartMosqueScheduleProfile
+): MosqueDisplayProfile {
+  const nowIso = new Date().toISOString();
+  return {
+    id: 'asaka-main',
+    slug: 'asaka-jome',
+    name: schedule.mosqueName || '«MuhammadSolih Hoji» Jomeʼ Masjidi',
+    city: 'Asaka',
+    address: schedule.location || 'Asaka shahri, Andijon viloyati',
+    timezone: schedule.timezone || 'Asia/Tashkent',
+    logoUrl: '',
+    scheduleId: 'asaka-main',
+    defaultTemplate: 'tv2_asaka_ziyo_signature',
+    defaultDisplayMode: 'classic_prayer_board',
+    defaultLanguage: 'uz-Latn',
+    defaultSettings: { ...DEFAULT_SMART_DISPLAY_SETTINGS },
+    operatorEmails: [],
+    weatherCityKey: 'asaka',
+    isActive: true,
+    isPrimary: true,
+    version: 1,
+    createdAt: schedule.updatedAt || nowIso,
+    updatedAt: schedule.updatedAt || nowIso,
+  };
+}
+
+/**
  * Audits a display schedule for chronological accuracy, Iqamah consistency,
- * publication status, and effective/expiration dates in Asia/Tashkent.
+ * publication status, and effective/expiration dates in the mosque's timezone.
  */
 export function validateDisplaySchedule(
   schedule: SmartMosqueScheduleProfile,
   nowInput?: Date
 ): ScheduleValidationResult {
-  const clock = getTashkentClockParts(nowInput);
+  const clock = getMosqueClockParts(schedule.timezone || 'Asia/Tashkent', nowInput);
   const warnings: string[] = [];
   let hasError = false;
 
@@ -466,7 +756,7 @@ export function validateDisplaySchedule(
 
   if (isExpired) {
     warnings.push(
-      `Jadval amal qilish muddati (${schedule.validUntil}) tugagan. Bugungi Toshkent sanasi: ${todayStr}.`
+      `Jadval amal qilish muddati (${schedule.validUntil}) tugagan. Joriy sana (${clock.timezone}): ${todayStr}.`
     );
   }
   if (isNotYetEffective) {
@@ -489,7 +779,6 @@ export function validateDisplaySchedule(
     }
   }
 
-  // Chronological check for core sequence
   const sequence: PrayerKey[] = ['tahajjud', 'subh', 'bomdod', 'quyosh', 'peshin', 'asr', 'shom', 'xufton'];
   let prevSec = -1;
   let prevKey: PrayerKey | null = null;
@@ -536,6 +825,18 @@ export function validateDisplaySchedule(
     hasError = true;
     warnings.push('Juma namozi vaqti notoʻgʻri formatda (HH:MM).');
   }
+  if (schedule.khutbahTime && !isValidTimeHHMM(schedule.khutbahTime)) {
+    hasError = true;
+    warnings.push('Xutba vaqti notoʻgʻri formatda (HH:MM).');
+  }
+  if (schedule.saharlikTime && !isValidTimeHHMM(schedule.saharlikTime)) {
+    hasError = true;
+    warnings.push('Saharlik vaqti notoʻgʻri formatda (HH:MM).');
+  }
+  if (schedule.iftorlikTime && !isValidTimeHHMM(schedule.iftorlikTime)) {
+    hasError = true;
+    warnings.push('Iftorlik vaqti notoʻgʻri formatda (HH:MM).');
+  }
 
   const severity: 'ok' | 'warning' | 'error' = hasError
     ? 'error'
@@ -555,18 +856,17 @@ export function validateDisplaySchedule(
 }
 
 /**
- * Deterministic Smart Mosque Display Timeline Calculator (Asia/Tashkent).
+ * Deterministic Smart Mosque Display Timeline Calculator (Mosque Timezone Aware).
  * Computes current active prayer, next Azan countdown, and Iqamah countdown purely from
- * the admin-entered schedule and live Tashkent wall clock (never resets on refresh).
+ * the admin-entered schedule and live mosque wall clock (never resets on refresh).
  */
 export function computeSmartDisplayTimeline(
   schedule: SmartMosqueScheduleProfile,
   nowInput?: Date
 ): SmartDisplayTimeline {
-  const clock = getTashkentClockParts(nowInput);
+  const clock = getMosqueClockParts(schedule.timezone || 'Asia/Tashkent', nowInput);
   const nowSec = clock.totalSeconds;
 
-  // Build ordered obligatory congregation list (5 daily prayers; Peshin swaps to Juma on Friday if configured)
   const fardKeys: PrayerKey[] = ['bomdod', 'peshin', 'asr', 'shom', 'xufton'];
   const byKey = new Map<PrayerKey, PrayerTimeEntry>();
   for (const t of schedule.times || []) {
@@ -579,6 +879,7 @@ export function computeSmartDisplayTimeline(
     azanSec: number;
     iqamahTime: string;
     iqamahSec: number;
+    hasExplicitIqamah: boolean;
   }
 
   const slots: TimelineSlot[] = [];
@@ -588,11 +889,10 @@ export function computeSmartDisplayTimeline(
 
     if (key === 'peshin' && clock.isFriday && isValidTimeHHMM(schedule.jumaTime)) {
       const jumaAzan = schedule.jumaTime;
-      const jumaIqamah = isValidTimeHHMM(schedule.jumaIqamahTime)
-        ? schedule.jumaIqamahTime
-        : base.iqamahTime || jumaAzan;
+      const hasExplicitIq = isValidTimeHHMM(schedule.jumaIqamahTime);
+      const jumaIqamah = hasExplicitIq ? schedule.jumaIqamahTime : '';
       const azanSec = parseTimeToSeconds(jumaAzan);
-      const iqamahSec = parseTimeToSeconds(jumaIqamah);
+      const iqamahSec = hasExplicitIq ? parseTimeToSeconds(jumaIqamah) : azanSec;
       if (azanSec >= 0) {
         slots.push({
           key: 'juma',
@@ -601,11 +901,12 @@ export function computeSmartDisplayTimeline(
             nameUz: 'Juma',
             nameAr: '',
             time: jumaAzan,
-            iqamahTime: jumaIqamah,
+            iqamahTime: jumaIqamah || undefined,
           },
           azanSec,
           iqamahTime: jumaIqamah,
           iqamahSec: iqamahSec >= 0 ? iqamahSec : azanSec,
+          hasExplicitIqamah: hasExplicitIq,
         });
       }
       continue;
@@ -613,14 +914,16 @@ export function computeSmartDisplayTimeline(
 
     const azanSec = parseTimeToSeconds(base.time);
     if (azanSec < 0) continue;
-    const iqTime = isValidTimeHHMM(base.iqamahTime) ? base.iqamahTime! : base.time;
-    const iqSec = parseTimeToSeconds(iqTime);
+    const hasExplicitIq = isValidTimeHHMM(base.iqamahTime);
+    const iqTime = hasExplicitIq ? base.iqamahTime! : '';
+    const iqSec = hasExplicitIq ? parseTimeToSeconds(iqTime) : azanSec;
     slots.push({
       key,
       entry: base,
       azanSec,
       iqamahTime: iqTime,
       iqamahSec: iqSec >= 0 ? iqSec : azanSec,
+      hasExplicitIqamah: hasExplicitIq,
     });
   }
 
@@ -637,6 +940,8 @@ export function computeSmartDisplayTimeline(
       secondsToNextAzan: 0,
       nextAzanCountdown: '00:00:00',
       isNextAzanTomorrow: false,
+      isPrayerTimeNow: false,
+      hasExplicitIqamah: false,
       iqamahPrayerKey: null,
       iqamahTime: '--:--',
       secondsToIqamah: 0,
@@ -646,7 +951,6 @@ export function computeSmartDisplayTimeline(
     };
   }
 
-  // 1. Next upcoming Azan today (or tomorrow's Bomdod after Xufton)
   const upcomingIdx = slots.findIndex((s) => s.azanSec > nowSec);
   let nextSlot: TimelineSlot;
   let currentSlot: TimelineSlot;
@@ -674,23 +978,28 @@ export function computeSmartDisplayTimeline(
   const progressRatio =
     windowDurationSec > 0 ? Math.min(1, Math.max(0, elapsedInWindow / windowDurationSec)) : 0;
 
-  // 2. Iqamah Countdown:
-  // First check if we are currently in the active window between Azan and Iqamah of ANY prayer today
+  // Prayer time entry highlight window (within 60s of Azan entry)
+  const isPrayerTimeNow = slots.some((s) => nowSec >= s.azanSec && nowSec < s.azanSec + 60);
+
+  // Iqamah Countdown: strictly uses explicit admin-configured Iqamah when available
   const waitingIqamahSlot = slots.find(
-    (s) => s.iqamahSec > s.azanSec && nowSec >= s.azanSec && nowSec < s.iqamahSec
+    (s) => s.hasExplicitIqamah && s.iqamahSec > s.azanSec && nowSec >= s.azanSec && nowSec < s.iqamahSec
   );
 
   let iqamahSlot: TimelineSlot;
   let secondsToIqamah: number;
   let isBetweenAzanAndIqamah = false;
+  let hasExplicitIqamah = false;
 
   if (waitingIqamahSlot) {
     iqamahSlot = waitingIqamahSlot;
     secondsToIqamah = waitingIqamahSlot.iqamahSec - nowSec;
     isBetweenAzanAndIqamah = true;
+    hasExplicitIqamah = true;
   } else {
     iqamahSlot = nextSlot;
-    secondsToIqamah = nextSlot.iqamahSec - nowSec;
+    hasExplicitIqamah = nextSlot.hasExplicitIqamah;
+    secondsToIqamah = nextSlot.hasExplicitIqamah ? nextSlot.iqamahSec - nowSec : secondsToNextAzan;
     if (secondsToIqamah < 0) {
       secondsToIqamah += 86400;
     }
@@ -706,8 +1015,10 @@ export function computeSmartDisplayTimeline(
     secondsToNextAzan,
     nextAzanCountdown: formatSecondsHms(secondsToNextAzan),
     isNextAzanTomorrow,
+    isPrayerTimeNow,
+    hasExplicitIqamah,
     iqamahPrayerKey: iqamahSlot.key,
-    iqamahTime: iqamahSlot.iqamahTime,
+    iqamahTime: iqamahSlot.hasExplicitIqamah ? iqamahSlot.iqamahTime : iqamahSlot.entry.time,
     secondsToIqamah,
     iqamahCountdown: formatSecondsHms(secondsToIqamah),
     isBetweenAzanAndIqamah,

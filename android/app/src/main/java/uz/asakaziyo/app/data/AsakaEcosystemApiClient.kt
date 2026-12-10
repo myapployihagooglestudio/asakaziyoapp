@@ -29,6 +29,7 @@ import java.net.URLEncoder
  */
 object AsakaEcosystemApiClient {
     private val baseUrl: String = BuildConfig.BACKEND_BASE_URL.trimEnd('/')
+    private val fallbackBaseUrl: String = BuildConfig.FALLBACK_CLOUDRUN_URL.trimEnd('/')
 
     @Volatile
     var lastSyncLatencyMs: Long = 0L
@@ -53,74 +54,84 @@ object AsakaEcosystemApiClient {
         timeoutMs: Int = 16_000,
         maxRetries: Int = 2
     ): RawHttpResult = withContext(Dispatchers.IO) {
-        val fullUrl = if (pathOrUrl.startsWith("http")) pathOrUrl else "$baseUrl$pathOrUrl"
+        val candidateUrls = when {
+            !pathOrUrl.startsWith("http") -> listOf(baseUrl, fallbackBaseUrl)
+                .distinct()
+                .filter { it.isNotBlank() }
+                .map { "$it$pathOrUrl" }
+            pathOrUrl.startsWith(baseUrl) && fallbackBaseUrl.isNotBlank() && fallbackBaseUrl != baseUrl ->
+                listOf(pathOrUrl, fallbackBaseUrl + pathOrUrl.removePrefix(baseUrl))
+            else -> listOf(pathOrUrl)
+        }
         val attempts = if (method == "GET") (maxRetries + 1) else 1
         var lastResult = RawHttpResult(0, null, "")
-        for (attempt in 0 until attempts) {
-            val startedAt = System.currentTimeMillis()
-            var conn: HttpURLConnection? = null
-            try {
-                conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
-                    requestMethod = method
-                    connectTimeout = timeoutMs
-                    readTimeout = timeoutMs
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "AsakaZiyo-Android/${BuildConfig.VERSION_NAME}")
-                    if (!bearerToken.isNullOrBlank()) {
-                        setRequestProperty("Authorization", "Bearer $bearerToken")
-                    }
-                    if (!ifNoneMatch.isNullOrBlank()) {
-                        setRequestProperty("If-None-Match", ifNoneMatch)
+        for (fullUrl in candidateUrls) {
+            for (attempt in 0 until attempts) {
+                val startedAt = System.currentTimeMillis()
+                var conn: HttpURLConnection? = null
+                try {
+                    conn = (URL(fullUrl).openConnection() as HttpURLConnection).apply {
+                        requestMethod = method
+                        connectTimeout = timeoutMs
+                        readTimeout = timeoutMs
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("User-Agent", "AsakaZiyo-Android/${BuildConfig.VERSION_NAME}")
+                        if (!bearerToken.isNullOrBlank()) {
+                            setRequestProperty("Authorization", "Bearer $bearerToken")
+                        }
+                        if (!ifNoneMatch.isNullOrBlank()) {
+                            setRequestProperty("If-None-Match", ifNoneMatch)
+                        }
+                        if (body != null) {
+                            doOutput = true
+                            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                        }
                     }
                     if (body != null) {
-                        doOutput = true
-                        setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                        OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { w ->
+                            w.write(body.toString())
+                            w.flush()
+                        }
                     }
-                }
-                if (body != null) {
-                    OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { w ->
-                        w.write(body.toString())
-                        w.flush()
+                    val code = conn.responseCode
+                    lastSyncLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
+                    val etag = conn.getHeaderField("ETag") ?: ""
+                    if (code == 304) {
+                        lastSyncError = ""
+                        return@withContext RawHttpResult(304, null, etag)
                     }
+                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    val text = stream?.let { s ->
+                        BufferedReader(InputStreamReader(s, Charsets.UTF_8)).use { it.readText() }
+                    }.orEmpty().trim()
+                    val parsed = when {
+                        text.startsWith("{") -> JSONObject(text)
+                        text.startsWith("[") -> JSONObject().put("items", JSONArray(text))
+                        else -> null
+                    }
+                    lastResult = RawHttpResult(code, parsed, etag)
+                    if (code in 200..299) {
+                        lastSyncError = ""
+                        return@withContext lastResult
+                    }
+                    if (code == 429 || code in 400..499 || code == 500) {
+                        lastSyncError = if (code == 429) "HTTP 429: Soʻrovlar limiti" else "HTTP $code"
+                        return@withContext lastResult
+                    }
+                    lastSyncError = "HTTP $code"
+                } catch (e: Exception) {
+                    lastSyncLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
+                    lastSyncError = e.message ?: "Tarmoq xatoligi"
+                    lastResult = RawHttpResult(0, null, "")
+                } finally {
+                    try { conn?.disconnect() } catch (_: Exception) {}
                 }
-                val code = conn.responseCode
-                lastSyncLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
-                val etag = conn.getHeaderField("ETag") ?: ""
-                if (code == 304) {
-                    lastSyncError = ""
-                    return@withContext RawHttpResult(304, null, etag)
-                }
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.let { s ->
-                    BufferedReader(InputStreamReader(s, Charsets.UTF_8)).use { it.readText() }
-                }.orEmpty().trim()
-                val parsed = when {
-                    text.startsWith("{") -> JSONObject(text)
-                    text.startsWith("[") -> JSONObject().put("items", JSONArray(text))
-                    else -> null
-                }
-                lastResult = RawHttpResult(code, parsed, etag)
-                if (code in 200..299) {
-                    lastSyncError = ""
-                    return@withContext lastResult
-                }
-                if (code == 429 || code in 400..499) {
-                    lastSyncError = if (code == 429) "HTTP 429: Soʻrovlar limiti" else "HTTP $code"
-                    return@withContext lastResult
-                }
-                lastSyncError = "HTTP $code"
-            } catch (e: Exception) {
-                lastSyncLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
-                lastSyncError = e.message ?: "Tarmoq xatoligi"
-                lastResult = RawHttpResult(0, null, "")
-            } finally {
-                try { conn?.disconnect() } catch (_: Exception) {}
-            }
-            if (attempt < attempts - 1) {
-                try {
-                    Thread.sleep(350L * (1 shl attempt))
-                } catch (_: InterruptedException) {
-                    break
+                if (attempt < attempts - 1) {
+                    try {
+                        Thread.sleep(350L * (1 shl attempt))
+                    } catch (_: InterruptedException) {
+                        break
+                    }
                 }
             }
         }

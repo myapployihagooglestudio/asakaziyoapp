@@ -11,8 +11,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -61,7 +63,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
 import uz.asakaziyo.app.i18n.AsakaLocale
 import uz.asakaziyo.app.i18n.LocalAsakaStrings
 import uz.asakaziyo.app.i18n.resolveAsakaStrings
@@ -116,9 +117,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        WindowCompat.setDecorFitsSystemWindows(window, false)
         ensureNotificationChannels()
         requestNotificationPermissionIfNeeded()
         handleIncomingIntent(intent)
@@ -137,9 +138,24 @@ class MainActivity : AppCompatActivity() {
                 val palette = LocalAsakaColors.current
 
                 SideEffect {
-                    val controller = WindowCompat.getInsetsController(window, window.decorView)
-                    controller.isAppearanceLightStatusBars = !palette.isDark
-                    controller.isAppearanceLightNavigationBars = !palette.isDark
+                    enableEdgeToEdge(
+                        statusBarStyle = if (palette.isDark) {
+                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(
+                                android.graphics.Color.TRANSPARENT,
+                                android.graphics.Color.TRANSPARENT
+                            )
+                        },
+                        navigationBarStyle = if (palette.isDark) {
+                            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(
+                                android.graphics.Color.TRANSPARENT,
+                                android.graphics.Color.TRANSPARENT
+                            )
+                        }
+                    )
                 }
 
                 CompositionLocalProvider(LocalAsakaStrings provides strings) {
@@ -277,27 +293,32 @@ class MainActivity : AppCompatActivity() {
                 NotificationManager.IMPORTANCE_HIGH
             ),
             NotificationChannel(
-                "asaka_ziyo_prayer_adhan",
+                AsakaFirebaseMessagingService.CHANNEL_PRAYER_PRE_REMINDER,
+                getString(R.string.channel_prayer_pre_reminder),
+                NotificationManager.IMPORTANCE_HIGH
+            ),
+            NotificationChannel(
+                AsakaFirebaseMessagingService.CHANNEL_PRAYER_ADHAN,
                 getString(R.string.channel_prayer_adhan),
                 NotificationManager.IMPORTANCE_HIGH
             ),
             NotificationChannel(
-                "asaka_ziyo_announcements",
+                AsakaFirebaseMessagingService.CHANNEL_ANNOUNCEMENTS,
                 getString(R.string.channel_announcements),
                 NotificationManager.IMPORTANCE_HIGH
             ),
             NotificationChannel(
-                "asaka_ziyo_news",
+                AsakaFirebaseMessagingService.CHANNEL_NEWS_ARTICLES,
                 getString(R.string.channel_news_articles),
                 NotificationManager.IMPORTANCE_DEFAULT
             ),
             NotificationChannel(
-                "asaka_ziyo_chat",
+                AsakaFirebaseMessagingService.CHANNEL_CHAT_MESSAGES,
                 getString(R.string.channel_chat_messages),
                 NotificationManager.IMPORTANCE_HIGH
             ),
             NotificationChannel(
-                "asaka_ziyo_daily_wisdom",
+                AsakaFirebaseMessagingService.CHANNEL_DAILY_WISDOM,
                 getString(R.string.channel_daily_wisdom),
                 NotificationManager.IMPORTANCE_DEFAULT
             )

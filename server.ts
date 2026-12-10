@@ -46,6 +46,8 @@ import { UnifiedAuthService, EmployeeRole } from './src/services/unifiedAuthServ
 import { createUnifiedAuthRouter } from './server/unifiedAuthRouter';
 import { CommunityIdentity, CommunityService } from './server/communityService';
 import { createCommunityRouter } from './server/communityRouter';
+import { ZiyoDigitalLifeService } from './server/ziyoDigitalLifeService';
+import { createZiyoDigitalLifeRouter } from './server/ziyoDigitalLifeRouter';
 import {
   buildRobotsTxt,
   buildRssFeedXml,
@@ -6893,22 +6895,22 @@ app.get('/api/admin/storage-stats', requireAdminAuth, (_req: Request, res: Respo
 // ---------------------------------------------------------------------------
 // 5.8. CENTRAL MULTI-PLATFORM RELEASE REGISTRY & VERIFIED ANDROID APK DOWNLOAD
 // ---------------------------------------------------------------------------
-const APK_TARGET_VERSION = '7.0.0';
-const APK_TARGET_BUILD_CODE = 700;
+const APK_TARGET_VERSION = '9.0.0';
+const APK_TARGET_BUILD_CODE = 900;
 
-const V7_FEATURES_UZ: string[] = [
-  'ASAKA ZIYO (uz.asakaziyo.app) — 100% Web App Feature Parity: barcha 36 ta modul native Kotlin + Jetpack Compose + Material 3 da',
-  'Yangi modullar: Kunlik Hikmatlar Arxivi, Islomiy Yutuqlar (XP/Darajalar), Namoz Kundaligi & Qazo Hisobi, Aqlli Eslatmalar Markazi, Ommaviy Ekran va 7-boʻlimli Admin Moderatsiyasi',
-  'Toʻliq Cross-Platform Sinxronizatsiya (Web ↔ Android ↔ Telegram Mini App ↔ Bot): 6 xonali hisob bogʻlash, Odiljon qori Qurʼon audio katalogi, Sevimlilar, Xatchoʻp, Hifz va 5 til (ş ç ö ğ)',
-  '7 ta uy ekrani vidjeti, 5 ta Quick Settings Tile, 6 ta App Shortcut, Media3 ExoPlayer fon audio pleeri (Sleep Timer + Lockscreen), BiometricPrompt va WorkManager oflayn sinxronizatsiya',
-  'RSA-4096 APK Signature Scheme v2 + v3 imzosi (doimiy sertifikat — maʼlumotlarni yoʻqotmasdan toʻgʻridan-toʻgʻri yangilanadi)',
+const UNIFIED_TWA_FEATURES_UZ: string[] = [
+  'ASAKA ZIYO (uz.asakaziyo.app) — Yagona Web + Android TWA (v9.0.0): Web App bilan 100% bir xil dizayn, animatsiya va barcha modullar',
+  'Yagona haqiqat manbai: 8 ta namoz vaqti, Qurʼoni Karim (114 sura), hadislar, zikrlar, Masjid TV 2.0 va admin oʻzgarishlari darhol sinxronlanadi',
+  '5 ta til (Oʻzbek lotin, kirill, yangi lotin ş/ç/ö/ğ, rus, ingliz), Firebase autentifikatsiya, profil va oflayn PWA kesh',
+  'Minimal Google Play ruxsatlari (INTERNET, POST_NOTIFICATIONS) va Digital Asset Links (assetlinks.json) orqali toʻliq ekranli TWA',
+  'Mavjud RSA-4096 sertifikati saqlangan (versionCode 900) — eski versiyalar ustidan maʼlumotlarni yoʻqotmasdan yangilanadi',
 ];
 
 function buildInstallStepsForVersion(version: string, filename: string): Array<{ step: number; title: string; desc: string }> {
   return [
     {
       step: 1,
-      title: `Rasmiy imzolangan APK v${version} faylni yuklab oling`,
+      title: `Rasmiy imzolangan TWA APK v${version} faylni yuklab oling`,
       desc: `«Rasmiy APK v${version} Yuklab Olish» tugmasini bosing. Binar va SHA-256 tekshiruvdan oʻtgan ${filename} smartfoningizga saqlanadi.`,
     },
     {
@@ -6961,7 +6963,7 @@ async function resolveCurrentAndroidRelease(options?: { checkGitHub?: boolean; f
   const dlFilename = resolved.canonicalDownloadFilename || resolved.apkFilename;
   return {
     ...resolved,
-    featuresUz: V7_FEATURES_UZ,
+    featuresUz: UNIFIED_TWA_FEATURES_UZ,
     installStepsUz: buildInstallStepsForVersion(resolved.version, dlFilename),
   };
 }
@@ -7298,12 +7300,16 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
 
 const APK_DOWNLOAD_ROUTES = [
   '/api/apk/download',
+  '/ASAKA_ZIYO_v9.0.0.apk',
+  '/Asaka-Ziyo-v9.0.0.apk',
   `/${CANONICAL_APK_FILENAME}`,
   `/${CANONICAL_APK_LEGACY_FILENAME}`,
   '/ASAKA_ZIYO_v6.0.0.apk',
   '/Asaka-Ziyo-v6.0.0.apk',
   '/Asaka-Ziyo-v5.0.0.apk',
   '/app-release.apk',
+  '/downloads/ASAKA_ZIYO_v9.0.0.apk',
+  '/downloads/Asaka-Ziyo-v9.0.0.apk',
   `/downloads/${CANONICAL_APK_FILENAME}`,
   `/downloads/${CANONICAL_APK_LEGACY_FILENAME}`,
   '/downloads/ASAKA_ZIYO_v6.0.0.apk',
@@ -8668,6 +8674,20 @@ app.use(
   '/api/community',
   createCommunityRouter({
     service: communityService,
+    resolveIdentity: resolveCommunityIdentityFromRequest,
+  })
+);
+
+// ASAKA ZIYO Phase 4 — Digital Life Super App Router (/api/ziyo/*)
+const ziyoDigitalLifeService = new ZiyoDigitalLifeService({
+  dataDir: DATA_DIR,
+  writeFirestoreDoc: (col, docId, data) => serverWriteFirestoreDoc(col, docId, data),
+});
+
+app.use(
+  '/api/ziyo',
+  createZiyoDigitalLifeRouter({
+    service: ziyoDigitalLifeService,
     resolveIdentity: resolveCommunityIdentityFromRequest,
   })
 );

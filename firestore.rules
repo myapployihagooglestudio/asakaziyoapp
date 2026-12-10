@@ -699,12 +699,27 @@ service cloud.firestore {
     }
 
     // 37. Smart Mosque Display System — Validation Helpers & Hardened Rules
+    function isValidDisplayMosque(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 100 &&
+        data.scheduleId is string && data.scheduleId.size() >= 1 && data.scheduleId.size() <= 128 &&
+        data.timezone is string && data.timezone.size() >= 2 && data.timezone.size() <= 64 &&
+        data.isActive is bool;
+    }
+
     function isValidDisplayMonitor(data) {
       return data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
         data.scheduleId is string && data.scheduleId.size() >= 1 && data.scheduleId.size() <= 128 &&
         data.status in ['active', 'disabled', 'blocked'] &&
         data.language in ['uz-Latn', 'uz-Cyrl', 'uz-Latn-new', 'ru', 'en'] &&
-        data.template in ['royal_ivory', 'emerald_royal', 'modern_minimal', 'madina_portrait', 'sultan_royal', 'noor_classic', 'midnight_premium', 'vision_modern', 'islamic_heritage', 'masjid_al_nabawi', 'masjid_namoz_tablosa_uz_cyrl', 'classic_mosque', 'premium_emerald', 'minimal_modern'];
+        data.template in [
+          'royal_ivory', 'emerald_royal', 'modern_minimal', 'madina_portrait',
+          'sultan_royal', 'noor_classic', 'midnight_premium', 'vision_modern', 'islamic_heritage', 'masjid_al_nabawi',
+          'masjid_namoz_tablosa_uz_cyrl', 'classic_mosque', 'premium_emerald', 'minimal_modern',
+          'tv2_al_masjid_an_nabawi', 'tv2_makkah_haram', 'tv2_ottoman_royal', 'tv2_minimal_emerald',
+          'tv2_oled_midnight', 'tv2_islamic_geometry', 'tv2_modern_digital_led', 'tv2_ivory_architecture',
+          'tv2_royal_navy', 'tv2_asaka_ziyo_signature'
+        ];
     }
 
     function isValidDisplayConnection(data) {
@@ -724,6 +739,18 @@ service cloud.firestore {
         data.body is string && data.body.size() >= 1 && data.body.size() <= 1500 &&
         data.priority in ['normal', 'important', 'urgent'] &&
         data.isActive is bool;
+    }
+
+    // 37-0. Registered Multi-Mosque Display Profiles (Admin-only reads/writes; operatorEmails never exposed to public clients)
+    match /displayMosques/{mosqueId} {
+      allow get: if isValidId(mosqueId) && isAnyAdmin();
+      allow list: if isAnyAdmin();
+      allow create, update: if isValidId(mosqueId) &&
+        isValidDisplayMosque(incoming()) &&
+        (isPrayerAdmin() || isVerifiedServerWrite('displayMosques', mosqueId));
+      allow delete: if isValidId(mosqueId) &&
+        mosqueId != 'asaka-main' &&
+        (isSuperAdmin() || isVerifiedServerWrite('displayMosques', mosqueId));
     }
 
     // 37A. Registered Smart Mosque Monitors (Strictly admin-only read/write; pairing codes & token hashes never exposed to public clients)

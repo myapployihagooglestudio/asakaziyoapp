@@ -161,6 +161,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     {
       title: 'Hamjamiyat va Xizmatlar',
       items: [
+        { id: 'ziyo_life', path: '/ziyo', labelKey: 'ziyo_life', fallback: 'ZIYO Xizmatlar', icon: <Compass className="w-[18px] h-[18px] text-[#C8A85E]" /> },
         { id: 'community', path: '/community', labelKey: 'community', fallback: 'Hamjamiyat', icon: <Users className="w-[18px] h-[18px] text-[#064E3B] dark:text-[#34D399]" /> },
         { id: 'ai_assistant', labelKey: 'ai_assistant', fallback: 'AI Ustoz', icon: <Bot className="w-[18px] h-[18px]" /> },
         { id: 'mosques', labelKey: 'mosques', fallback: 'Masjidlar va Qibla', icon: <MapPin className="w-[18px] h-[18px]" /> },
@@ -194,7 +195,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   return (
     <aside
       aria-label="Asosiy yon navigatsiya"
-      className={`hidden md:flex flex-col shrink-0 bg-white/85 dark:bg-[#09120F]/92 border-r border-[#091813]/[0.08] dark:border-white/[0.08] py-4 sticky top-[104px] h-[calc(100vh-104px)] overflow-y-auto transition-[width,padding] duration-200 ${
+      className={`hidden md:flex flex-col shrink-0 bg-[#FFFFFF]/82 dark:bg-[#07110D]/92 border-r border-[#091813]/[0.075] dark:border-white/[0.08] py-4 sticky top-[104px] h-[calc(100vh-104px)] overflow-y-auto transition-[width,padding] duration-200 ${
         effectiveCollapsed ? 'w-[74px] px-2.5' : 'w-[258px] px-3.5'
       }`}
     >
@@ -228,11 +229,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               triggerTactileHaptic(8);
               onSelectTab('prayer');
             }}
-            className="w-full text-left rounded-2xl border border-emerald-500/22 bg-gradient-to-br from-[#072B21] via-[#061812] to-[#030706] text-[#F7F4EC] p-3.5 shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65)] hover:border-emerald-400/45 transition-all cursor-pointer"
+            className="w-full text-left rounded-2xl az-iqra-hero text-[#F7F4EC] p-3.5 hover:brightness-105 transition-all cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-emerald-300/90 font-semibold">
+            <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-emerald-200/90 font-semibold">
               <span>Asaka · Keyingi namoz</span>
-              <span className="font-mono-numbers text-[#C8A85E] font-bold">
+              <span className="font-mono-numbers text-[#DFC37E] font-bold">
                 {nextPrayer.nextPrayer.time}
               </span>
             </div>

@@ -212,32 +212,32 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#F8F7F4] dark:bg-[#060B09] text-[#091813] dark:text-[#F5F2EA]">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-[#F7F5EE] dark:bg-[#050A08] text-[#091813] dark:text-[#F5F2EA]">
       <div className="w-full max-w-xl space-y-6">
         {/* Institutional Brand Header */}
-        <div className="text-center space-y-3">
-          <div className="inline-flex items-center justify-center">
+        <div className="az-iqra-hero rounded-[28px] p-6 text-center space-y-3 text-[#F7F5EE]">
+          <div className="relative z-10 inline-flex items-center justify-center">
             <img
               src="/images/asaka-ziyo-logo-seal.jpg"
               alt="ASAKA ZIYO"
-              className="w-16 h-16 rounded-full object-cover border-2 border-[#C8A85E]/70 shadow-lg"
+              className="w-16 h-16 rounded-full object-cover border-2 border-[#E3CC93]/75 shadow-lg"
             />
           </div>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#064E3B] dark:text-[#C8A85E]">
+          <div className="relative z-10">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E3CC93]">
               ASAKA ZIYO · RASMIY KIRISH
             </p>
-            <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-bold text-[#091813] dark:text-[#F7F4EC]">
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-white">
               Tizimga xush kelibsiz
             </h1>
-            <p className="mt-1.5 text-sm text-[#587068] dark:text-[#9CAFA7] max-w-md mx-auto">
+            <p className="mt-1.5 text-sm text-[#D1E3DC] max-w-md mx-auto">
               Barcha qurilmalarda yagona doimiy profil, Hifz yutuqlari, sevimlilar va media kontentlar sinxronizatsiyasi.
             </p>
           </div>
         </div>
 
         {/* Main Auth Surface */}
-        <div className="rounded-3xl bg-white dark:bg-[#0D1713] border border-[#064E3B]/12 dark:border-white/10 shadow-[0_20px_60px_rgba(6,78,59,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.5)] p-6 sm:p-8">
+        <div className="rounded-[26px] az-leafora-panel p-6 sm:p-8">
           {mode === 'choose' && (
             <div className="space-y-4">
               {/* Option 1: Regular User via Telegram */}

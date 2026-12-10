@@ -569,7 +569,7 @@ export const EditorialCmsAdminPanel: React.FC<{ onRecordAudit?: (msg: string) =>
               className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-xl text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 subTab === tab.id
                   ? 'bg-[#064E3B] text-[#F7F4EC] dark:bg-[#C8A85E] dark:text-[#071410] shadow-xs'
-                  : 'text-[#334F46] dark:text-[#B5C6BF] hover:bg-[#F8F7F4] dark:hover:bg-white/[0.06]'
+                  : 'text-[#334F46] dark:text-[#B5C6BF] hover:bg-[#F7F5EE] dark:hover:bg-white/[0.06]'
               }`}
             >
               {tab.icon}

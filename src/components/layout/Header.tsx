@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NavigationTab, PrayerSchedule } from '../../types';
 import { LanguageSelector } from '../ui/LanguageSelector';
 import { PREMIUM_EASE } from '../ui/MotionPrimitives';
@@ -50,6 +50,7 @@ interface HeaderProps {
 const SECTION_META: Partial<Record<NavigationTab, { labelKey: string; fallback: string }>> = {
   home: { labelKey: 'home', fallback: 'Bosh sahifa' },
   all_sections: { labelKey: 'all_sections', fallback: 'Barchasi' },
+  ziyo_life: { labelKey: 'ziyo_life', fallback: 'ZIYO Raqamli Hayot' },
   prayer: { labelKey: 'prayer', fallback: 'Namoz vaqtlari' },
   quran: { labelKey: 'quran', fallback: 'Qurʼoni Karim' },
   hadith: { labelKey: 'hadith', fallback: 'Hadislar' },
@@ -117,6 +118,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenTvMode,
 }) => {
   const { t, i18n } = useTranslation(['navigation', 'common', 'prayer']);
+  const prefersReduced = useReducedMotion();
   const currentLang = i18n.language || 'uz-Latn';
   const localizeHeaderCopy = (uz: string, cyrl: string, ru: string, en: string) => {
     if (currentLang === 'uz-Cyrl') return cyrl;
@@ -219,8 +221,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-white/94 dark:bg-[#08110E]/94 backdrop-blur-xl border-b border-[#091813]/[0.09] dark:border-white/[0.08] pt-safe transition-shadow duration-200 ${
-        isScrolled ? 'shadow-[0_10px_28px_-16px_rgba(6,24,18,0.18)] dark:shadow-[0_12px_32px_-14px_rgba(0,0,0,0.85)]' : ''
+      className={`sticky top-0 z-40 w-full bg-[#F7F5EE]/92 dark:bg-[#050A08]/92 backdrop-blur-xl border-b border-[#091813]/[0.08] dark:border-white/[0.08] pt-safe transition-shadow duration-200 ${
+        isScrolled ? 'shadow-[0_12px_32px_-16px_rgba(6,24,18,0.16)] dark:shadow-[0_14px_36px_-14px_rgba(0,0,0,0.88)]' : ''
       }`}
     >
       <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8">
@@ -274,7 +276,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-4 rounded-xl bg-[#F4F2EC] dark:bg-white/[0.05] border border-[#091813]/[0.09] dark:border-white/[0.09] hover:border-[#064E3B]/30 dark:hover:border-emerald-400/30 text-left transition-colors cursor-pointer group"
+              className="hidden md:flex items-center justify-between gap-3 flex-1 max-w-md h-10 px-4 rounded-xl bg-white/85 dark:bg-[#0C1713]/90 border border-[#091813]/[0.085] dark:border-white/[0.09] hover:border-[#064E3B]/32 dark:hover:border-emerald-400/32 text-left transition-colors cursor-pointer group"
               aria-label="Global Qidiruv (Ctrl+K)"
             >
               <span className="flex items-center gap-2.5 text-xs text-[#556C64] dark:text-[#8FA79E] group-hover:text-[#091813] dark:group-hover:text-[#F5F2EA] truncate">
@@ -495,7 +497,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Desktop Editorial Category Ribbon + Live Asaka Next Prayer (hidden on mobile to preserve <= 15vh cap) */}
-      <div className="hidden md:block border-t border-[#091813]/[0.07] dark:border-white/[0.06] bg-[#FAF9F6]/90 dark:bg-[#060D0A]/90">
+      <div className="hidden md:block border-t border-[#091813]/[0.065] dark:border-white/[0.06] bg-[#FFFFFF]/72 dark:bg-[#07100D]/90">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-4">
           <nav
             aria-label="Asosiy kategoriyalar"
@@ -530,9 +532,11 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <span>{t(`navigation:${link.labelKey}`, link.fallback)}</span>
                   {isCurrent && (
-                    <span
+                    <motion.span
+                      layoutId="header-ribbon-active-bar"
+                      transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
                       aria-hidden="true"
-                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-[#064E3B] dark:bg-[#34D399]"
+                      className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-[#064E3B] dark:bg-[#C8A85E]"
                     />
                   )}
                 </button>

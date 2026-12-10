@@ -32,27 +32,34 @@ Retained strictly required permissions:
 Before building a signed Play Store `.aab` / `.apk`, supply these non-committed production files/secrets locally or in CI:
 
 1. **Firebase Configuration (`google-services.json`)**:
-   - Place the real `google-services.json` from Firebase project `basic-petal-001dl` at `/android/app/google-services.json`.
+   - Firebase project `basic-petal-001dl` is confirmed as the active production backend project (`.firebaserc` / `firebase-applet-config.json`).
+   - Place the real `google-services.json` for `uz.asakaziyo.app` from `basic-petal-001dl` at `/android/app/google-services.json`.
    - Required for runtime **Firebase Email/Password Auth** and **FCM Push Notifications**.
    - Without it, `build.gradle` skips the `com.google.gms.google-services` plugin and the app safely disables native `FirebaseAuth` calls while Telegram, Employee Login, Community v8, Editorial Media, AI Agent v8, Qur'an, and Prayer Times continue working.
 
 2. **Release Signing Keystore (`uz.asakaziyo.app`)**:
-   - Configure either `/android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) OR environment variables (`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
-   - Existing RSA-4096 certificate SHA-256 fingerprint pinned in `sign-v7-release.sh`:
-     `8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b`
+   - Configure either `/android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) OR environment variables (`ANDROID_KEYSTORE_PATH` / `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`).
+   - Production RSA-4096 certificate SHA-256 fingerprint verified on `data/release/Asaka-Ziyo-v6.0.0.apk` and pinned in `sign-v8-release.sh`:
+     `8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b` (`keyAlias: asakaziyo`).
+   - Private `.jks` keystore is not committed in the repository; never auto-generate a replacement key for existing installs without Play App Signing or explicit owner approval.
 
-## 4. Build & Verification Commands
-Run inside `/android` with JDK 17 + Android SDK 36 installed:
+## 4. Build, Test, Sign & Package Commands (AGP 8.9.1 + Gradle 8.11.1 + API 36)
+Run inside `/android` with **JDK 17** and **Android SDK Platform 36 + Build-Tools 36.0.0** installed:
 
 ```bash
 cd android
-./gradlew testDebugUnitTest
-./gradlew lintRelease
-./gradlew bundleRelease
+./gradlew testDebugUnitTest --no-daemon
+./gradlew lintRelease --no-daemon
+./gradlew clean assembleRelease bundleRelease --no-daemon
+./sign-v8-release.sh
 ```
 
-Signed release AAB output:
-`android/app/build/outputs/bundle/release/ASAKA_ZIYO_v8.0.0-release.aab`
+Canonical signed Version 8 release outputs (`packageV8Release` + `sign-v8-release.sh`):
+- `android/app/build/outputs/release-v8/ASAKA_ZIYO_v8.0.0.apk`
+- `android/app/build/outputs/release-v8/ASAKA_ZIYO_v8.0.0.aab`
+- `android/app/build/outputs/release-v8/SHA256SUMS.txt`
 
-## 5. Automated Build Status in Current Workspace
-- Container environment lacks JDK (`java`/`javac`), Android SDK, and Gradle distribution; Gradle compilation, unit tests (`AsakaV6UnitTests`, `AsakaV8UnitTests`), and `lintRelease` have **not** been executed in this container and must be run in Android Studio or CI before Play Console upload.
+## 5. Automated Build & Environment Audit Status
+- Container environment lacks JDK 17 (`java`/`javac`), Gradle runtime, Android SDK / `apksigner` / `aapt2` / `bundletool`, Android Emulator (`adb`), and Google Play Console API credentials.
+- Therefore, actual `.apk`/`.aab` compilation, `testDebugUnitTest`, `lintRelease`, emulator verification, and Google Play Internal Testing upload must run on a machine or CI runner equipped with JDK 17, Android SDK 36, your production keystore, and Play Console access.
+

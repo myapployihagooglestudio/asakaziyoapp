@@ -2,25 +2,33 @@ package uz.asakaziyo.app.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import uz.asakaziyo.app.BuildConfig
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
 
 /**
  * ASAKA ZIYO v8.0.0 — Unified Auth, Community v8, Editorial Media Portal & AI Agent Client
  *
  * Strictly zero hardcoded secrets. Uses central ASAKA ZIYO backend (asakaziyo.ai.studio with
- * automatic Cloud Run fallback on transport/DNS errors) + pure JSON parsers exposed for JUnit tests.
+ * automatic Cloud Run fallback on transport/DNS/502-504 errors) via OkHttp (full HTTP PATCH &
+ * DELETE-with-body support for Community Edit and Play-compliant Account Deletion).
  */
 object AsakaV8ApiClient {
     private val primaryBaseUrl: String = BuildConfig.BACKEND_BASE_URL.trimEnd('/')
     private val fallbackBaseUrl: String = BuildConfig.FALLBACK_CLOUDRUN_URL.trimEnd('/')
+    private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+    private val baseHttpClient: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(18, TimeUnit.SECONDS)
+        .readTimeout(18, TimeUnit.SECONDS)
+        .writeTimeout(18, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .build()
 
     private suspend fun requestJson(
         method: String,
@@ -31,56 +39,54 @@ object AsakaV8ApiClient {
         timeoutMs: Int = 18_000
     ): Pair<Int, JSONObject?> = withContext(Dispatchers.IO) {
         val candidates = listOf(primaryBaseUrl, fallbackBaseUrl).distinct().filter { it.isNotBlank() }
+        val client = if (timeoutMs == 18_000) {
+            baseHttpClient
+        } else {
+            baseHttpClient.newBuilder()
+                .connectTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                .readTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                .writeTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                .build()
+        }
         var lastCode = 0
         var lastJson: JSONObject? = null
 
         for (base in candidates) {
-            var conn: HttpURLConnection? = null
             try {
-                conn = (URL("$base$path").openConnection() as HttpURLConnection).apply {
-                    requestMethod = method
-                    connectTimeout = timeoutMs
-                    readTimeout = timeoutMs
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "AsakaZiyo-Android/${BuildConfig.VERSION_NAME}")
-                    if (!bearerToken.isNullOrBlank()) {
-                        setRequestProperty("Authorization", "Bearer ${bearerToken.trim()}")
-                    }
-                    extraHeaders.forEach { (k, v) ->
-                        if (v.isNotBlank()) setRequestProperty(k, v)
-                    }
-                    if (body != null || method == "POST" || method == "PUT" || method == "PATCH" || method == "DELETE") {
-                        if (body != null) {
-                            doOutput = true
-                            setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                        }
-                    }
+                val upperMethod = method.uppercase()
+                val reqBody = when {
+                    body != null -> body.toString().toRequestBody(jsonMediaType)
+                    upperMethod == "POST" || upperMethod == "PUT" || upperMethod == "PATCH" ->
+                        "{}".toRequestBody(jsonMediaType)
+                    else -> null
                 }
-                if (body != null) {
-                    OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
-                        writer.write(body.toString())
-                        writer.flush()
-                    }
+                val builder = Request.Builder()
+                    .url("$base$path")
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "AsakaZiyo-Android/${BuildConfig.VERSION_NAME}")
+                    .method(upperMethod, reqBody)
+
+                if (!bearerToken.isNullOrBlank()) {
+                    builder.header("Authorization", "Bearer ${bearerToken.trim()}")
                 }
-                val code = conn.responseCode
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.let { s ->
-                    BufferedReader(InputStreamReader(s, Charsets.UTF_8)).use { it.readText() }
-                }.orEmpty()
-                val parsed = if (text.trim().startsWith("{")) JSONObject(text) else null
-                lastCode = code
-                lastJson = parsed
-                // Stop trying fallback if server responded cleanly (any HTTP status except 502/503/504)
-                if (code in 200..499 || code == 500) {
-                    return@withContext code to parsed
+                extraHeaders.forEach { (k, v) ->
+                    if (v.isNotBlank()) builder.header(k, v)
+                }
+
+                client.newCall(builder.build()).execute().use { resp ->
+                    val code = resp.code
+                    val text = resp.body?.string().orEmpty().trim()
+                    val parsed = if (text.startsWith("{")) JSONObject(text) else null
+                    lastCode = code
+                    lastJson = parsed
+                    // Stop trying fallback if server responded cleanly (any HTTP status except 502/503/504)
+                    if (code in 200..499 || code == 500) {
+                        return@withContext code to parsed
+                    }
                 }
             } catch (_: Exception) {
                 lastCode = 0
                 lastJson = null
-            } finally {
-                try {
-                    conn?.disconnect()
-                } catch (_: Exception) {}
             }
         }
         lastCode to lastJson

@@ -560,7 +560,7 @@ export const QuizView: React.FC<QuizViewProps> = ({ onOpenQuranQuiz }) => {
             </Card>
           ) : (
             /* Quiz Completed Summary Card */
-            <div className="rounded-[28px] az-aurora-surface border border-white/[0.12] p-8 text-center space-y-6 text-[#F7F4EC]">
+            <div className="rounded-[28px] az-iqra-hero border border-[#E3CC93]/28 p-8 text-center space-y-6 text-[#F4F1EA]">
               <div className="flex justify-center">
                 <AnimatedProgressRing
                   progress={Math.round((score / Math.max(1, activeQuestions.length)) * 100)}

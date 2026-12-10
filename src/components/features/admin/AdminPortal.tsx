@@ -32,6 +32,7 @@ import {
   AdminAuthRbacManager,
 } from './EcosystemUpgradeManagers';
 import { CommunityManagementAdminPanel } from './CommunityManagementAdminPanel';
+import { ZiyoServicesAdminPanel } from './ZiyoServicesAdminPanel';
 import {
   Shield,
   ShieldCheck,
@@ -248,7 +249,8 @@ type AdminTab =
   | 'media_storage'
   | 'brand_intro'
   | 'rbac_auth'
-  | 'community_management';
+  | 'community_management'
+  | 'ziyo_services';
 
 const TELEGRAM_CONFIG_KEY = 'asaka_ziyo_telegram_config';
 
@@ -2155,31 +2157,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       )}
 
       {/* ENTERPRISE 29-MODULE CONTROL CENTER & 8-ROLE RBAC SWITCHER */}
-      <div className="p-4 rounded-2xl bg-surface/80 border border-gold/30 space-y-4">
+      <div className="az-leafora-panel p-5 rounded-[26px] space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <div className="text-sm font-serif font-bold text-primary">
+            <div className="text-sm sm:text-base font-display font-bold text-[#0D1A15] dark:text-[#F4F1EA]">
               29 ta Mustaqil Enterprise Boshqaruv Moduli & RBAC Nazorati
             </div>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-[#5B7068] dark:text-[#8DA399] mt-0.5">
               Har bir boʻlim mustaqil boshqaruv maydoniga ega. Rolni almashtirib RBAC huquqlarini jonli tekshirishingiz mumkin.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#5B7068] dark:text-[#8DA399] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={moduleSearchQuery}
                 onChange={(e) => setModuleSearchQuery(e.target.value)}
                 placeholder="29 modul ichidan qidirish..."
-                className="pl-8 pr-3 py-1.5 rounded-xl bg-canvas border border-divider text-xs text-primary"
+                className="min-h-[40px] pl-9 pr-3 py-1.5 rounded-2xl bg-[#F7F5EE] dark:bg-[#07120E] border border-[#064E3B]/[0.1] dark:border-white/[0.08] text-xs text-[#0D1A15] dark:text-[#F4F1EA] placeholder:text-[#5B7068] dark:placeholder:text-[#8DA399] focus:outline-none focus:border-[#064E3B] dark:focus:border-[#E3CC93]"
               />
             </div>
             <select
               value={selectedModuleGroup}
               onChange={(e) => setSelectedModuleGroup(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-canvas border border-divider text-xs text-primary"
+              className="min-h-[40px] px-3 py-1.5 rounded-2xl bg-[#F7F5EE] dark:bg-[#07120E] border border-[#064E3B]/[0.1] dark:border-white/[0.08] text-xs font-medium text-[#0D1A15] dark:text-[#F4F1EA]"
             >
               <option value="all">Barcha Guruhlar (29)</option>
               <option value="overview">Markaziy Nazorat</option>
@@ -2193,7 +2195,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
               <select
                 value={activeRole}
                 onChange={(e) => setActiveRole(e.target.value as UserRole)}
-                className="px-3 py-1.5 rounded-xl bg-gold/15 border border-gold/40 text-xs font-bold text-gold"
+                className="min-h-[40px] px-3 py-1.5 rounded-2xl bg-[#064E3B]/[0.08] dark:bg-[#E3CC93]/15 border border-[#064E3B]/25 dark:border-[#E3CC93]/40 text-xs font-bold text-[#064E3B] dark:text-[#E3CC93]"
                 title="Faol Administrator Roli (RBAC — faqat Super Admin)"
               >
                 {Object.keys(DEFAULT_RBAC_MATRIX)
@@ -2205,7 +2207,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                   ))}
               </select>
             ) : (
-              <span className="px-3 py-1.5 rounded-xl bg-gold/15 border border-gold/40 text-xs font-bold text-gold">
+              <span className="min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-2xl bg-[#064E3B]/[0.08] dark:bg-[#E3CC93]/15 border border-[#064E3B]/25 dark:border-[#E3CC93]/40 text-xs font-bold text-[#064E3B] dark:text-[#E3CC93]">
                 Rol: {DEFAULT_RBAC_MATRIX[activeRole]?.labelUz || activeRole}
               </span>
             )}
@@ -2302,17 +2304,17 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                       break;
                   }
                 }}
-                className={`px-3 py-2 rounded-xl text-left text-xs whitespace-nowrap border transition-all shrink-0 cursor-pointer ${
+                className={`px-3.5 py-2.5 min-h-[46px] rounded-2xl text-left text-xs whitespace-nowrap border transition-all shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-[#c5a869] text-[#071614] border-[#c5a869] font-bold shadow-sm'
+                    ? 'bg-[#064E3B] dark:bg-[#E3CC93] text-[#F4F1EA] dark:text-[#04120D] border-[#064E3B] dark:border-[#E3CC93] font-bold shadow-sm'
                     : allowed
-                    ? 'bg-canvas/70 border-divider text-primary hover:border-gold/40'
-                    : 'bg-canvas/30 border-divider/40 text-muted opacity-60'
+                    ? 'bg-[#F7F5EE] dark:bg-[#08130F] border-[#064E3B]/[0.08] dark:border-white/[0.08] text-[#0D1A15] dark:text-[#F4F1EA] hover:border-[#064E3B]/35 dark:hover:border-[#E3CC93]/40'
+                    : 'bg-[#F7F5EE]/40 dark:bg-[#08130F]/40 border-[#064E3B]/[0.05] dark:border-white/[0.04] text-[#5B7068] dark:text-[#8DA399] opacity-55'
                 }`}
               >
                 <div>{mod.titleUz}</div>
                 <div className="text-[10px] opacity-75">
-                  {allowed ? mod.groupLabelUz : '🔒 Ruxsat cheklangan'}
+                  {allowed ? mod.groupLabelUz : 'Ruxsat cheklangan'}
                 </div>
               </button>
             );
@@ -2321,12 +2323,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
       </div>
 
       {/* Quick Classic Navigation Tabs Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-stone-200 dark:border-emerald-950">
+      <div className="flex items-center gap-1.5 overflow-x-auto p-1.5 rounded-[20px] bg-[#EFECE3] dark:bg-[#0B1511] border border-[#064E3B]/[0.08] dark:border-white/[0.08]">
         {[
           { id: 'dashboard', label: 'Boshqaruv Paneli', icon: Sliders, mod: 'dashboard' as EnterpriseModuleId },
           { id: 'editorial_cms', label: 'Medialar & Maqolalar CMS', icon: FileText, mod: 'articles' as EnterpriseModuleId },
           { id: 'social_posts', label: 'Postlar (FB/IG/YT/TikTok/MP4)', icon: Film, mod: 'articles' as EnterpriseModuleId },
           { id: 'community_management', label: 'Hamjamiyat (Community)', icon: Users, mod: 'comments_moderation' as EnterpriseModuleId },
+          { id: 'ziyo_services', label: 'ZIYO Digital Life (7 modul)', icon: Zap, mod: 'app_config_integrations' as EnterpriseModuleId },
           { id: 'media_storage', label: 'Media Storage Manager', icon: Database, mod: 'database_backup' as EnterpriseModuleId },
           { id: 'brand_intro', label: 'Logo Video Intro', icon: Play, mod: 'app_config_integrations' as EnterpriseModuleId },
           { id: 'rbac_auth', label: 'Xodimlar, RBAC & Sessiyalar', icon: ShieldCheck, mod: 'users_profiles' as EnterpriseModuleId },
@@ -2358,10 +2361,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                 setSelectedEnterpriseModule(tab.mod);
                 setActiveTab(tab.id as AdminTab);
               }}
-              className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-[14px] text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-[#c5a869] text-[#071614] shadow-md'
-                  : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-white/5 hover:text-stone-900 dark:hover:text-stone-200'
+                  ? 'bg-[#064E3B] dark:bg-[#E3CC93] text-[#F4F1EA] dark:text-[#04120D] shadow-sm'
+                  : 'text-[#4E645B] dark:text-[#8DA399] hover:bg-white/70 dark:hover:bg-white/[0.05] hover:text-[#0D1A15] dark:hover:text-[#F4F1EA]'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -2398,6 +2401,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
         />
       ) : activeTab === 'community_management' ? (
         <CommunityManagementAdminPanel
+          onStatus={(msg) => {
+            setSaveSuccessMsg(msg);
+            setTimeout(() => setSaveSuccessMsg(null), 4000);
+          }}
+        />
+      ) : activeTab === 'ziyo_services' ? (
+        <ZiyoServicesAdminPanel
           onStatus={(msg) => {
             setSaveSuccessMsg(msg);
             setTimeout(() => setSaveSuccessMsg(null), 4000);

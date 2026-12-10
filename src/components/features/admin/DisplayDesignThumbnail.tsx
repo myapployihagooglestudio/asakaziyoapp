@@ -22,6 +22,214 @@ export const DisplayDesignThumbnail: React.FC<DisplayDesignThumbnailProps> = ({
     ['XUFTON', '19:07'],
   ],
 }) => {
+  // === MASJID TV 2.0: 10 NEW DISTINCT PREMIUM DESIGNS ===
+
+  if (profileId === 'tv2_al_masjid_an_nabawi') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#093622] p-2 flex flex-col">
+        <div className="flex-1 rounded-lg bg-[#F7F6F1] text-[#0B2A1C] border border-[#C59A3D]/60 p-2 flex flex-col justify-between">
+          <div className="flex items-center justify-between border-b border-[#C59A3D]/35 pb-1">
+            <span className="text-[6.5px] font-bold text-[#0E5A35]">AL-MASJID AN-NABAWI</span>
+            <span className="text-[11px] font-mono-numbers font-black text-[#0B2A1C]">{sampleClock}</span>
+          </div>
+          <div className="grid grid-cols-5 gap-1">
+            {samplePrayers.map(([n, t], i) => (
+              <div key={n} className={`rounded p-1 text-center ${i === 1 ? 'bg-[#0E5A35] text-white' : 'bg-[#ECF2EE]'}`}>
+                <div className="text-[5.5px] font-bold truncate">{n.slice(0, 5)}</div>
+                <div className="text-[7.5px] font-mono-numbers font-black">{t}</div>
+              </div>
+            ))}
+          </div>
+          <div className="rounded bg-[#0B4D2D] text-[#F5DC8E] px-2 py-0.5 flex justify-between text-[7px] font-mono-numbers font-bold">
+            <span>PESHIN · 12:06</span>
+            <span className="text-white">00:42:18</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_makkah_haram') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#09090B] text-[#FAF6EC] border border-[#D9AF52]/55 p-2 flex flex-col justify-between">
+        <div className="flex items-center justify-between border-b border-[#D9AF52]/35 pb-1">
+          <span className="text-[6.5px] tracking-[0.18em] text-[#E3BC65] font-bold">MAKKAH HARAM</span>
+          <span className="text-[6.5px] text-[#D6CBB8] font-mono-numbers">00:42:18</span>
+        </div>
+        <div className="text-center py-0.5">
+          <div className="text-[14px] font-mono-numbers font-black tracking-tight text-[#FFF7E2] leading-none">{sampleClock}</div>
+        </div>
+        <div className="grid grid-cols-5 gap-1 border-t border-[#D9AF52]/30 pt-1">
+          {samplePrayers.map(([n, t], i) => (
+            <div key={n} className={`rounded px-0.5 py-0.5 text-center ${i === 1 ? 'bg-[#261E0F] ring-1 ring-[#D9AF52]/70' : 'bg-[#151519]'}`}>
+              <div className="text-[5.5px] text-[#D6CBB8] truncate">{n.slice(0, 4)}</div>
+              <div className="text-[7.5px] font-mono-numbers font-bold text-[#F7D783]">{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_ottoman_royal') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-gradient-to-br from-[#07182E] via-[#0A223D] to-[#072B2F] text-[#FAF8F2] border border-[#DFB65D]/45 p-2 flex flex-col justify-between">
+        <div className="grid grid-cols-12 gap-1.5 flex-1">
+          <div className="col-span-5 rounded-md bg-[#061426]/80 border border-[#DFB65D]/35 p-1.5 flex flex-col justify-between">
+            <span className="text-[6px] tracking-widest text-[#E5C170] font-bold">OTTOMAN</span>
+            <span className="text-[12px] font-mono-numbers font-black">{sampleClock.slice(0, 5)}</span>
+            <span className="text-[7px] font-mono-numbers text-[#FFE299] bg-[#094A3B] px-1 rounded">00:42</span>
+          </div>
+          <div className="col-span-7 flex flex-col justify-between">
+            {samplePrayers.map(([n, t], i) => (
+              <div key={n} className={`flex justify-between px-1.5 py-[1px] rounded text-[7px] ${i === 1 ? 'bg-[#0C5A46] ring-1 ring-[#DFB65D]/60 font-bold' : ''}`}>
+                <span>{n}</span>
+                <span className="font-mono-numbers text-[#FFE299]">{t}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_minimal_emerald') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#FFFFFF] text-[#07261A] border border-[#0E6B44]/25 p-2.5 flex flex-col justify-between">
+        <div className="flex items-baseline justify-between">
+          <span className="text-[14px] font-mono-numbers font-black text-[#07261A]">{sampleClock.slice(0, 5)}</span>
+          <span className="text-[8px] font-mono-numbers font-black text-[#0E6B44]">-00:42</span>
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          {samplePrayers.map(([n, t], i) => (
+            <div key={n} className={`rounded-md p-1 text-center ${i === 1 ? 'bg-[#0B5D3B] text-white' : 'bg-[#F0F5F2]'}`}>
+              <div className="text-[5.5px] font-bold truncate">{n.slice(0, 4)}</div>
+              <div className="text-[8px] font-mono-numbers font-black">{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_oled_midnight') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#000000] text-white border border-[#34D399]/35 p-2.5 flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <span className="text-[6.5px] tracking-widest text-[#34D399] font-bold">OLED PURE</span>
+          <span className="text-[7px] font-mono-numbers text-[#6EE7B7]">00:42:18</span>
+        </div>
+        <div className="text-center text-[15px] font-mono-numbers font-black tracking-tight leading-none">{sampleClock}</div>
+        <div className="grid grid-cols-5 gap-1">
+          {samplePrayers.map(([n, t], i) => (
+            <div key={n} className={`rounded py-0.5 text-center ${i === 1 ? 'bg-[#052E1E] ring-1 ring-[#34D399]/75 text-[#6EE7B7]' : 'bg-[#0A0E0C]'}`}>
+              <div className="text-[5.5px] opacity-75">{n.slice(0, 4)}</div>
+              <div className="text-[7.5px] font-mono-numbers font-bold">{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_islamic_geometry') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#062426] text-[#F8F6EE] border border-[#DDB359]/45 p-2 flex flex-col justify-between">
+        <div className="flex items-center justify-between border-b border-[#DDB359]/30 pb-1">
+          <span className="text-[6.5px] font-bold text-[#E7C26E]">GEOMETRY</span>
+          <span className="text-[11px] font-mono-numbers font-black">{sampleClock.slice(0, 5)}</span>
+        </div>
+        <div className="space-y-[2px]">
+          {samplePrayers.slice(0, 4).map(([n, t], i) => (
+            <div key={n} className={`flex justify-between px-1.5 py-[1px] rounded text-[7.5px] ${i === 1 ? 'bg-[#0E614C] ring-1 ring-[#DDB359]/65' : 'bg-[#093235]'}`}>
+              <span>{n}</span>
+              <span className="font-mono-numbers text-[#FFE294] font-bold">{t}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_modern_digital_led') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#0C0E11] text-[#6EE7B7] border-2 border-[#27303A] p-2 flex flex-col justify-between font-mono-numbers">
+        <div className="flex items-center justify-between bg-[#12161B] rounded px-2 py-1 border border-[#10B981]/35">
+          <span className="text-[13px] font-black tracking-wider text-[#34D399]">{sampleClock}</span>
+          <span className="text-[8.5px] font-bold text-[#FBBF24]">-00:42</span>
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          {samplePrayers.map(([n, t], i) => (
+            <div key={n} className={`rounded px-0.5 py-1 text-center border ${i === 1 ? 'bg-[#0B2E22] border-[#10B981] text-[#FBBF24]' : 'bg-[#12161B] border-[#27303A] text-[#D1FAE5]'}`}>
+              <div className="text-[5px] opacity-80">{n.slice(0, 4)}</div>
+              <div className="text-[7.5px] font-black">{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_ivory_architecture') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#F4EFE4] text-[#1F241F] border border-[#B68A38]/40 p-2.5 flex flex-col justify-between">
+        <div className="flex items-center justify-between border-b border-[#B68A38]/35 pb-1">
+          <span className="text-[6.5px] tracking-widest font-bold text-[#9B7226]">IVORY ARCH</span>
+          <span className="text-[11px] font-mono-numbers font-black">{sampleClock.slice(0, 5)}</span>
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          {samplePrayers.map(([n, t], i) => (
+            <div key={n} className={`rounded p-1 text-center border ${i === 1 ? 'bg-[#2A4234] text-[#FAF8F2] border-[#2A4234]' : 'bg-[#FCFBF7] border-[#B68A38]/25'}`}>
+              <div className="text-[5.5px] font-bold truncate">{n.slice(0, 4)}</div>
+              <div className="text-[7.5px] font-mono-numbers font-black">{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_royal_navy') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-[#061229] text-white border border-[#E5BE67]/40 p-2 flex flex-col justify-between">
+        <div className="text-center border-b border-[#E5BE67]/25 pb-1">
+          <div className="text-[6px] tracking-widest text-[#E9C778] font-bold">ROYAL NAVY</div>
+          <div className="text-[13px] font-mono-numbers font-black leading-tight">{sampleClock}</div>
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          {samplePrayers.map(([n, t], i) => (
+            <div key={n} className={`rounded p-1 text-center ${i === 1 ? 'bg-[#17366E] ring-1 ring-[#E5BE67]/75' : 'bg-[#0B1B3B]'}`}>
+              <div className="text-[5.5px] text-[#CAD8F0] truncate">{n.slice(0, 4)}</div>
+              <div className="text-[7.5px] font-mono-numbers font-bold text-[#FFE49C]">{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (profileId === 'tv2_asaka_ziyo_signature') {
+    return (
+      <div className="w-full aspect-[16/10] rounded-xl bg-gradient-to-br from-[#041611] via-[#06241B] to-[#0A3426] text-[#FAF7EE] border border-[#E1BA63]/55 p-2 flex flex-col justify-between">
+        <div className="flex items-center justify-between">
+          <span className="text-[6.5px] tracking-[0.16em] font-black text-[#E7C677]">ASAKA ZIYO 2.0</span>
+          <span className="text-[7px] font-mono-numbers font-bold text-[#FFE6A3] bg-[#0B4F33] px-1.5 rounded">00:42:18</span>
+        </div>
+        <div className="grid grid-cols-12 gap-1.5 items-center">
+          <div className="col-span-5 text-[13px] font-mono-numbers font-black leading-none">{sampleClock.slice(0, 5)}</div>
+          <div className="col-span-7 grid grid-cols-5 gap-0.5">
+            {samplePrayers.map(([n, t], i) => (
+              <div key={n} className={`rounded py-1 text-center ${i === 1 ? 'bg-[#0E6340] ring-1 ring-[#E1BA63]' : 'bg-white/[0.06]'}`}>
+                <div className="text-[5px] opacity-80">{n.slice(0, 3)}</div>
+                <div className="text-[6.5px] font-mono-numbers font-bold">{t}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // 1. MASJID AL-NABAWI & DEDICATED UZBEK CYRILLIC TABLO (Faithful Reference Preview)
   if (profileId === 'masjid_al_nabawi' || profileId === 'masjid_namoz_tablosa_uz_cyrl') {
     const rows: [string, string][] =

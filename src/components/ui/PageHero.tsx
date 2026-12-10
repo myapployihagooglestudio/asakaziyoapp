@@ -27,17 +27,17 @@ interface PageHeroProps {
 
 const VARIANT_CLASSES: Record<PageHeroVariant, string> = {
   sanctuary:
-    'az-aurora-surface text-[#F7F4EC] border-white/[0.12]',
+    'az-iqra-hero text-[#F7F4EC]',
   mushaf:
-    'bg-gradient-to-br from-[#081C15] via-[#06130E] to-[#030706] text-[#F7F4EC] border-[#C8A85E]/22 shadow-[0_28px_70px_-24px_rgba(2,10,7,0.78)]',
+    'az-iqra-hero text-[#F7F4EC] border-[#C8A85E]/25',
   editorial:
-    'az-surface-elevated text-[#091813] dark:text-[#F7F4EC]',
+    'az-leafora-panel text-[#091813] dark:text-[#F5F2EA]',
   spatial:
-    'az-aurora-surface text-[#F7F4EC] border-emerald-400/20',
+    'az-iqra-hero text-[#F7F4EC] border-emerald-400/22',
   studio:
-    'bg-gradient-to-br from-[#091E17] via-[#06110D] to-[#030706] text-[#F7F4EC] border-white/[0.12] shadow-[0_28px_72px_-20px_rgba(0,0,0,0.82)]',
+    'az-iqra-hero text-[#F7F4EC]',
   saas:
-    'az-surface-elevated text-[#091813] dark:text-[#F7F4EC]',
+    'az-leafora-panel text-[#091813] dark:text-[#F5F2EA]',
 };
 
 /**

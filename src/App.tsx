@@ -197,6 +197,11 @@ const CommunityHubView = lazy(() =>
     default: m.CommunityHubView,
   }))
 );
+const ZiyoDigitalLifeRouter = lazy(() =>
+  import('./components/features/ziyo/ZiyoDigitalLifeRouter').then((m) => ({
+    default: m.ZiyoDigitalLifeRouter,
+  }))
+);
 const OnboardingModal = lazy(() =>
   import('./components/ui/OnboardingModal').then((m) => ({ default: m.OnboardingModal }))
 );
@@ -875,7 +880,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen flex flex-col bg-[#F8F7F4] text-[#091813] dark:bg-[#060B09] dark:text-[#F5F2EA] transition-colors duration-200 overflow-x-hidden max-w-full">
+      <div className="relative min-h-screen flex flex-col bg-[#F7F5EE] text-[#0D1A15] dark:bg-[#050A08] dark:text-[#F4F1EA] transition-colors duration-200 overflow-x-hidden max-w-full">
         {/* WCAG 2.2 AA Keyboard Skip-to-Content Link */}
         <a
           href="#main-content"
@@ -1081,6 +1086,13 @@ export default function App() {
 
         {activeTab === 'community' && <CommunityHubView onNavigatePath={handleNavigatePath} />}
 
+        {activeTab === 'ziyo_life' && (
+          <ZiyoDigitalLifeRouter
+            route={parsedRoute.ziyoRoute || { view: 'hub' }}
+            onNavigatePath={handleNavigatePath}
+          />
+        )}
+
         {activeTab === 'ai_assistant' && (
           <AiAssistantView
             onNavigate={handleNavigate}
@@ -1241,6 +1253,7 @@ export default function App() {
               {
                 group: 'AI, Media va Jamiyat',
                 items: [
+                  { id: 'ziyo_life', label: 'ZIYO Raqamli Hayot (7 xizmat)' },
                   { id: 'ai_assistant', label: 'Islomiy AI yordamchi' },
                   { id: 'quran_quiz', label: 'Qurʼon viktorinasi (9:16)' },
                   { id: 'quiz', label: 'Kunlik viktorina' },

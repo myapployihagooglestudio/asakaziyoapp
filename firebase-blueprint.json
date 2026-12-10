@@ -365,20 +365,46 @@
       },
       "required": ["id", "contentId", "reason", "status", "createdAt"]
     },
+    "DisplayMosque": {
+      "title": "DisplayMosque",
+      "description": "Independent multi-mosque display profile with isolated prayer schedule, branding, timezone, and operator permissions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "slug": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 200 },
+        "city": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "maxLength": 240 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "scheduleId": { "type": "string", "maxLength": 128 },
+        "defaultTemplate": { "type": "string", "maxLength": 64 },
+        "defaultDisplayMode": { "type": "string", "maxLength": 64 },
+        "defaultLanguage": { "type": "string", "enum": ["uz-Latn", "uz-Cyrl", "uz-Latn-new", "ru", "en"] },
+        "operatorEmails": { "type": "array", "items": { "type": "string" } },
+        "isActive": { "type": "boolean" }
+      },
+      "required": ["id", "slug", "name", "scheduleId", "timezone", "isActive"]
+    },
     "DisplayMonitor": {
       "title": "DisplayMonitor",
       "description": "Smart Mosque Display TV/LED monitor registration, pairing state, template, language, and heartbeat telemetry",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
+        "mosqueId": { "type": "string", "maxLength": 128 },
+        "devicePublicKey": { "type": "string", "maxLength": 128 },
         "name": { "type": "string", "maxLength": 160 },
         "mosqueName": { "type": "string", "maxLength": 200 },
         "locationLabel": { "type": "string", "maxLength": 200 },
+        "placement": { "type": "string", "maxLength": 120 },
+        "targetResolution": { "type": "string", "maxLength": 32 },
         "scheduleId": { "type": "string", "maxLength": 128 },
         "pairingCode": { "type": "string", "maxLength": 12 },
         "status": { "type": "string", "enum": ["active", "disabled", "blocked"] },
         "language": { "type": "string", "enum": ["uz-Latn", "uz-Cyrl", "uz-Latn-new", "ru", "en"] },
-        "template": { "type": "string", "enum": ["royal_ivory", "emerald_royal", "modern_minimal", "madina_portrait", "sultan_royal", "noor_classic", "midnight_premium", "vision_modern", "islamic_heritage", "masjid_al_nabawi", "masjid_namoz_tablosa_uz_cyrl", "classic_mosque", "premium_emerald", "minimal_modern"] },
+        "template": { "type": "string", "enum": ["royal_ivory", "emerald_royal", "modern_minimal", "madina_portrait", "sultan_royal", "noor_classic", "midnight_premium", "vision_modern", "islamic_heritage", "masjid_al_nabawi", "masjid_namoz_tablosa_uz_cyrl", "classic_mosque", "premium_emerald", "minimal_modern", "tv2_al_masjid_an_nabawi", "tv2_makkah_haram", "tv2_ottoman_royal", "tv2_minimal_emerald", "tv2_oled_midnight", "tv2_islamic_geometry", "tv2_modern_digital_led", "tv2_ivory_architecture", "tv2_royal_navy", "tv2_asaka_ziyo_signature"] },
+        "displayMode": { "type": "string", "maxLength": 64 },
         "settings": { "type": "object" },
         "tokenHash": { "type": "string", "maxLength": 128 },
         "lastHeartbeatAt": { "type": "string", "maxLength": 64 },
@@ -901,6 +927,10 @@
     "/ugcReports/{reportId}": {
       "schema": "UGCReport",
       "description": "User moderation reports for comments and user-generated content"
+    },
+    "/displayMosques/{mosqueId}": {
+      "schema": "DisplayMosque",
+      "description": "Independent multi-mosque display profiles (admin-only reads and writes)"
     },
     "/displayMonitors/{monitorId}": {
       "schema": "DisplayMonitor",

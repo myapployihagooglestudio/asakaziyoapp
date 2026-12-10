@@ -308,7 +308,7 @@ const expectedCanonical: string[] = [
 ];
 
 assert(
-  ALL_CANONICAL_DISPLAY_PROFILE_IDS.length === 11 &&
+  ALL_CANONICAL_DISPLAY_PROFILE_IDS.length === 21 &&
     ORIGINAL_DISPLAY_PROFILE_IDS.length === 4 &&
     PHASE2_PREMIUM_PROFILE_IDS.length === 6 &&
     expectedCanonical.every((id) => normalizeDisplayTemplate(id) === id) &&
@@ -316,7 +316,7 @@ assert(
     normalizeDisplayTemplate('premium_emerald') === 'emerald_royal' &&
     normalizeDisplayTemplate('minimal_modern') === 'modern_minimal' &&
     normalizeDisplayTemplate('unknown_value') === 'royal_ivory',
-  'All 11 canonical design profiles (4 original + 6 Phase 2 + 1 dedicated /masjid-tv tablo) and legacy aliases normalize deterministically'
+  'All 21 canonical design profiles (4 original + 6 Phase 2 + 1 dedicated /masjid-tv + 10 Masjid TV 2.0) and legacy aliases normalize deterministically'
 );
 
 assert(
@@ -326,7 +326,7 @@ assert(
       (id) => Boolean(bundle.templates[id]) && Boolean(bundle.admin.profileDescriptions[id])
     );
   }),
-  'All 5 display languages provide localized names and descriptions for all 11 Smart Mosque Display profiles'
+  'All 5 display languages provide localized names and descriptions for all 21 Smart Mosque Display profiles'
 );
 
 // 13. 12h / 24h Clock Formatter Verification

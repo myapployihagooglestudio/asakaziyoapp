@@ -282,6 +282,26 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
         icon: <Crown className="w-5 h-5" />,
         accent: 'gold',
       },
+      {
+        id: 'ziyo_life',
+        path: '/ziyo',
+        category: 'primary',
+        title: {
+          'uz-Latn': 'ZIYO Raqamli Hayot',
+          'uz-Cyrl': 'ЗИЁ Рақамли Ҳаёт',
+          ru: 'ZIYO Цифровая жизнь',
+          en: 'ZIYO Digital Life',
+        },
+        description: {
+          'uz-Latn': 'Booking, Languages, Mahalla, Volunteer, Kids, Finance va AES-256 Vault',
+          'uz-Cyrl': 'Booking, Languages, Mahalla, Volunteer, Kids, Finance ва AES-256 Vault',
+          ru: 'Запись, языки, махалля, волонтёры, детям, бюджет и сейф',
+          en: 'Booking, Languages, Mahalla, Volunteer, Kids, Finance & Encrypted Vault',
+        },
+        keywords: 'ziyo booking languages mahalla volunteer kids finance vault qr superapp',
+        icon: <LayoutGrid className="w-5 h-5" />,
+        accent: 'emerald',
+      },
 
       // 2. QUR'ON VA ILM
       {
@@ -870,54 +890,54 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
 
   return (
     <section className="space-y-6 pb-8" aria-label={pickLocaleText(HUB_UI_COPY.title, locale)}>
-      {/* Header & Live Search Surface */}
-      <div className="rounded-3xl az-liquid-glass border border-[#064E3B]/12 dark:border-white/[0.08] p-5 sm:p-7">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      {/* IQRA x Leafora Sanctuary Header & Live Search Surface */}
+      <div className="az-iqra-hero rounded-[28px] p-5 sm:p-7 text-[#F7F5EE] relative overflow-hidden">
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#064E3B] dark:text-[#C8A85E]">
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[#E3CC93]">
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span>ASAKA ZIYO</span>
+              <span>ASAKA ZIYO · EKOTIZIM</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#091813] dark:text-[#F7F4EC]">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               {pickLocaleText(HUB_UI_COPY.title, locale)}
             </h1>
-            <p className="text-sm text-[#4A625A] dark:text-[#9BB0A8] max-w-2xl leading-relaxed">
+            <p className="text-sm text-[#D1E3DC] max-w-2xl leading-relaxed">
               {pickLocaleText(HUB_UI_COPY.subtitle, locale)}
             </p>
           </div>
-          <div className="text-xs font-semibold text-[#526B62] dark:text-[#9AB0A7] tabular-nums shrink-0">
+          <div className="az-iqra-glass-tile px-3.5 py-2 rounded-xl text-xs font-semibold text-[#E3CC93] font-mono-numbers shrink-0 self-start sm:self-end">
             {visibleItems.length} {pickLocaleText(HUB_UI_COPY.totalSectionsLabel, locale)}
           </div>
         </div>
 
         {/* Live Search Input */}
-        <div className="mt-5 relative">
-          <Search className="w-4 h-4 text-[#526B62] dark:text-[#8FA69D] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative z-10 mt-5">
+          <Search className="w-4 h-4 text-[#C6DCD3] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={pickLocaleText(HUB_UI_COPY.searchPlaceholder, locale)}
             aria-label={pickLocaleText(HUB_UI_COPY.searchPlaceholder, locale)}
-            className="w-full min-h-[48px] pl-11 pr-11 py-3 rounded-2xl bg-[#F7F4EC]/90 dark:bg-[#08120F]/90 border border-[#064E3B]/14 dark:border-white/[0.1] text-sm text-[#091813] dark:text-[#F7F4EC] placeholder-[#5F776F] dark:placeholder-[#7B9289] focus:outline-none focus:ring-2 focus:ring-[#064E3B]/30 dark:focus:ring-[#C8A85E]/40 focus:border-[#064E3B] dark:focus:border-[#C8A85E] transition-all"
+            className="w-full min-h-[48px] pl-11 pr-11 py-3 rounded-2xl bg-white/[0.1] border border-white/[0.16] backdrop-blur-md text-sm text-white placeholder-[#B8D0C7] focus:outline-none focus:ring-2 focus:ring-[#E3CC93]/55 focus:border-[#E3CC93] transition-all"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label={pickLocaleText(HUB_UI_COPY.clearSearch, locale)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-[#526B62] dark:text-[#9AB0A7] hover:bg-[#064E3B]/8 dark:hover:bg-white/[0.08] cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-[#D1E3DC] hover:bg-white/[0.12] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Category Filter Tabs */}
+        {/* Category Filter Tabs with Spring Indicator */}
         <div
           role="tablist"
           aria-label={pickLocaleText(HUB_UI_COPY.title, locale)}
-          className="mt-4 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"
+          className="relative z-10 mt-4 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"
         >
           {CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id;
@@ -931,13 +951,21 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
                   triggerTactileHaptic(6);
                   setSelectedCategory(cat.id);
                 }}
-                className={`shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`relative shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#064E3B] text-[#F7F4EC] dark:bg-[#C8A85E] dark:text-[#040B08] shadow-sm'
-                    : 'bg-[#064E3B]/[0.06] dark:bg-white/[0.05] text-[#2D4A41] dark:text-[#C5D4CE] hover:bg-[#064E3B]/12 dark:hover:bg-white/[0.1]'
+                    ? 'text-[#051812]'
+                    : 'text-[#D6E6E0] hover:text-white bg-white/[0.07] hover:bg-white/[0.13]'
                 }`}
               >
-                {pickLocaleText(cat.label, locale)}
+                {active && (
+                  <motion.span
+                    layoutId="hub-category-active"
+                    transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-xl bg-[#E3CC93] shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{pickLocaleText(cat.label, locale)}</span>
               </button>
             );
           })}
@@ -954,22 +982,22 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
                 triggerTactileHaptic(8);
                 onOpenInstallModal();
               }}
-              className="group flex items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-br from-[#064E3B] to-[#043629] text-[#F7F4EC] border border-emerald-400/20 shadow-[0_12px_28px_-14px_rgba(6,78,59,0.6)] hover:brightness-105 transition-all cursor-pointer text-left min-h-[68px]"
+              className="group flex items-center justify-between gap-3 p-4 rounded-2xl az-iqra-hero text-[#F7F5EE] hover:brightness-105 transition-all cursor-pointer text-left min-h-[68px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
-                  <Smartphone className="w-5 h-5 text-[#F7F4EC]" />
+                <div className="w-11 h-11 rounded-xl az-iqra-glass-tile flex items-center justify-center shrink-0">
+                  <Smartphone className="w-5 h-5 text-[#E3CC93]" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-bold truncate">
                     {pickLocaleText(HUB_UI_COPY.installPwaTitle, locale)}
                   </div>
-                  <div className="text-xs text-emerald-100/80 truncate">
+                  <div className="text-xs text-[#C6DCD3] truncate">
                     {pickLocaleText(HUB_UI_COPY.installPwaDesc, locale)}
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-emerald-200 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-4 h-4 text-[#E3CC93] shrink-0 group-hover:translate-x-0.5 transition-transform" />
             </button>
           )}
 
@@ -980,22 +1008,22 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
                 triggerTactileHaptic(8);
                 onOpenTvMode();
               }}
-              className="group flex items-center justify-between gap-3 p-4 rounded-2xl bg-[#0B1713] text-[#F7F4EC] border border-[#C8A85E]/25 shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)] hover:border-[#C8A85E]/50 transition-all cursor-pointer text-left min-h-[68px]"
+              className="group flex items-center justify-between gap-3 p-4 rounded-2xl az-leafora-panel hover:border-[#C8A85E]/50 transition-all cursor-pointer text-left min-h-[68px]"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-11 h-11 rounded-xl bg-[#C8A85E]/15 flex items-center justify-center shrink-0">
-                  <Tv className="w-5 h-5 text-[#C8A85E]" />
+                  <Tv className="w-5 h-5 text-[#9A7A3A] dark:text-[#E3CC93]" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-bold truncate">
+                  <div className="text-sm font-bold text-[#091813] dark:text-[#F7F5EE] truncate">
                     {pickLocaleText(HUB_UI_COPY.mosqueTvTitle, locale)}
                   </div>
-                  <div className="text-xs text-[#9AB0A7] truncate">
+                  <div className="text-xs text-[#526B62] dark:text-[#96ABA3] truncate">
                     {pickLocaleText(HUB_UI_COPY.mosqueTvDesc, locale)}
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-[#C8A85E] shrink-0 group-hover:translate-x-0.5 transition-transform" />
+              <ChevronRight className="w-4 h-4 text-[#9A7A3A] dark:text-[#E3CC93] shrink-0 group-hover:translate-x-0.5 transition-transform" />
             </button>
           )}
         </div>
@@ -1003,7 +1031,7 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
 
       {/* Categorized Bento Directory */}
       {groupedSections.length === 0 ? (
-        <div className="rounded-[24px] az-surface-card p-10 text-center space-y-3">
+        <div className="rounded-[24px] az-leafora-panel p-10 text-center space-y-3">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-[#064E3B]/8 dark:bg-white/[0.06] flex items-center justify-center text-[#064E3B] dark:text-[#C8A85E]">
             <Search className="w-5 h-5" />
           </div>
@@ -1046,17 +1074,17 @@ export const AllSectionsHubView: React.FC<AllSectionsHubViewProps> = ({
                       type="button"
                       whileTap={prefersReduced ? undefined : { scale: 0.985 }}
                       onClick={() => handleOpen(item.path)}
-                      className={`group relative flex items-center gap-3.5 p-4 min-h-[76px] rounded-2xl text-left transition-[transform,border-color,box-shadow,background-color] duration-150 cursor-pointer border ${
+                      className={`group relative flex items-center gap-3.5 p-4 min-h-[76px] rounded-[20px] text-left transition-[transform,border-color,box-shadow,background-color] duration-150 cursor-pointer ${
                         isGold
-                          ? 'bg-[#C8A85E]/[0.1] dark:bg-[#C8A85E]/[0.08] border-[#C8A85E]/32 hover:border-[#C8A85E]/62'
-                          : 'az-surface-card hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/35'
-                      } hover:-translate-y-0.5 hover:shadow-[0_12px_28px_-14px_rgba(6,78,59,0.2)]`}
+                          ? 'bg-[#C8A85E]/[0.1] dark:bg-[#C8A85E]/[0.08] border border-[#C8A85E]/35 hover:border-[#C8A85E]/65'
+                          : 'az-leafora-panel hover:border-[#064E3B]/28 dark:hover:border-[#C8A85E]/38'
+                      } hover:-translate-y-0.5`}
                     >
                       <div
                         className={`relative w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                           isGold
                             ? 'bg-[#C8A85E]/20 text-[#8F6D22] dark:text-[#E5C97B]'
-                            : 'bg-[#064E3B]/[0.08] dark:bg-emerald-500/12 text-[#064E3B] dark:text-[#34D399] group-hover:bg-[#064E3B] group-hover:text-[#F7F4EC] dark:group-hover:bg-[#C8A85E] dark:group-hover:text-[#040B08]'
+                            : 'bg-[#F7F5EE] dark:bg-white/[0.06] text-[#9A7A3A] dark:text-[#D8BC78] border border-[#C8A85E]/25 group-hover:bg-[#064E3B] group-hover:text-[#F7F5EE] group-hover:border-[#064E3B] dark:group-hover:bg-[#C8A85E] dark:group-hover:text-[#040B08]'
                         }`}
                       >
                         {item.icon}

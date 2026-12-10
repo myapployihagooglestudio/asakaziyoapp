@@ -228,7 +228,7 @@ export const SmartTvModal: React.FC<SmartTvModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 8 }}
             transition={prefersReduced ? { duration: 0 } : MOTION_SPRINGS.snappy}
-            className="w-full max-w-3xl rounded-[28px] az-aurora-surface border border-white/[0.14] text-[#F7F4EC] shadow-[0_32px_96px_-16px_rgba(0,0,0,0.85)] overflow-hidden my-auto"
+            className="w-full max-w-3xl rounded-[28px] az-iqra-hero border border-[#E3CC93]/25 text-[#F4F1EA] shadow-[0_32px_96px_-16px_rgba(0,0,0,0.85)] overflow-hidden my-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}

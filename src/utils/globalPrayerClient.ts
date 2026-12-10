@@ -83,8 +83,18 @@ export function loadLocalLocationPreference(): UserLocationPreference {
   return { ...DEFAULT_LOCATION_PREF };
 }
 
+const LOCATION_PREF_EVENT = 'asaka_ziyo_location_pref_changed';
+
 export function saveLocalLocationPreference(pref: UserLocationPreference): void {
-  safeWriteJson(PREF_STORAGE_KEY, { ...pref, updatedAt: new Date().toISOString() });
+  const normalized: UserLocationPreference = { ...pref, updatedAt: new Date().toISOString() };
+  safeWriteJson(PREF_STORAGE_KEY, normalized);
+  if (typeof window !== 'undefined') {
+    try {
+      window.dispatchEvent(new CustomEvent<UserLocationPreference>(LOCATION_PREF_EVENT, { detail: normalized }));
+    } catch {
+      // ignore
+    }
+  }
   // Notify Android native widget/bridge if running inside Android WebView
   try {
     const win = window as any;
@@ -100,6 +110,27 @@ export function saveLocalLocationPreference(pref: UserLocationPreference): void 
   } catch {
     // ignore
   }
+}
+
+export function subscribeToLocationPreference(
+  callback: (pref: UserLocationPreference) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onCustom = (ev: Event) => {
+    const detail = (ev as CustomEvent<UserLocationPreference>).detail;
+    callback(detail?.cityId ? detail : loadLocalLocationPreference());
+  };
+  const onStorage = (ev: StorageEvent) => {
+    if (ev.key === PREF_STORAGE_KEY) {
+      callback(loadLocalLocationPreference());
+    }
+  };
+  window.addEventListener(LOCATION_PREF_EVENT, onCustom);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    window.removeEventListener(LOCATION_PREF_EVENT, onCustom);
+    window.removeEventListener('storage', onStorage);
+  };
 }
 
 export async function syncLocationPreferenceToServer(

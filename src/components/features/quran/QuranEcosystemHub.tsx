@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { NavigationTab } from '../../../types';
 import { QuranView } from './QuranView';
 import { SURAHS_LIST } from '../../../data/quranData';
@@ -71,6 +72,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
   arabicFontSize,
   onOpenPremium,
 }) => {
+  const prefersReduced = useReducedMotion();
   const [section, setSection] = useState<HubSection>('mushaf');
   const [userId] = useState<string>(() => getActiveEcosystemUserId());
 
@@ -427,8 +429,8 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Unified Qur'on Ecosystem Sub-Navigation Bar */}
-      <div className="rounded-2xl bg-white dark:bg-[#0C1512] p-2 border border-[#091813]/[0.09] dark:border-white/[0.08] shadow-[0_1px_2px_rgba(9,24,19,0.03)]">
+      {/* Unified IQRA × Leafora Qur'on Ecosystem Sub-Navigation Bar */}
+      <div className="rounded-2xl az-leafora-panel p-2">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {navItems.map((tab) => {
             const active = section === tab.id;
@@ -437,23 +439,37 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setSection(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 min-h-[42px] rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                className={`relative inline-flex items-center gap-2 px-3.5 min-h-[44px] rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   active
-                    ? 'bg-[#064E3B] dark:bg-[#C8A85E] text-[#F7F4EC] dark:text-[#071410] shadow-xs'
-                    : 'text-[#334F46] dark:text-[#C5D4CE] hover:bg-[#F8F7F4] dark:hover:bg-white/[0.06]'
+                    ? 'text-[#F7F4EC] dark:text-[#050A08]'
+                    : 'text-[#334F46] dark:text-[#C5D4CE] hover:bg-[#EFECE3] dark:hover:bg-white/[0.06]'
                 }`}
               >
-                {tab.icon}
-                <span>{tab.label}</span>
-                {typeof tab.count === 'number' && tab.count > 0 && (
-                  <span
-                    className={`font-mono-numbers text-[11px] opacity-80 ${
-                      active ? 'text-[#E3CC93] dark:text-[#071410]' : 'text-[#556C64] dark:text-[#8FA79E]'
-                    }`}
-                  >
-                    · {tab.count}
-                  </span>
+                {active && (
+                  <motion.span
+                    layoutId="quran-hub-active-tab"
+                    transition={
+                      prefersReduced
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 420, damping: 32 }
+                    }
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-xl bg-[#064E3B] dark:bg-[#C8A85E] shadow-xs"
+                  />
                 )}
+                <span className="relative z-10 inline-flex items-center gap-2">
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  {typeof tab.count === 'number' && tab.count > 0 && (
+                    <span
+                      className={`font-mono-numbers text-[11px] opacity-80 ${
+                        active ? 'text-[#E3CC93] dark:text-[#050A08]' : 'text-[#556C64] dark:text-[#8FA79E]'
+                      }`}
+                    >
+                      · {tab.count}
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
@@ -472,7 +488,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
       {/* SECTION 2: QORILAR & 114-SURAH PERSISTENT AUDIO LIBRARY */}
       {section === 'qorilar' && (
         <div className="space-y-5">
-          <div className="rounded-2xl p-5 sm:p-7 bg-gradient-to-br from-[#06281E] via-[#071A14] to-[#050D0B] text-[#F7F4EC] border border-[#C8A85E]/25">
+          <div className="rounded-[24px] p-5 sm:p-7 az-iqra-hero text-[#F7F4EC]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="text-[11px] uppercase tracking-[0.16em] text-[#C8A85E] font-bold">
@@ -568,7 +584,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                   value={surahQuery}
                   onChange={(e) => setSurahQuery(e.target.value)}
                   placeholder="Sura nomi yoki raqami (1-114)..."
-                  className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-xl bg-[#F8F7F4] dark:bg-[#101C18] border border-[#091813]/[0.12] dark:border-white/[0.1] text-sm text-[#091813] dark:text-[#F5F2EA] focus:outline-none focus:border-[#064E3B] dark:focus:border-[#C8A85E]"
+                  className="w-full min-h-[44px] pl-10 pr-3 py-2 rounded-xl bg-[#F7F5EE] dark:bg-[#101C18] border border-[#091813]/[0.12] dark:border-white/[0.1] text-sm text-[#091813] dark:text-[#F5F2EA] focus:outline-none focus:border-[#064E3B] dark:focus:border-[#C8A85E]"
                 />
               </div>
             </div>
@@ -588,7 +604,7 @@ export const QuranEcosystemHub: React.FC<QuranEcosystemHubProps> = ({
                     className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-colors ${
                       isCurrent
                         ? 'bg-[#064E3B]/[0.08] dark:bg-emerald-500/15 border-[#064E3B] dark:border-emerald-400/50'
-                        : 'bg-[#F8F7F4]/70 dark:bg-[#101C18]/75 border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35'
+                        : 'bg-[#F7F5EE]/70 dark:bg-[#101C18]/75 border-[#091813]/[0.08] dark:border-white/[0.07] hover:border-[#064E3B]/30 dark:hover:border-[#C8A85E]/35'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">

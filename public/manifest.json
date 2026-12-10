@@ -11,7 +11,7 @@
   "display_override": ["standalone", "minimal-ui"],
   "background_color": "#060B09",
   "theme_color": "#060B09",
-  "orientation": "portrait",
+  "orientation": "any",
   "categories": ["books", "education", "lifestyle"],
   "prefer_related_applications": false,
   "related_applications": [

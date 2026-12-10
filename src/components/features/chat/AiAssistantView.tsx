@@ -860,8 +860,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-1 sm:px-2 py-2 space-y-6">
-      {/* Apple 2026/2027 Liquid Glass + Aurora Obsidian AI Agent Hero */}
-      <div className="relative rounded-[32px] overflow-hidden az-aurora-surface text-[#F7F5F0] p-6 sm:p-8">
+      {/* IQRA x Leafora Sanctuary AI Agent Hero */}
+      <div className="relative rounded-[28px] overflow-hidden az-iqra-hero text-[#F7F5EE] p-6 sm:p-8">
         <GeometricPattern opacity={0.04} />
         <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">

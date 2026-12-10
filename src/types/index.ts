@@ -41,6 +41,7 @@ export type NavigationTab =
   | 'mosques'
   | 'premium'
   | 'community'
+  | 'ziyo_life'
   | 'all_sections';
 
 export type SupportedLocale = 'uz-Latn' | 'uz-Cyrl' | 'uz-Latn-new' | 'ru' | 'en';

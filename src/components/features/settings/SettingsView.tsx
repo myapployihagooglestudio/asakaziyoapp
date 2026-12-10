@@ -830,7 +830,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </Card>
 
-        {/* 8. Mobile App & Standalone APK v3.0.0 */}
+        {/* 8. Unified Web + Android TWA & PWA App Center */}
         <Card elevated className="p-6 space-y-4 border-[#c5a869]/40 bg-gradient-to-r from-emerald-950/20 via-transparent to-transparent">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -840,17 +840,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="w-11 h-11 rounded-full object-cover bg-white border-2 border-[#DFBD69]/70"
               />
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                    {getLocalizedText(`Mobil Ilova va Rasmiy Android APK v${apkInfo.version || '5.0.0'}`)}
+                    {getLocalizedText('ASAKA ZIYO Mobil Ilova (Unified Android TWA & PWA)')}
                   </h3>
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#c5a869] text-[#071614]">
-                    v{apkInfo.version || '5.0.0'} (Build {apkInfo.buildCode || 500})
+                    {apkInfo.apkAvailable
+                      ? `v${apkInfo.version} (Build ${apkInfo.buildCode})`
+                      : 'Target TWA v9.0.0 (Build 900)'}
                   </span>
                 </div>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   {getLocalizedText(
-                    'Yangi avlod native Kotlin + Jetpack Compose (Android 7.0–16, API 24–36) mobil ilovasi, Media3 fon pleeri va oflayn tizim'
+                    'Web App bilan 100% yagona mahsulot: Trusted Web Activity (Android 7.0–16, API 24–36) va tezkor oflayn PWA ilova'
                   )}
                 </p>
               </div>
@@ -860,7 +862,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               {isInstalled || isStandalone ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{getLocalizedText('Oʻrnatilgan')}</span>
+                  <span>{getLocalizedText('Ilova rejimida faol')}</span>
                 </>
               ) : (
                 <span className="text-stone-400">{getLocalizedText('Brauzerda ishlamoqda')}</span>
@@ -869,22 +871,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
 
           <div className="p-3.5 rounded-xl bg-stone-100/70 dark:bg-black/20 border border-stone-200 dark:border-white/5 text-xs space-y-1.5">
-            <div className="flex justify-between">
-              <span className="text-stone-500">{getLocalizedText('Fayl nomi va holati:')}</span>
-              <span className="font-mono text-stone-800 dark:text-stone-200">
-                {apkInfo.canonicalDownloadFilename || apkInfo.apkFilename} ({apkInfo.fileSizeDisplay})
+            <div className="flex justify-between gap-2">
+              <span className="text-stone-500">{getLocalizedText('Serverdagi tasdiqlangan APK:')}</span>
+              <span className="font-mono text-stone-800 dark:text-stone-200 text-right">
+                {apkInfo.apkAvailable
+                  ? `${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename} (${apkInfo.fileSizeDisplay})`
+                  : getLocalizedText('CI/CD imzolash kutilmoqda (PWA tayyor)')}
               </span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex justify-between gap-2">
               <span className="text-stone-500">{getLocalizedText('Paket nomi:')}</span>
               <span className="font-mono text-stone-800 dark:text-stone-200">
                 {apkInfo.packageId}
               </span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-stone-500">{getLocalizedText('Oflayn ishlash:')}</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-stone-500">{getLocalizedText('Sinxronizatsiya va oflayn:')}</span>
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                {getLocalizedText('100% internet talab qilmaydi')}
+                {getLocalizedText('100% Web App parity + oflayn kesh')}
               </span>
             </div>
           </div>
@@ -894,16 +898,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={() => {
                 if (onOpenInstallModal) {
                   onOpenInstallModal();
-                } else {
+                } else if (apkInfo.apkAvailable) {
                   void triggerApkDownload(
-                    apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v7.0.0.apk'
+                    apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v9.0.0.apk'
                   );
                 }
               }}
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#c5a869] text-[#071614] text-xs font-bold hover:bg-[#d8bd7e] transition-all shadow-sm cursor-pointer"
             >
               <Download className="w-4 h-4" />
-              <span>{getLocalizedText(`APK v${apkInfo.version || '7.0.0'} Yuklab Olish Markazi`)}</span>
+              <span>
+                {getLocalizedText(
+                  apkInfo.apkAvailable
+                    ? `Ilova va APK v${apkInfo.version} Markazi`
+                    : 'PWA / Android Oʻrnatish Markazi'
+                )}
+              </span>
             </button>
 
             {onOpenInstallModal && (

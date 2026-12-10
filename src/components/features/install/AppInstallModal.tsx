@@ -285,6 +285,19 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
 
           <button
             type="button"
+            onClick={() => setActiveTab('apk')}
+            className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
+              activeTab === 'apk'
+                ? 'border-[#c9a84c] text-[#c9a84c]'
+                : 'border-transparent text-stone-400 hover:text-stone-200'
+            }`}
+          >
+            <Download className="w-4 h-4" />
+            <span>Android (TWA / APK)</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('features')}
             className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'features'
@@ -293,7 +306,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
             }`}
           >
             <Layers className="w-4 h-4" />
-            <span>PWA Imkoniyatlari</span>
+            <span>Imkoniyatlar</span>
           </button>
         </div>
 
@@ -334,7 +347,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>Native Compose v{apkInfo.version || '7.0.0'}</span>
+                  <span>{apkInfo.buildCode >= 900 ? `Unified TWA v${apkInfo.version}` : `Tasdiqlangan v${apkInfo.version}`}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -346,7 +359,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <Cpu className="w-3.5 h-3.5 shrink-0" />
-                  <span>ARM64 / v7a / x86_64</span>
+                  <span>100% Web Parity</span>
                 </div>
               </div>
 
@@ -388,7 +401,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                     <span>
                       {getLocalized(
-                        `Imzolangan ${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v7.0.0.apk'} fayli ushbu serverda hali tayyor emas. Buzilgan yoki eski faylni berish oʻrniga yuklab olish xavfsiz bloklangan.`
+                        `Imzolangan ${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v9.0.0.apk'} fayli ushbu serverda hali tayyor emas. Buzilgan yoki tasdiqlanmagan faylni berish oʻrniga yuklab olish xavfsiz bloklangan.`
                       )}
                     </span>
                   </div>
@@ -748,7 +761,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
         {/* Footer */}
         <div className="flex items-center justify-between pt-3 border-t border-stone-200 dark:border-emerald-950/80 text-xs">
           <span className="text-stone-400">
-            ASAKA ZIYO · Native Android & Offline Engine · 2026
+            ASAKA ZIYO · Unified Web + Android TWA Engine · 2026
           </span>
           <Button variant="secondary" size="sm" onClick={onClose}>
             {t('common:close', 'Yopish')}

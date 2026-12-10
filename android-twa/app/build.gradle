@@ -17,6 +17,7 @@ def resolveSigningValue = { String propKey, String envKey ->
 
 def twaHost = (project.findProperty('ASAKA_TWA_HOST') ?: 'ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app').toString().trim()
 def twaSecondaryHost = (project.findProperty('ASAKA_TWA_SECONDARY_HOST') ?: 'asakaziyo.uz').toString().trim()
+def twaTertiaryHost = (project.findProperty('ASAKA_TWA_TERTIARY_HOST') ?: "www.${twaSecondaryHost}").toString().trim()
 def twaOrigin = "https://${twaHost}"
 
 android {
@@ -31,15 +32,18 @@ android {
         applicationId 'uz.asakaziyo.app'
         minSdk rootProject.ext.minSdkVersion
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode 701
-        versionName '7.1.0'
-        base.archivesName = "ASAKA_ZIYO_TWA_v${versionName}"
+        // Monotonic upgrade above legacy v6 (600), v7 (700), v7.1 TWA (701), and legacy v8 (800)
+        versionCode 900
+        versionName '9.0.0'
+        base.archivesName = "ASAKA_ZIYO_v${versionName}"
 
         resValue 'string', 'appName', 'ASAKA ZIYO'
         resValue 'string', 'launcherName', 'ASAKA ZIYO'
         resValue 'string', 'hostName', twaHost
         resValue 'string', 'secondaryHostName', twaSecondaryHost
+        resValue 'string', 'tertiaryHostName', twaTertiaryHost
         resValue 'string', 'launchUrl', "${twaOrigin}/"
+        resValue 'string', 'webManifestUrl', "${twaOrigin}/manifest.webmanifest"
         resValue 'string', 'fullScopeUrl', "${twaOrigin}/"
         resValue 'string', 'providerAuthority', "${applicationId}.fileprovider"
         resValue 'string', 'assetStatements', """
@@ -55,6 +59,12 @@ android {
                     "namespace": "web",
                     "site": "https://${twaSecondaryHost}"
                 }
+            }, {
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                    "namespace": "web",
+                    "site": "https://${twaTertiaryHost}"
+                }
             }]
         """.stripIndent().replaceAll(/\s+/, ' ').trim()
 
@@ -68,7 +78,8 @@ android {
 
         manifestPlaceholders = [
             twaHost: twaHost,
-            twaSecondaryHost: twaSecondaryHost
+            twaSecondaryHost: twaSecondaryHost,
+            twaTertiaryHost: twaTertiaryHost
         ]
     }
 
@@ -110,7 +121,8 @@ android {
             if (keystorePath != null && new File(keystorePath).exists()) {
                 signingConfig signingConfigs.release
             } else {
-                // SECURITY: Never silently sign Play Store release bundles with a debug key
+                // SECURITY: Never silently sign release artifacts with a debug key.
+                // Unsigned builds are strictly for CI compile verification only.
                 signingConfig null
             }
         }

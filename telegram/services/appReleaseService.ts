@@ -30,11 +30,11 @@ import { toNewUzbekAlphabet } from '../../src/utils/newUzbekAlphabet';
 
 export const CANONICAL_PACKAGE_ID = 'uz.asakaziyo.app';
 export const CANONICAL_APP_NAME = 'ASAKA ZIYO';
-export const CANONICAL_TARGET_VERSION = '7.0.0';
-export const CANONICAL_TARGET_BUILD_CODE = 700;
-export const CANONICAL_APK_FILENAME = 'ASAKA_ZIYO_v7.0.0.apk';
-export const CANONICAL_APK_LEGACY_FILENAME = 'Asaka-Ziyo-v7.0.0.apk';
-export const CANONICAL_AAB_FILENAME = 'ASAKA_ZIYO_v7.0.0.aab';
+export const CANONICAL_TARGET_VERSION = '9.0.0';
+export const CANONICAL_TARGET_BUILD_CODE = 900;
+export const CANONICAL_APK_FILENAME = 'ASAKA_ZIYO_v9.0.0.apk';
+export const CANONICAL_APK_LEGACY_FILENAME = 'Asaka-Ziyo-v9.0.0.apk';
+export const CANONICAL_AAB_FILENAME = 'ASAKA_ZIYO_v9.0.0.aab';
 export const GITHUB_REPO_SLUG = 'myapployihagooglestudio/asakaziyoapp';
 export const PINNED_SIGNING_CERT_SHA256 =
   '8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b';
@@ -511,73 +511,73 @@ export class AppReleaseService {
 
   private ensurePlatformBaselineReleases(): void {
     const commitSha =
-      process.env.GIT_COMMIT_SHA || process.env.COMMIT_SHA || process.env.GITHUB_SHA || 'main-v7.0.0';
+      process.env.GIT_COMMIT_SHA || process.env.COMMIT_SHA || process.env.GITHUB_SHA || 'main-v9.0.0';
     const nowIso = new Date().toISOString();
     const defaults: Array<Partial<AppReleaseRecord> & { id: string; platform: ReleasePlatform }> = [
       {
-        id: 'web-v7.0.0',
+        id: 'web-v9.0.0',
         platform: 'web',
-        versionName: '7.0.0',
-        versionCode: 700,
+        versionName: '9.0.0',
+        versionCode: 900,
         releaseChannel: 'production',
         releaseStatus: 'published',
         isLatest: true,
-        downloadUrl: 'https://asakaziyo.ai.studio/',
-        fileName: 'web-bundle-v7.0.0',
+        downloadUrl: 'https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/',
+        fileName: 'web-bundle-v9.0.0',
         buildCommitSha: commitSha,
-        releaseNotesUz: 'ASAKA ZIYO Web App v7.0.0 — yagona ekotizim, doimiy Firebase Storage Qurʼon audio, markaziy reliz boshqaruvi va 2026 premium dizayn.',
+        releaseNotesUz: 'ASAKA ZIYO Web App v9.0.0 — Yagona Web + Android TWA ekotizimi, Masjid TV 2.0 va 5 tilli interfeys.',
       },
       {
-        id: 'pwa-v7.0.0',
+        id: 'pwa-v9.0.0',
         platform: 'pwa',
-        versionName: '7.0.0',
-        versionCode: 700,
+        versionName: '9.0.0',
+        versionCode: 900,
         releaseChannel: 'production',
         releaseStatus: 'published',
         isLatest: true,
-        downloadUrl: 'https://asakaziyo.ai.studio/manifest.webmanifest',
-        fileName: 'sw-v7.0.0.js',
+        downloadUrl: 'https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/manifest.webmanifest',
+        fileName: 'sw-v9.0.0.js',
         buildCommitSha: commitSha,
-        releaseNotesUz: 'ASAKA ZIYO PWA v7.0.0 — avtomatik Service Worker yangilanishi va no-store API/APK himoyasi.',
+        releaseNotesUz: 'ASAKA ZIYO PWA v9.0.0 — TWA-mos manifest, avtomatik Service Worker va oflayn kesh.',
       },
       {
-        id: 'telegram_mini_app-v7.0.0',
+        id: 'telegram_mini_app-v9.0.0',
         platform: 'telegram_mini_app',
-        versionName: '7.0.0',
-        versionCode: 700,
+        versionName: '9.0.0',
+        versionCode: 900,
         releaseChannel: 'production',
         releaseStatus: 'published',
         isLatest: true,
-        downloadUrl: 'https://asakaziyo.ai.studio/',
-        fileName: 'mini-app-v7.0.0',
+        downloadUrl: 'https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app/',
+        fileName: 'mini-app-v9.0.0',
         buildCommitSha: commitSha,
-        releaseNotesUz: 'ASAKA ZIYO Telegram Mini App v7.0.0 — Web App bilan 100% bir xil interfeys va HMAC-SHA256 autentifikatsiya.',
+        releaseNotesUz: 'ASAKA ZIYO Telegram Mini App v9.0.0 — Web App bilan 100% bir xil interfeys va HMAC-SHA256 autentifikatsiya.',
       },
       {
-        id: 'telegram_bot-v7.0.0',
+        id: 'telegram_bot-v9.0.0',
         platform: 'telegram_bot',
-        versionName: '7.0.0',
-        versionCode: 700,
+        versionName: '9.0.0',
+        versionCode: 900,
         releaseChannel: 'production',
         releaseStatus: 'published',
         isLatest: true,
         downloadUrl: 'https://t.me/asakaziyobot',
-        fileName: 'telegram-bot-v7.0.0',
+        fileName: 'telegram-bot-v9.0.0',
         buildCommitSha: commitSha,
-        releaseNotesUz: 'ASAKA ZIYO Telegram Bot v7.0.0 — tezkor callback javoblari, Premium Custom Emoji va markaziy APK reliz sinxronizatsiyasi.',
+        releaseNotesUz: 'ASAKA ZIYO Telegram Bot v9.0.0 — tezkor callback javoblari, Premium Custom Emoji va Unified TWA reliz sinxronizatsiyasi.',
       },
       {
-        id: 'backend-v7.0.0',
+        id: 'backend-v9.0.0',
         platform: 'backend',
-        versionName: '7.0.0',
-        versionCode: 700,
+        versionName: '9.0.0',
+        versionCode: 900,
         releaseChannel: 'production',
         releaseStatus: 'published',
         isLatest: true,
         downloadUrl: '/api/health',
-        fileName: 'asaka-backend-v7.0.0',
+        fileName: 'asaka-backend-v9.0.0',
         buildCommitSha: commitSha,
-        releaseNotesUz: 'ASAKA ZIYO Backend API v7.0.0 — Firestore authoritative storage, immutable Firebase Audio Storage va liveness/readiness nazorati.',
+        releaseNotesUz: 'ASAKA ZIYO Backend API v9.0.0 — Firestore authoritative storage, Digital Asset Links va Masjid TV 2.0.',
       },
     ];
     const seedIso = '2026-01-01T00:00:00.000Z';
@@ -593,59 +593,61 @@ export class AppReleaseService {
       }
     }
 
-    // Seed verified local Android APK from data/release/apk_release_metadata.json (e.g. v6.0.0)
+    // Seed verified local Android APK ONLY if metadata explicitly marks a signed Unified TWA (v9+) release
     const verifiedLocal = this.resolveLocalVerifiedApkFromMetadata();
     if (verifiedLocal) {
       const m = verifiedLocal.meta;
       const ver = String(m.version);
-      const code = Number(m.buildCode || parseSemverToBuildCode(ver) || 600);
-      const localId = `android-v${ver}-${code}`;
-      const hasPublishedAndroid = Object.values(this.store.releases).some(
-        (r) => r.platform === 'android' && r.releaseStatus === 'published' && r.isLatest
-      );
-      if (!this.store.releases[localId]) {
-        this.store.releases[localId] = normalizeReleaseRecord({
-          id: localId,
-          platform: 'android',
-          appName: CANONICAL_APP_NAME,
-          packageId: CANONICAL_PACKAGE_ID,
-          versionName: ver,
-          versionCode: code,
-          releaseChannel: 'production',
-          releaseStatus: 'published',
-          status: 'published',
-          isLatest: !hasPublishedAndroid,
-          signed: true,
-          apksignerVerified: true,
-          apkFilename: path.basename(verifiedLocal.filePath),
-          fileName: formatCanonicalApkFilename(ver),
-          apkDownloadUrl: '/api/apk/download',
-          downloadUrl: '/api/apk/download',
-          apkSizeBytes: verifiedLocal.sizeBytes,
-          fileSize: verifiedLocal.sizeBytes,
-          sha256Checksum: verifiedLocal.sha256,
-          checksumSha256: verifiedLocal.sha256,
-          signingCertSha256: String(m.signingCertSha256 || m.certSha256 || PINNED_SIGNING_CERT_SHA256),
-          minSdk: Number(m.minSdk || 24),
-          targetSdk: Number(m.targetSdk || 36),
-          releaseDate: String(m.releaseDate || '2026-11-26'),
-          releaseNotesUz: String(
-            m.releaseNotesUz || `ASAKA ZIYO v${ver} (Build ${code}) rasmiy imzolangan Android relizi.`
-          ),
-          buildCommitSha: String(m.commitSha || 'main'),
-          publishedBy: 'system',
-          createdAt: seedIso,
-          updatedAt: seedIso,
-          publishedAt: seedIso,
-        });
+      const code = Number(m.buildCode || parseSemverToBuildCode(ver) || 0);
+      if (code >= CANONICAL_TARGET_BUILD_CODE) {
+        const localId = `android-v${ver}-${code}`;
+        const hasPublishedAndroid = Object.values(this.store.releases).some(
+          (r) => r.platform === 'android' && r.releaseStatus === 'published' && r.isLatest
+        );
+        if (!this.store.releases[localId]) {
+          this.store.releases[localId] = normalizeReleaseRecord({
+            id: localId,
+            platform: 'android',
+            appName: CANONICAL_APP_NAME,
+            packageId: CANONICAL_PACKAGE_ID,
+            versionName: ver,
+            versionCode: code,
+            releaseChannel: 'production',
+            releaseStatus: 'published',
+            status: 'published',
+            isLatest: !hasPublishedAndroid,
+            signed: true,
+            apksignerVerified: true,
+            apkFilename: path.basename(verifiedLocal.filePath),
+            fileName: formatCanonicalApkFilename(ver),
+            apkDownloadUrl: '/api/apk/download',
+            downloadUrl: '/api/apk/download',
+            apkSizeBytes: verifiedLocal.sizeBytes,
+            fileSize: verifiedLocal.sizeBytes,
+            sha256Checksum: verifiedLocal.sha256,
+            checksumSha256: verifiedLocal.sha256,
+            signingCertSha256: String(m.signingCertSha256 || m.certSha256 || PINNED_SIGNING_CERT_SHA256),
+            minSdk: Number(m.minSdk || 24),
+            targetSdk: Number(m.targetSdk || 36),
+            releaseDate: String(m.releaseDate || '2026-12-09'),
+            releaseNotesUz: String(
+              m.releaseNotesUz || `ASAKA ZIYO v${ver} (Build ${code}) rasmiy imzolangan Unified TWA Android relizi.`
+            ),
+            buildCommitSha: String(m.commitSha || 'main'),
+            publishedBy: 'system',
+            createdAt: seedIso,
+            updatedAt: seedIso,
+            publishedAt: seedIso,
+          });
+        }
       }
     }
 
-    // Seed honest v7.0.0 Android entry (`building`) if no v7.0.0 release record exists yet
-    const targetV7Id = `android-v${CANONICAL_TARGET_VERSION}-${CANONICAL_TARGET_BUILD_CODE}`;
-    if (!this.store.releases[targetV7Id]) {
-      this.store.releases[targetV7Id] = normalizeReleaseRecord({
-        id: targetV7Id,
+    // Seed honest v9.0.0 Unified TWA Android target (`building`) if no v9.0.0 release record exists yet
+    const targetV9Id = `android-v${CANONICAL_TARGET_VERSION}-${CANONICAL_TARGET_BUILD_CODE}`;
+    if (!this.store.releases[targetV9Id]) {
+      this.store.releases[targetV9Id] = normalizeReleaseRecord({
+        id: targetV9Id,
         platform: 'android',
         appName: CANONICAL_APP_NAME,
         packageId: CANONICAL_PACKAGE_ID,
@@ -670,7 +672,7 @@ export class AppReleaseService {
         targetSdk: 36,
         releaseDate: nowIso.slice(0, 10),
         releaseNotesUz:
-          'ASAKA ZIYO v7.0.0 (Build 700) — native release APK tayyor; mavjud RSA-4096 production keystore bilan imzolanishi kutilmoqda.',
+          'ASAKA ZIYO v9.0.0 (Build 900) Unified TWA APK va AAB kompilatsiya qilindi va aapt2 tekshiruvidan oʻtdi; mavjud RSA-4096 production keystore bilan imzolanishi kutilmoqda.',
         buildCommitSha: commitSha,
         publishedBy: 'system',
         createdAt: seedIso,
@@ -1533,7 +1535,7 @@ export class AppReleaseService {
         });
 
         const isCandidate =
-          parsedCode >= 500 &&
+          parsedCode >= CANONICAL_TARGET_BUILD_CODE &&
           apkAsset &&
           typeof apkAsset.size === 'number' &&
           apkAsset.size >= 65_536 &&

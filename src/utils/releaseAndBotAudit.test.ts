@@ -40,27 +40,21 @@ async function runTests() {
 
   console.log('Running ASAKA ZIYO Release Registry & Telegram Bot Audit Suite...');
 
-  // 1. Real verified local v6.0.0 APK resolution & honest v7.0.0 status
-  await check('1. Resolves verified local v6.0.0 signed APK on disk & reports honest upcoming v7.0.0 status', async () => {
+  // 1. Version 6 is deprecated (not active download) and v9.0.0 Unified TWA reports honest awaiting_ci_artifact state
+  await check('1. Deprecates legacy v6.0.0 from active download & reports honest v9.0.0 Unified TWA awaiting_ci_artifact state', async () => {
     const svc = new AppReleaseService({ rootDir: process.cwd() });
     const resolved = await svc.getResolvedReleaseInfo({ checkGitHub: false });
-    assert.equal(resolved.apkAvailable, true, 'Verified local v6.0.0 APK must be available');
-    assert.equal(resolved.version, '6.0.0');
-    assert.equal(resolved.buildCode, 600);
+    assert.equal(resolved.apkAvailable, false, 'Legacy v6.0.0 must NOT remain the active download; unsigned v9.0.0 must not fake availability');
+    assert.equal(resolved.version, '9.0.0');
+    assert.equal(resolved.buildCode, 900);
     assert.equal(resolved.packageId, 'uz.asakaziyo.app');
-    assert.equal(resolved.signed, true);
-    assert.equal(resolved.apksignerVerified, true);
-    assert.equal(resolved.signingCompatible, true);
-    assert.equal(resolved.canonicalDownloadFilename, 'ASAKA_ZIYO_v6.0.0.apk');
-    assert.equal(resolved.sizeBytes, 6244235);
-    assert.equal(
-      resolved.sha256Checksum,
-      'efa857fa0ea2c89847d3da12d5100f4921e473579742396dd25b86c87e30efc5'
-    );
-    assert.ok(resolved.localFilePath && fs.existsSync(resolved.localFilePath));
-    assert.equal(resolved.upcomingVersion, '7.0.0');
-    assert.equal(resolved.upcomingBuildCode, 700);
-    assert.equal(resolved.upcomingStatus, 'awaiting_ci_artifact');
+    assert.equal(resolved.signed, false);
+    assert.equal(resolved.status, 'awaiting_ci_artifact');
+    assert.equal(resolved.canonicalDownloadFilename, 'ASAKA_ZIYO_v9.0.0.apk');
+    const v6Record = svc.getReleaseById('android-v6.0.0-600');
+    assert.ok(v6Record, 'Historical v6.0.0 record must be preserved');
+    assert.equal(v6Record?.releaseStatus, 'deprecated');
+    assert.equal(v6Record?.isLatest, false);
   });
 
   // 2. Real APK binary structural inspection on v6.0.0
@@ -167,50 +161,65 @@ async function runTests() {
     });
 
     // 6. Reject publishing unverified draft release
-    await check('6. Strict publish gate rejects unverified v7.0.0 draft release', async () => {
-      const pubRes = await svc.publishRelease('android-v7.0.0-700', 'audit-test');
+    await check('6. Strict publish gate rejects unverified v9.0.0 draft release', async () => {
+      const pubRes = await svc.publishRelease('android-v9.0.0-900', 'audit-test');
       assert.equal(pubRes.ok, false);
       assert.ok((pubRes.errors || []).length >= 1);
     });
 
-    // 7. Register verified signed v7.0.0 APK -> Publish -> Verify Active -> Safe Rollback to v6.0.0
-    await check('7. Verified v7.0.0 publish + safe rollback to v6.0.0 preserves binaries & logs audit entry', async () => {
+    // 7. Register verified signed v9.0.0 & v9.1.0 APKs -> Publish -> Safe Rollback preserving all binaries
+    await check('7. Verified v9.0.0 + v9.1.0 publish & safe rollback preserves binaries & logs audit entry', async () => {
       const realApkBuf = fs.readFileSync(path.join(tmpDir, 'data/release/Asaka-Ziyo-v6.0.0.apk'));
-      const reg = await svc.registerVerifiedApkBinary({
-        versionName: '7.0.0',
-        versionCode: 700,
+      const reg900 = await svc.registerVerifiedApkBinary({
+        versionName: '9.0.0',
+        versionCode: 900,
         buffer: realApkBuf,
-        fileName: 'ASAKA_ZIYO_v7.0.0.apk',
+        fileName: 'ASAKA_ZIYO_v9.0.0.apk',
         signingCertSha256: PINNED_SIGNING_CERT_SHA256,
         apksignerVerified: true,
-        releaseNotesUz: 'Verified v7.0.0 test artifact',
+        releaseNotesUz: 'Verified v9.0.0 Unified TWA test artifact',
         actor: 'audit-admin',
       });
-      assert.equal(reg.ok, true, reg.error);
-      assert.equal(reg.release?.releaseStatus, 'verified');
+      assert.equal(reg900.ok, true, reg900.error);
+      assert.equal(reg900.release?.releaseStatus, 'verified');
 
-      const pub = await svc.publishRelease(reg.release!.id, 'audit-admin');
-      assert.equal(pub.ok, true, (pub.errors || []).join('; '));
-      const activeAfterPub = await svc.getResolvedReleaseInfo({ checkGitHub: false });
-      assert.equal(activeAfterPub.version, '7.0.0');
-      assert.equal(activeAfterPub.buildCode, 700);
-      assert.equal(activeAfterPub.apkAvailable, true);
-      assert.equal(activeAfterPub.canonicalDownloadFilename, 'ASAKA_ZIYO_v7.0.0.apk');
-      assert.equal(activeAfterPub.upcomingStatus, 'published');
+      const pub900 = await svc.publishRelease(reg900.release!.id, 'audit-admin');
+      assert.equal(pub900.ok, true, (pub900.errors || []).join('; '));
+      const activeAfter900 = await svc.getResolvedReleaseInfo({ checkGitHub: false });
+      assert.equal(activeAfter900.version, '9.0.0');
+      assert.equal(activeAfter900.buildCode, 900);
+      assert.equal(activeAfter900.apkAvailable, true);
+      assert.equal(activeAfter900.canonicalDownloadFilename, 'ASAKA_ZIYO_v9.0.0.apk');
+      assert.equal(activeAfter900.upcomingStatus, 'published');
 
-      // Now perform safe rollback to v6.0.0
-      const rb = await svc.rollbackRelease('android-v6.0.0-600', 'Simulated v7.0.0 crash regression', 'audit-admin');
+      const reg910 = await svc.registerVerifiedApkBinary({
+        versionName: '9.1.0',
+        versionCode: 910,
+        buffer: realApkBuf,
+        fileName: 'ASAKA_ZIYO_v9.1.0.apk',
+        signingCertSha256: PINNED_SIGNING_CERT_SHA256,
+        apksignerVerified: true,
+        releaseNotesUz: 'Verified v9.1.0 test artifact',
+        actor: 'audit-admin',
+      });
+      assert.equal(reg910.ok, true, reg910.error);
+      const pub910 = await svc.publishRelease(reg910.release!.id, 'audit-admin');
+      assert.equal(pub910.ok, true, (pub910.errors || []).join('; '));
+
+      // Now perform safe rollback from v9.1.0 back to v9.0.0
+      const rb = await svc.rollbackRelease('android-v9.0.0-900', 'Simulated v9.1.0 regression', 'audit-admin');
       assert.equal(rb.ok, true, rb.error);
-      assert.equal(rb.rollbackEntry?.fromVersion, '7.0.0');
-      assert.equal(rb.rollbackEntry?.toVersion, '6.0.0');
+      assert.equal(rb.rollbackEntry?.fromVersion, '9.1.0');
+      assert.equal(rb.rollbackEntry?.toVersion, '9.0.0');
 
-      // Both APK files MUST still exist on disk (no destructive deletion on rollback)
-      assert.equal(fs.existsSync(path.join(tmpDir, 'data/release/ASAKA_ZIYO_v7.0.0.apk')), true);
+      // All APK files MUST still exist on disk (no destructive deletion on rollback)
+      assert.equal(fs.existsSync(path.join(tmpDir, 'data/release/ASAKA_ZIYO_v9.1.0.apk')), true);
+      assert.equal(fs.existsSync(path.join(tmpDir, 'data/release/ASAKA_ZIYO_v9.0.0.apk')), true);
       assert.equal(fs.existsSync(path.join(tmpDir, 'data/release/Asaka-Ziyo-v6.0.0.apk')), true);
 
       const activeAfterRb = await svc.getResolvedReleaseInfo({ checkGitHub: false });
-      assert.equal(activeAfterRb.version, '6.0.0');
-      assert.equal(activeAfterRb.buildCode, 600);
+      assert.equal(activeAfterRb.version, '9.0.0');
+      assert.equal(activeAfterRb.buildCode, 900);
       assert.equal(activeAfterRb.apkAvailable, true);
     });
 
@@ -227,9 +236,9 @@ async function runTests() {
       assert.ok(hydratedCount >= 2, `Expected >=2 hydrated releases, got ${hydratedCount}`);
       const history = restartedSvc.listRollbackHistory(10);
       assert.ok(history.length >= 1, 'Rollback history must persist across restart');
-      assert.equal(history[0].toVersion, '6.0.0');
+      assert.equal(history[0].toVersion, '9.0.0');
       const active = await restartedSvc.getResolvedReleaseInfo({ checkGitHub: false });
-      assert.equal(active.version, '6.0.0');
+      assert.equal(active.version, '9.0.0');
     });
 
     // 9. Unified 6-Platform Release Manifest
@@ -240,7 +249,7 @@ async function runTests() {
         assert.ok(manifest.platforms[p], `Manifest missing platform ${p}`);
         assert.ok(manifest.platforms[p].versionName, `Missing versionName for ${p}`);
       }
-      assert.equal(manifest.canonicalTargetVersion, '7.0.0');
+      assert.equal(manifest.canonicalTargetVersion, '9.0.0');
     });
 
     // 10. Telegram Premium Custom Emoji Exact Owner IDs + 30 Extensible Slots
@@ -351,7 +360,7 @@ async function runTests() {
       assert.equal(prayerRes.ok, true);
       assert.equal(prayerRes.kind, 'command');
 
-      // Verify /android command renders synced Central Release Registry version (v6.0.0 after rollback)
+      // Verify /android command renders synced Central Release Registry version (v9.0.0 after rollback)
       sentCalls.length = 0;
       const androidRes = await engine.processUpdate({
         update_id: 1007,
@@ -360,7 +369,7 @@ async function runTests() {
       assert.equal(androidRes.ok, true);
       const androidMsg = sentCalls.find((c) => c.method === 'sendMessage' && String(c.body?.text || '').includes('uz.asakaziyo.app'));
       assert.ok(androidMsg, 'Telegram /android must send synced release card');
-      assert.ok(String(androidMsg.body.text).includes('6.0.0'), 'Telegram /android card must match rolled-back active v6.0.0');
+      assert.ok(String(androidMsg.body.text).includes('9.0.0'), 'Telegram /android card must match rolled-back active v9.0.0');
 
       console.log(`    -> Measured latencies: /start=${startMs.toFixed(1)}ms, callback=${cbMs.toFixed(1)}ms, AI 429 retries=${aiCallCount}`);
     });

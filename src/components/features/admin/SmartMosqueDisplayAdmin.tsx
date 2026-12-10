@@ -31,22 +31,33 @@ import {
   Image as ImageIcon,
   RotateCcw,
   Maximize2,
+  Building2,
+  Palette,
+  Link2,
+  KeyRound,
 } from 'lucide-react';
 import { PrayerSchedule, PrayerTimeEntry, SupportedLocale } from '../../../types';
 import {
   ALL_CANONICAL_DISPLAY_PROFILE_IDS,
+  ALL_DISPLAY_MODE_IDS,
   CanonicalDisplayProfileId,
   DEFAULT_SMART_DISPLAY_SETTINGS,
   DisplayAnnouncementItem,
+  DisplayModeId,
   DisplayMonitorStatus,
+  DisplayTargetResolution,
   DisplayTemplateId,
+  MASJID_TV2_PROFILE_IDS,
+  MosqueDisplayProfile,
   ORIGINAL_DISPLAY_PROFILE_IDS,
   PHASE2_PREMIUM_PROFILE_IDS,
+  SUPPORTED_MOSQUE_TIMEZONES,
   SmartDisplayMonitor,
   SmartDisplaySettings,
   SmartMosqueScheduleProfile,
   buildDisplayScheduleFromMainSchedule,
   isMonitorOnline,
+  normalizeDisplayMode,
   normalizeDisplayTemplate,
   validateDisplaySchedule,
 } from '../../../utils/smartMosqueDisplayEngine';
@@ -55,9 +66,11 @@ import {
   createAdminDisplayMonitor,
   deleteAdminDisplayAnnouncement,
   deleteAdminDisplayMonitor,
+  deleteAdminDisplayMosque,
   deleteAdminDisplaySchedule,
   fetchAdminDisplayOverview,
   saveAdminDisplayAnnouncement,
+  saveAdminDisplayMosque,
   saveAdminDisplaySchedule,
   updateAdminDisplayMonitor,
 } from '../../../utils/smartMosqueDisplayService';
@@ -69,6 +82,7 @@ import {
 import { Card } from '../../ui/Card';
 import { Button } from '../../ui/Button';
 import { DisplayDesignThumbnail } from './DisplayDesignThumbnail';
+import { DisplayStudioEditor } from './DisplayStudioEditor';
 
 interface SmartMosqueDisplayAdminProps {
   currentMainSchedule: PrayerSchedule;
@@ -76,7 +90,13 @@ interface SmartMosqueDisplayAdminProps {
   onMainScheduleUpdated?: (updated: PrayerSchedule) => void;
 }
 
-type DisplayAdminSubTab = 'monitors' | 'schedules' | 'announcements' | 'connections';
+type DisplayAdminSubTab =
+  | 'studio'
+  | 'mosques'
+  | 'monitors'
+  | 'schedules'
+  | 'announcements'
+  | 'connections';
 
 const PROFILE_IDS: CanonicalDisplayProfileId[] = [...ALL_CANONICAL_DISPLAY_PROFILE_IDS];
 
@@ -128,14 +148,39 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Studio target jump
+  const [studioTargetKey, setStudioTargetKey] = useState<string | undefined>(undefined);
+
+  // Multi-Mosque Manager state
+  const [selectedMosqueFilter, setSelectedMosqueFilter] = useState<string>('all');
+  const [editingMosqueId, setEditingMosqueId] = useState<string | null>(null);
+  const [mosqueNameInput, setMosqueNameInput] = useState('');
+  const [mosqueSlugInput, setMosqueSlugInput] = useState('');
+  const [mosqueCityInput, setMosqueCityInput] = useState('');
+  const [mosqueAddressInput, setMosqueAddressInput] = useState('');
+  const [mosqueTimezoneInput, setMosqueTimezoneInput] = useState('Asia/Tashkent');
+  const [mosqueLogoInput, setMosqueLogoInput] = useState('');
+  const [mosqueDefaultTemplate, setMosqueDefaultTemplate] =
+    useState<DisplayTemplateId>('tv2_al_masjid_an_nabawi');
+  const [mosqueDefaultMode, setMosqueDefaultMode] =
+    useState<DisplayModeId>('classic_prayer_board');
+  const [mosqueDefaultLang, setMosqueDefaultLang] = useState<SupportedLocale>('uz-Latn');
+  const [mosqueOperatorsInput, setMosqueOperatorsInput] = useState('');
+
   // Add Monitor modal state
   const [showAddMonitor, setShowAddMonitor] = useState(false);
+  const [newMonMosqueId, setNewMonMosqueId] = useState('asaka-main');
   const [newMonName, setNewMonName] = useState('');
   const [newMonMosque, setNewMonMosque] = useState('«MuhammadSolih Hoji» Jomeʼ Masjidi');
   const [newMonLocation, setNewMonLocation] = useState('Asosiy namozxona · Asaka');
+  const [newMonPlacement, setNewMonPlacement] = useState('Asosiy namozxona');
+  const [newMonResolution, setNewMonResolution] = useState<DisplayTargetResolution>('1920x1080');
   const [newMonScheduleId, setNewMonScheduleId] = useState('asaka-main');
   const [newMonLanguage, setNewMonLanguage] = useState<SupportedLocale>('uz-Latn');
-  const [newMonTemplate, setNewMonTemplate] = useState<DisplayTemplateId>('royal_ivory');
+  const [newMonTemplate, setNewMonTemplate] =
+    useState<DisplayTemplateId>('tv2_al_masjid_an_nabawi');
+  const [newMonDisplayMode, setNewMonDisplayMode] =
+    useState<DisplayModeId>('classic_prayer_board');
 
   // QR Pairing Modal state
   const [qrMonitor, setQrMonitor] = useState<SmartDisplayMonitor | null>(null);
@@ -162,6 +207,10 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
 
   // Announcement Editor state
   const [editingAnnouncementId, setEditingAnnouncementId] = useState<string | null>(null);
+  const [annMosqueId, setAnnMosqueId] = useState<string>('asaka-main');
+  const [annCategory, setAnnCategory] = useState<
+    'general' | 'juma' | 'charity' | 'event' | 'ramadan'
+  >('general');
   const [annTitle, setAnnTitle] = useState('');
   const [annBody, setAnnBody] = useState('');
   const [annPriority, setAnnPriority] = useState<'normal' | 'important' | 'urgent'>('normal');
@@ -245,8 +294,107 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
   };
 
   // =========================================================================
+  // MULTI-MOSQUE ACTIONS
+  // =========================================================================
+  const resetMosqueForm = () => {
+    setEditingMosqueId(null);
+    setMosqueNameInput('');
+    setMosqueSlugInput('');
+    setMosqueCityInput('');
+    setMosqueAddressInput('');
+    setMosqueTimezoneInput('Asia/Tashkent');
+    setMosqueLogoInput('');
+    setMosqueDefaultTemplate('tv2_al_masjid_an_nabawi');
+    setMosqueDefaultMode('classic_prayer_board');
+    setMosqueDefaultLang('uz-Latn');
+    setMosqueOperatorsInput('');
+  };
+
+  const handleEditMosque = (mq: MosqueDisplayProfile) => {
+    setEditingMosqueId(mq.id);
+    setMosqueNameInput(mq.name);
+    setMosqueSlugInput(mq.slug);
+    setMosqueCityInput(mq.city || '');
+    setMosqueAddressInput(mq.address || '');
+    setMosqueTimezoneInput(mq.timezone || 'Asia/Tashkent');
+    setMosqueLogoInput(mq.logoUrl || '');
+    setMosqueDefaultTemplate(normalizeDisplayTemplate(mq.defaultTemplate));
+    setMosqueDefaultMode(normalizeDisplayMode(mq.defaultDisplayMode));
+    setMosqueDefaultLang(mq.defaultLanguage || 'uz-Latn');
+    setMosqueOperatorsInput((mq.operatorEmails || []).join(', '));
+  };
+
+  const handleSaveMosque = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!mosqueNameInput.trim()) {
+      setErrorMsg('Masjid nomini kiriting.');
+      return;
+    }
+    setBusyAction('save_mosque');
+    setErrorMsg(null);
+    const operators = mosqueOperatorsInput
+      .split(/[,\n]/)
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    const res = await saveAdminDisplayMosque({
+      id: editingMosqueId || undefined,
+      name: mosqueNameInput.trim(),
+      slug: mosqueSlugInput.trim() || undefined,
+      city: mosqueCityInput.trim() || 'Oʻzbekiston',
+      address: mosqueAddressInput.trim() || undefined,
+      timezone: mosqueTimezoneInput || 'Asia/Tashkent',
+      logoUrl: mosqueLogoInput.trim() || undefined,
+      defaultTemplate: mosqueDefaultTemplate,
+      defaultDisplayMode: mosqueDefaultMode,
+      defaultLanguage: mosqueDefaultLang,
+      operatorEmails: operators,
+    });
+    setBusyAction(null);
+    if (res.success && res.mosque) {
+      notify(
+        editingMosqueId
+          ? `«${res.mosque.name}» masjid profili yangilandi.`
+          : `Yangi masjid qoʻshildi: «${res.mosque.name}» (/display?mosque=${res.mosque.slug})`
+      );
+      resetMosqueForm();
+      await loadOverview(true);
+    } else {
+      setErrorMsg(res.error || 'Masjid profilini saqlab boʻlmadi.');
+    }
+  };
+
+  const handleDeleteMosque = async (mq: MosqueDisplayProfile) => {
+    if (mq.id === 'asaka-main') return;
+    setBusyAction(`del_mosque_${mq.id}`);
+    setErrorMsg(null);
+    const res = await deleteAdminDisplayMosque(mq.id);
+    setBusyAction(null);
+    if (res.success) {
+      notify(`«${mq.name}» masjidi oʻchirildi.`);
+      if (editingMosqueId === mq.id) resetMosqueForm();
+      await loadOverview(true);
+    } else {
+      setErrorMsg(res.error || 'Masjidni oʻchirib boʻlmadi.');
+    }
+  };
+
+  // =========================================================================
   // MONITOR ACTIONS
   // =========================================================================
+  const handleSelectNewMonitorMosque = (mosqueId: string) => {
+    setNewMonMosqueId(mosqueId);
+    const mq = (overview?.mosques || []).find((item) => item.id === mosqueId);
+    if (mq) {
+      setNewMonMosque(mq.name);
+      setNewMonScheduleId(mq.scheduleId);
+      setNewMonLocation(`${newMonPlacement || 'Asosiy namozxona'} · ${mq.city}`);
+      setNewMonTemplate(normalizeDisplayTemplate(mq.defaultTemplate));
+      setNewMonDisplayMode(normalizeDisplayMode(mq.defaultDisplayMode));
+      setNewMonLanguage(mq.defaultLanguage || 'uz-Latn');
+    }
+  };
+
   const handleCreateMonitor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMonName.trim()) {
@@ -255,14 +403,23 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
     }
     setBusyAction('create_monitor');
     setErrorMsg(null);
+    const isPortraitRes = newMonResolution === '1080x1920' || newMonResolution === '2160x3840';
     const res = await createAdminDisplayMonitor({
+      mosqueId: newMonMosqueId || 'asaka-main',
       name: newMonName.trim(),
       mosqueName: newMonMosque.trim() || '«MuhammadSolih Hoji» Jomeʼ Masjidi',
-      locationLabel: newMonLocation.trim() || 'Asosiy zal',
+      locationLabel: newMonLocation.trim() || newMonPlacement.trim() || 'Asosiy zal',
+      placement: newMonPlacement.trim() || 'Asosiy namozxona',
+      targetResolution: newMonResolution,
       scheduleId: newMonScheduleId || 'asaka-main',
       language: newMonLanguage,
       template: newMonTemplate,
-      settings: { ...DEFAULT_SMART_DISPLAY_SETTINGS },
+      displayMode: newMonDisplayMode,
+      settings: {
+        ...DEFAULT_SMART_DISPLAY_SETTINGS,
+        displayMode: newMonDisplayMode,
+        orientationPreference: isPortraitRes ? 'portrait' : 'auto',
+      },
     });
     setBusyAction(null);
     if (res.success && res.monitor) {
@@ -302,17 +459,33 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
     }
   };
 
+  const handleRegeneratePublicKey = async (monitor: SmartDisplayMonitor) => {
+    setBusyAction(`regenkey_${monitor.id}`);
+    const res = await updateAdminDisplayMonitor(monitor.id, { regeneratePublicKey: true });
+    setBusyAction(null);
+    if (res.success && res.monitor) {
+      notify(`«${monitor.name}» uchun toʻgʻridan-toʻgʻri TV havolasi yangilandi.`);
+      await loadOverview(true);
+    } else {
+      setErrorMsg(res.error || 'Qurilma havolasini yangilab boʻlmadi.');
+    }
+  };
+
   const handleSaveEditedMonitor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMonitor) return;
     setBusyAction(`edit_${editingMonitor.id}`);
     const res = await updateAdminDisplayMonitor(editingMonitor.id, {
       name: editingMonitor.name,
+      mosqueId: editingMonitor.mosqueId,
       mosqueName: editingMonitor.mosqueName,
       locationLabel: editingMonitor.locationLabel,
+      placement: editingMonitor.placement,
+      targetResolution: editingMonitor.targetResolution,
       scheduleId: editingMonitor.scheduleId,
       language: editingMonitor.language,
       template: editingMonitor.template,
+      displayMode: editingMonitor.displayMode || editingMonitor.settings?.displayMode,
       status: editingMonitor.status,
       settings: editingMonitor.settings,
     });
@@ -480,6 +653,8 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
   // =========================================================================
   const resetAnnouncementForm = () => {
     setEditingAnnouncementId(null);
+    setAnnMosqueId('asaka-main');
+    setAnnCategory('general');
     setAnnTitle('');
     setAnnBody('');
     setAnnPriority('normal');
@@ -499,6 +674,8 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
 
   const handleEditAnnouncement = (ann: DisplayAnnouncementItem) => {
     setEditingAnnouncementId(ann.id);
+    setAnnMosqueId(ann.mosqueId || 'asaka-main');
+    setAnnCategory(ann.category || 'general');
     setAnnTitle(ann.title);
     setAnnBody(ann.body);
     setAnnPriority(ann.priority);
@@ -537,6 +714,8 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
 
     const res = await saveAdminDisplayAnnouncement({
       id: editingAnnouncementId || undefined,
+      mosqueId: annMosqueId || 'asaka-main',
+      category: annCategory,
       title: annTitle.trim(),
       body: annBody.trim(),
       priority: annPriority,
@@ -549,7 +728,7 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
     });
     setBusyAction(null);
     if (res.success) {
-      notify(editingAnnouncementId ? 'TV eʼloni yangilandi.' : 'Yangi TV eʼloni qoʻshildi va barcha ekranlarga yuborildi.');
+      notify(editingAnnouncementId ? 'TV eʼloni yangilandi.' : 'Yangi TV eʼloni qoʻshildi va tanlangan masjid ekranlariga yuborildi.');
       resetAnnouncementForm();
       await loadOverview(true);
     } else {
@@ -571,10 +750,16 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
   };
 
   // Computed metrics
+  const mosques = overview?.mosques || [];
   const monitors = overview?.monitors || [];
   const schedules = overview?.schedules || [];
   const announcements = overview?.announcements || [];
   const connections = overview?.connections || [];
+
+  const filteredMonitors = useMemo(() => {
+    if (selectedMosqueFilter === 'all') return monitors;
+    return monitors.filter((m) => (m.mosqueId || m.scheduleId) === selectedMosqueFilter);
+  }, [monitors, selectedMosqueFilter]);
 
   const onlineCount = monitors.filter(
     (m) => m.onlineStatus === 'online' || isMonitorOnline(m.lastHeartbeatAt)
@@ -736,6 +921,8 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
       {/* Sub-tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {[
+          { id: 'studio', label: 'Display Studio (Jonli)', icon: Palette },
+          { id: 'mosques', label: `Masjidlar (${mosques.length})`, icon: Building2 },
           { id: 'monitors', label: `${dt.admin.tabMonitors} (${monitors.length})`, icon: Monitor },
           { id: 'schedules', label: `${dt.admin.tabSchedules} (${schedules.length})`, icon: Clock },
           { id: 'announcements', label: `${dt.admin.tabAnnouncements} (${announcements.length})`, icon: Megaphone },
@@ -762,10 +949,350 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
       </div>
 
       {/* =================================================================== */}
-      {/* SUB-TAB 1: MONITOR FLEET & PAIRING                                  */}
+      {/* SUB-TAB 0A: DISPLAY STUDIO (REAL-TIME LIVE PREVIEW EDITOR)          */}
+      {/* =================================================================== */}
+      {subTab === 'studio' && (
+        <DisplayStudioEditor
+          mosques={mosques}
+          monitors={monitors}
+          schedules={schedules}
+          announcements={announcements}
+          adminLocale={adminLocale}
+          initialTargetKey={studioTargetKey}
+          onSaved={() => loadOverview(true)}
+          onStatusMessage={notify}
+        />
+      )}
+
+      {/* =================================================================== */}
+      {/* SUB-TAB 0B: MULTI-MOSQUE MANAGER (10+ INDEPENDENT MOSQUES)          */}
+      {/* =================================================================== */}
+      {subTab === 'mosques' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Mosque Form */}
+          <Card elevated className="lg:col-span-5 p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-primary flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#DFBD69]" />
+                {editingMosqueId ? 'Masjid Profilini Tahrirlash' : 'Yangi Masjid Qoʻshish (Koʻp Masjidli Tizim)'}
+              </h3>
+              {editingMosqueId && (
+                <button
+                  type="button"
+                  onClick={resetMosqueForm}
+                  className="text-xs text-secondary hover:text-primary cursor-pointer"
+                >
+                  Bekor qilish
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveMosque} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold text-secondary mb-1">
+                  Masjid Nomi *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={mosqueNameInput}
+                  onChange={(e) => setMosqueNameInput(e.target.value)}
+                  placeholder="Masalan: «Minor» Jomeʼ Masjidi"
+                  className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs font-semibold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    URL Slug (ixtiyoriy)
+                  </label>
+                  <input
+                    type="text"
+                    value={mosqueSlugInput}
+                    onChange={(e) => setMosqueSlugInput(e.target.value)}
+                    placeholder="minor-toshkent"
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs font-mono-numbers"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Shahar / Tuman
+                  </label>
+                  <input
+                    type="text"
+                    value={mosqueCityInput}
+                    onChange={(e) => setMosqueCityInput(e.target.value)}
+                    placeholder="Toshkent, Oʻzbekiston"
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Vaqt Zonasi (IANA)
+                  </label>
+                  <select
+                    value={mosqueTimezoneInput}
+                    onChange={(e) => setMosqueTimezoneInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    {SUPPORTED_MOSQUE_TIMEZONES.map((tz) => (
+                      <option key={tz} value={tz}>
+                        {tz}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Standart Til
+                  </label>
+                  <select
+                    value={mosqueDefaultLang}
+                    onChange={(e) => setMosqueDefaultLang(e.target.value as SupportedLocale)}
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    {LANGUAGE_LIST.map((l) => (
+                      <option key={l} value={l}>
+                        {DISPLAY_LANGUAGE_LABELS[l]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Standart Dizayn
+                  </label>
+                  <select
+                    value={mosqueDefaultTemplate}
+                    onChange={(e) => setMosqueDefaultTemplate(e.target.value as DisplayTemplateId)}
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    {TEMPLATE_OPTIONS.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Standart Koʻrsatish Rejimi
+                  </label>
+                  <select
+                    value={mosqueDefaultMode}
+                    onChange={(e) => setMosqueDefaultMode(e.target.value as DisplayModeId)}
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    {ALL_DISPLAY_MODE_IDS.map((m) => (
+                      <option key={m} value={m}>
+                        {dt.displayModes[m]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-secondary mb-1">
+                  Masjid Logosi URL (https://..., ixtiyoriy)
+                </label>
+                <input
+                  type="url"
+                  value={mosqueLogoInput}
+                  onChange={(e) => setMosqueLogoInput(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-secondary mb-1">
+                  Masjid Admin / Operator Email manzillari (vergul bilan)
+                </label>
+                <input
+                  type="text"
+                  value={mosqueOperatorsInput}
+                  onChange={(e) => setMosqueOperatorsInput(e.target.value)}
+                  placeholder="imam@masjid.uz, operator@masjid.uz"
+                  className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                />
+                <p className="text-[10px] text-secondary mt-1">
+                  Operator faqat oʻziga biriktirilgan masjid jadvali, ekranlari va eʼlonlarini boshqara oladi.
+                </p>
+              </div>
+
+              <Button type="submit" className="w-full" disabled={busyAction === 'save_mosque'}>
+                <Save className="w-4 h-4 mr-1.5" />
+                {busyAction === 'save_mosque'
+                  ? 'Saqlanmoqda...'
+                  : editingMosqueId
+                    ? 'Masjid Profilini Yangilash'
+                    : 'Masjid Yaratish va Alohida Jadval Ochish'}
+              </Button>
+            </form>
+          </Card>
+
+          {/* Mosque Fleet List */}
+          <div className="lg:col-span-7 space-y-3">
+            {mosques.map((mq) => {
+              const mosqueMonitors = monitors.filter(
+                (m) => (m.mosqueId || m.scheduleId) === mq.id
+              );
+              const mosqueUrl = `${pairBaseUrl}?mosque=${encodeURIComponent(mq.slug)}`;
+              return (
+                <Card
+                  key={mq.id}
+                  elevated
+                  className="p-4 border border-divider hover:border-[#DFBD69]/50 transition-all"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-sm font-extrabold text-primary">{mq.name}</h4>
+                        {mq.id === 'asaka-main' && (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase">
+                            ASOSIY MASJID
+                          </span>
+                        )}
+                        <span className="px-2 py-0.5 rounded-md bg-canvas border border-divider text-[10px] font-mono-numbers text-secondary">
+                          {mq.timezone}
+                        </span>
+                      </div>
+                      <p className="text-xs text-secondary mt-1">
+                        {mq.city} {mq.address ? `· ${mq.address}` : ''} ·{' '}
+                        <strong className="text-primary">{mosqueMonitors.length}</strong> TV ekran
+                      </p>
+
+                      {/* Read-only Direct Mosque TV URL */}
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="px-2.5 py-1 rounded-lg bg-canvas border border-divider font-mono-numbers text-secondary truncate max-w-xs">
+                          /display?mosque={mq.slug}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyText(mosqueUrl, `murl_${mq.id}`)}
+                          className="px-2 py-1 rounded-lg bg-canvas border border-divider hover:border-[#DFBD69] text-primary font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {copiedId === `murl_${mq.id}` ? (
+                            <Check className="w-3 h-3 text-emerald-500" />
+                          ) : (
+                            <Copy className="w-3 h-3 text-[#DFBD69]" />
+                          )}
+                          <span>{copiedId === `murl_${mq.id}` ? 'Nusxalandi' : 'Havola'}</span>
+                        </button>
+                        <a
+                          href={`/display?mosque=${encodeURIComponent(mq.slug)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2 py-1 rounded-lg bg-[#063D32] text-[#FFF8E8] font-bold inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3 h-3 text-[#DFBD69]" />
+                          <span>Ochish</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudioTargetKey(`mosque:${mq.id}`);
+                          setSubTab('studio');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-[#063D32]/12 hover:bg-[#063D32]/20 border border-[#DFBD69]/40 text-primary text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Palette className="w-3.5 h-3.5 text-[#DFBD69]" />
+                        <span>Studio</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetSched = schedules.find((s) => s.id === mq.scheduleId);
+                          if (targetSched) handleSelectSchedule(targetSched);
+                          setSubTab('schedules');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-canvas border border-divider hover:border-[#DFBD69] text-primary text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Clock className="w-3.5 h-3.5 text-[#DFBD69]" />
+                        <span>Jadval</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEditMosque(mq)}
+                        className="p-2 rounded-lg bg-canvas border border-divider hover:border-[#DFBD69] text-primary cursor-pointer"
+                        title="Tahrirlash"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      {mq.id !== 'asaka-main' && (
+                        <button
+                          type="button"
+                          disabled={busyAction === `del_mosque_${mq.id}`}
+                          onClick={() => handleDeleteMosque(mq)}
+                          className="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 cursor-pointer"
+                          title="Oʻchirish"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* SUB-TAB 1: MONITOR FLEET & MULTI-DISPLAY DEVICE MANAGEMENT          */}
       {/* =================================================================== */}
       {subTab === 'monitors' && (
         <div className="space-y-5">
+          {/* Mosque Filter Bar for Multi-Display Fleet */}
+          {mosques.length > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-canvas border border-divider">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-secondary mr-1">Masjid boʻyicha:</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMosqueFilter('all')}
+                  className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                    selectedMosqueFilter === 'all'
+                      ? 'bg-[#063D32] text-[#FFF8E8]'
+                      : 'bg-surface text-secondary border border-divider'
+                  }`}
+                >
+                  Barchasi ({monitors.length})
+                </button>
+                {mosques.map((mq) => {
+                  const count = monitors.filter((m) => (m.mosqueId || m.scheduleId) === mq.id).length;
+                  return (
+                    <button
+                      key={mq.id}
+                      type="button"
+                      onClick={() => setSelectedMosqueFilter(mq.id)}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        selectedMosqueFilter === mq.id
+                          ? 'bg-[#063D32] text-[#FFF8E8]'
+                          : 'bg-surface text-secondary border border-divider'
+                      }`}
+                    >
+                      {mq.name} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {showAddMonitor && (
             <Card elevated className="p-5 border-[#DFBD69]/50">
               <div className="flex items-center justify-between mb-4">
@@ -782,6 +1309,24 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                 </button>
               </div>
               <form onSubmit={handleCreateMonitor} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {mosques.length > 0 && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-secondary mb-1">
+                      Masjid Profili
+                    </label>
+                    <select
+                      value={newMonMosqueId}
+                      onChange={(e) => handleSelectNewMonitorMosque(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs font-bold"
+                    >
+                      {mosques.map((mq) => (
+                        <option key={mq.id} value={mq.id}>
+                          {mq.name} ({mq.city})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div>
                   <label className="block text-[11px] font-bold text-secondary mb-1">
                     {dt.admin.monitorNameLabel}
@@ -791,9 +1336,29 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                     required
                     value={newMonName}
                     onChange={(e) => setNewMonName(e.target.value)}
-                    placeholder="TV #1"
+                    placeholder="Masalan: Asosiy Zal TV #1"
                     className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
                   />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Oʻrnatilgan Joyi (Zal / Boʻlim)
+                  </label>
+                  <input
+                    type="text"
+                    list="asaka-placement-presets"
+                    value={newMonPlacement}
+                    onChange={(e) => setNewMonPlacement(e.target.value)}
+                    placeholder="Asosiy namozxona / Ayollar boʻlimi / Kirish qismi"
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  />
+                  <datalist id="asaka-placement-presets">
+                    <option value="Asosiy namozxona" />
+                    <option value="Ayollar namozxonasi" />
+                    <option value="Masjid kirish qismi" />
+                    <option value="Tahoratxona / Yoʻlak LED" />
+                    <option value="Tashqi hovli LED ekran" />
+                  </datalist>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-secondary mb-1">
@@ -816,6 +1381,25 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                     onChange={(e) => setNewMonLocation(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
                   />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Ekran Oʻlchami / Orientatsiya
+                  </label>
+                  <select
+                    value={newMonResolution}
+                    onChange={(e) =>
+                      setNewMonResolution(e.target.value as DisplayTargetResolution)
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    <option value="1920x1080">1920×1080 (Full HD 16:9 TV)</option>
+                    <option value="3840x2160">3840×2160 (4K UHD Smart TV)</option>
+                    <option value="1920x1200">1920×1200 (16:10 Panel)</option>
+                    <option value="1080x1920">1080×1920 (Vertikal 9:16 Portrait)</option>
+                    <option value="2160x3840">2160×3840 (4K Vertikal LED)</option>
+                    <option value="custom">Avtomatik / Maxsus</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-secondary mb-1">
@@ -860,7 +1444,23 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                   >
                     {TEMPLATE_OPTIONS.map((tpl) => (
                       <option key={tpl.id} value={tpl.id}>
-                        {tpl.label} — {tpl.desc}
+                        {tpl.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Koʻrsatish Rejimi (Display Mode)
+                  </label>
+                  <select
+                    value={newMonDisplayMode}
+                    onChange={(e) => setNewMonDisplayMode(e.target.value as DisplayModeId)}
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    {ALL_DISPLAY_MODE_IDS.map((m) => (
+                      <option key={m} value={m}>
+                        {dt.displayModes[m]}
                       </option>
                     ))}
                   </select>
@@ -899,10 +1499,14 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
             </Card>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {monitors.map((mon) => {
+              {filteredMonitors.map((mon) => {
                 const online = mon.onlineStatus === 'online' || isMonitorOnline(mon.lastHeartbeatAt);
                 const boundSchedule = schedules.find((s) => s.id === mon.scheduleId);
                 const schedValidation = overview?.scheduleValidations?.[mon.scheduleId];
+                const monMode = normalizeDisplayMode(mon.displayMode || mon.settings?.displayMode);
+                const directDeviceUrl = mon.devicePublicKey
+                  ? `${pairBaseUrl}?device=${encodeURIComponent(mon.devicePublicKey)}`
+                  : '';
                 return (
                   <Card
                     key={mon.id}
@@ -946,7 +1550,10 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                           )}
                         </div>
                         <p className="text-xs text-secondary mt-1 truncate">
-                          {mon.mosqueName} · {mon.locationLabel}
+                          {mon.mosqueName} · {mon.placement || mon.locationLabel}
+                          {mon.targetResolution && mon.targetResolution !== 'custom'
+                            ? ` · ${mon.targetResolution}`
+                            : ''}
                         </p>
                       </div>
 
@@ -974,8 +1581,10 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                       <div className="p-2 rounded-lg bg-canvas/70 border border-divider/60">
                         <span className="text-muted block">{dt.admin.langProfileCardLabel}</span>
                         <span className="font-bold text-primary truncate block">
-                          {DISPLAY_LANGUAGE_LABELS[mon.language] || mon.language} ·{' '}
                           {TEMPLATE_OPTIONS.find((t) => t.id === normalizeDisplayTemplate(mon.template))?.label || mon.template}
+                        </span>
+                        <span className="text-[10px] text-secondary truncate block">
+                          {dt.displayModes[monMode]} · {DISPLAY_LANGUAGE_LABELS[mon.language] || mon.language}
                         </span>
                       </div>
                       <div className="p-2 rounded-lg bg-canvas/70 border border-divider/60 col-span-2 sm:col-span-1">
@@ -985,6 +1594,50 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                         </span>
                       </div>
                     </div>
+
+                    {/* Direct Read-Only Device URL Bar */}
+                    {mon.devicePublicKey && (
+                      <div className="mt-2.5 p-2 rounded-lg bg-canvas/70 border border-divider/60 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Link2 className="w-3.5 h-3.5 text-[#DFBD69] shrink-0" />
+                          <span className="font-mono-numbers text-secondary truncate">
+                            /display?device={mon.devicePublicKey}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyText(directDeviceUrl, `devurl_${mon.id}`)}
+                            className="px-2 py-1 rounded bg-surface border border-divider hover:border-[#DFBD69] text-primary font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            {copiedId === `devurl_${mon.id}` ? (
+                              <Check className="w-3 h-3 text-emerald-500" />
+                            ) : (
+                              <Copy className="w-3 h-3 text-[#DFBD69]" />
+                            )}
+                            <span>{copiedId === `devurl_${mon.id}` ? 'Nusxalandi' : 'URL'}</span>
+                          </button>
+                          <a
+                            href={`/display?device=${encodeURIComponent(mon.devicePublicKey)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-2 py-1 rounded bg-[#063D32] text-[#FFF8E8] font-bold inline-flex items-center gap-1"
+                          >
+                            <ExternalLink className="w-3 h-3 text-[#DFBD69]" />
+                            <span>TV</span>
+                          </a>
+                          <button
+                            type="button"
+                            disabled={busyAction === `regenkey_${mon.id}`}
+                            onClick={() => handleRegeneratePublicKey(mon)}
+                            className="px-1.5 py-1 rounded bg-surface border border-divider hover:border-amber-400 text-secondary hover:text-primary cursor-pointer"
+                            title="Qurilma URL kalitini yangilash"
+                          >
+                            <KeyRound className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {mon.deviceInfo?.resolution && (
                       <div className="flex flex-wrap items-center gap-2 mt-2.5 text-[10px] text-secondary">
@@ -1012,10 +1665,22 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => {
+                            setStudioTargetKey(`monitor:${mon.id}`);
+                            setSubTab('studio');
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#063D32] hover:bg-[#085243] text-[#FFF8E8] border border-[#DFBD69]/50 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Palette className="w-3.5 h-3.5 text-[#DFBD69]" />
+                          Studio
+                        </button>
+                        <button
+                          type="button"
                           onClick={() =>
                             setEditingMonitor({
                               ...mon,
                               template: normalizeDisplayTemplate(mon.template),
+                              displayMode: normalizeDisplayMode(mon.displayMode || mon.settings?.displayMode),
                               settings: { ...DEFAULT_SMART_DISPLAY_SETTINGS, ...mon.settings },
                             })
                           }
@@ -1208,7 +1873,7 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                         {dt.admin.newPremiumDesignsHeading}
                       </h3>
                       <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">
-                        +6 PHASE 2 · +1 /masjid-tv
+                        +10 MASJID TV 2.0 · +6 PHASE 2 · +1 /masjid-tv
                       </span>
                     </div>
                     <p className="text-xs text-secondary mt-1">
@@ -1250,14 +1915,41 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                   )}
                 </div>
 
-                {/* 6 NEW PHASE 2 PREMIUM DESIGNS */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {PHASE2_PREMIUM_PROFILE_IDS.map((profileId) =>
-                    renderDesignCard(
-                      profileId,
-                      profileId === 'masjid_al_nabawi' ? 'REFERENCE' : 'NEW'
-                    )
-                  )}
+                {/* 10 NEW MASJID TV 2.0 PREMIUM ARCHITECTURAL DESIGNS */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                      MASJID TV 2.0 — 10 YANGI PREMIUM DIZAYN KOLLEKSIYASI
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() => setSubTab('studio')}
+                      className="text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Palette className="w-3.5 h-3.5" />
+                      <span>Display Studio da tahrirlash</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {MASJID_TV2_PROFILE_IDS.map((profileId) =>
+                      renderDesignCard(profileId, 'TV 2.0')
+                    )}
+                  </div>
+                </div>
+
+                {/* 6 PRESERVED PHASE 2 PREMIUM DESIGNS */}
+                <div className="pt-4 border-t border-divider/70 space-y-3">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-secondary">
+                    PHASE 2 PREMIUM DIZAYNLAR (SAQLANGAN)
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {PHASE2_PREMIUM_PROFILE_IDS.map((profileId) =>
+                      renderDesignCard(
+                        profileId,
+                        profileId === 'masjid_al_nabawi' ? 'REFERENCE' : 'PHASE 2'
+                      )
+                    )}
+                  </div>
                 </div>
 
                 {/* DEDICATED UZBEK CYRILLIC TABLO (/masjid-tv) */}
@@ -1503,19 +2195,29 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-secondary mb-1">
-                  Vaqt Zonasi
+                  Vaqt Zonasi (IANA)
                 </label>
-                <div className="px-3 py-2 rounded-xl border border-divider bg-canvas/50 text-xs font-mono-numbers text-secondary">
-                  Asia/Tashkent (UTC+5 · Qatʼiy)
-                </div>
+                <select
+                  value={scheduleDraft.timezone || 'Asia/Tashkent'}
+                  onChange={(e) =>
+                    setScheduleDraft((p) => ({ ...p, timezone: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs font-mono-numbers"
+                >
+                  {SUPPORTED_MOSQUE_TIMEZONES.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* Special Admin-Managed Times: Ishraq & Juma */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-[#063D32]/8 dark:bg-[#092E1F]/50 border border-[#DFBD69]/35">
+            {/* Special Admin-Managed Times: Ishraq, Juma, Khutbah & Optional Ramadan */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4 rounded-xl bg-[#063D32]/8 dark:bg-[#092E1F]/50 border border-[#DFBD69]/35">
               <div>
                 <label className="block text-[11px] font-extrabold text-primary mb-1">
-                  Ishroq Vaqti (HH:MM)
+                  Ishroq Vaqti (HH:MM · ixtiyoriy)
                 </label>
                 <input
                   type="time"
@@ -1548,6 +2250,45 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                   value={scheduleDraft.jumaIqamahTime}
                   onChange={(e) =>
                     setScheduleDraft((p) => ({ ...p, jumaIqamahTime: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-sm font-mono-numbers font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-extrabold text-primary mb-1">
+                  Juma Xutbasi Vaqti (HH:MM · ixtiyoriy)
+                </label>
+                <input
+                  type="time"
+                  value={scheduleDraft.khutbahTime || ''}
+                  onChange={(e) =>
+                    setScheduleDraft((p) => ({ ...p, khutbahTime: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-sm font-mono-numbers font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-extrabold text-primary mb-1">
+                  Saharlik (Ogʻiz yopish · ixtiyoriy)
+                </label>
+                <input
+                  type="time"
+                  value={scheduleDraft.saharlikTime || ''}
+                  onChange={(e) =>
+                    setScheduleDraft((p) => ({ ...p, saharlikTime: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-sm font-mono-numbers font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-extrabold text-primary mb-1">
+                  Iftorlik (Ogʻiz ochish · ixtiyoriy)
+                </label>
+                <input
+                  type="time"
+                  value={scheduleDraft.iftorlikTime || ''}
+                  onChange={(e) =>
+                    setScheduleDraft((p) => ({ ...p, iftorlikTime: e.target.value }))
                   }
                   className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-sm font-mono-numbers font-bold"
                 />
@@ -1687,6 +2428,45 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
             </div>
 
             <form onSubmit={handleSaveAnnouncement} className="space-y-3.5">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Masjid (Qatʼiy izolyatsiya)
+                  </label>
+                  <select
+                    value={annMosqueId}
+                    onChange={(e) => setAnnMosqueId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs font-bold"
+                  >
+                    {(mosques.length > 0 ? mosques : [{ id: 'asaka-main', name: '«MuhammadSolih Hoji» Jomeʼ Masjidi' }]).map((mq) => (
+                      <option key={mq.id} value={mq.id}>
+                        {mq.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Toifa
+                  </label>
+                  <select
+                    value={annCategory}
+                    onChange={(e) =>
+                      setAnnCategory(
+                        e.target.value as 'general' | 'juma' | 'charity' | 'event' | 'ramadan'
+                      )
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    <option value="general">Umumiy eʼlon</option>
+                    <option value="juma">Juma / Xutba</option>
+                    <option value="charity">Xayriya / Ehson</option>
+                    <option value="event">Tadbir / Dars</option>
+                    <option value="ramadan">Ramazon</option>
+                  </select>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-[11px] font-bold text-secondary mb-1">
                   Sarlavha (Oʻzbekcha Lotin) *
@@ -2256,6 +3036,66 @@ export const SmartMosqueDisplayAdmin: React.FC<SmartMosqueDisplayAdminProps> = (
                       </option>
                     ))}
                   </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Koʻrsatish Rejimi
+                  </label>
+                  <select
+                    value={normalizeDisplayMode(
+                      editingMonitor.displayMode || editingMonitor.settings?.displayMode
+                    )}
+                    onChange={(e) =>
+                      setEditingMonitor({
+                        ...editingMonitor,
+                        displayMode: e.target.value as DisplayModeId,
+                        settings: {
+                          ...editingMonitor.settings,
+                          displayMode: e.target.value as DisplayModeId,
+                        },
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                  >
+                    {ALL_DISPLAY_MODE_IDS.map((m) => (
+                      <option key={m} value={m}>
+                        {dt.displayModes[m]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-secondary mb-1">
+                    Oʻrnatilgan Joyi / Oʻlcham
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="text"
+                      value={editingMonitor.placement || ''}
+                      onChange={(e) =>
+                        setEditingMonitor({ ...editingMonitor, placement: e.target.value })
+                      }
+                      placeholder="Asosiy zal"
+                      className="px-2.5 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                    />
+                    <select
+                      value={editingMonitor.targetResolution || 'custom'}
+                      onChange={(e) =>
+                        setEditingMonitor({
+                          ...editingMonitor,
+                          targetResolution: e.target.value as DisplayTargetResolution,
+                        })
+                      }
+                      className="px-2 py-2 rounded-xl border border-divider bg-canvas text-primary text-xs"
+                    >
+                      <option value="custom">Avto</option>
+                      <option value="1920x1080">FHD</option>
+                      <option value="3840x2160">4K</option>
+                      <option value="1920x1200">16:10</option>
+                      <option value="1080x1920">9:16</option>
+                      <option value="2160x3840">4K Port.</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 

@@ -22,6 +22,7 @@ import java.net.URLEncoder
  */
 object AsakaApiClient {
     private val baseUrl: String = BuildConfig.BACKEND_BASE_URL.trimEnd('/')
+    private val fallbackBaseUrl: String = BuildConfig.FALLBACK_CLOUDRUN_URL.trimEnd('/')
 
     @Volatile
     var lastApiLatencyMs: Long = 0L
@@ -38,67 +39,74 @@ object AsakaApiClient {
         timeoutMs: Int = 15_000,
         maxRetries: Int = 2
     ): Pair<Int, JSONObject?> = withContext(Dispatchers.IO) {
+        val candidateUrls = if (urlString.startsWith(baseUrl) && fallbackBaseUrl.isNotBlank() && fallbackBaseUrl != baseUrl) {
+            listOf(urlString, fallbackBaseUrl + urlString.removePrefix(baseUrl))
+        } else {
+            listOf(urlString)
+        }
         val attempts = if (method == "GET") (maxRetries + 1) else 1
         var lastCode = 0
         var lastJson: JSONObject? = null
-        for (attempt in 0 until attempts) {
-            val startedAt = System.currentTimeMillis()
-            var conn: HttpURLConnection? = null
-            try {
-                conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                    requestMethod = method
-                    connectTimeout = timeoutMs
-                    readTimeout = timeoutMs
-                    setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "AsakaZiyo-Android/${BuildConfig.VERSION_NAME}")
+        for (targetUrl in candidateUrls) {
+            for (attempt in 0 until attempts) {
+                val startedAt = System.currentTimeMillis()
+                var conn: HttpURLConnection? = null
+                try {
+                    conn = (URL(targetUrl).openConnection() as HttpURLConnection).apply {
+                        requestMethod = method
+                        connectTimeout = timeoutMs
+                        readTimeout = timeoutMs
+                        setRequestProperty("Accept", "application/json")
+                        setRequestProperty("User-Agent", "AsakaZiyo-Android/${BuildConfig.VERSION_NAME}")
+                        if (body != null) {
+                            doOutput = true
+                            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                        }
+                    }
                     if (body != null) {
-                        doOutput = true
-                        setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                        OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                            writer.write(body.toString())
+                            writer.flush()
+                        }
                     }
-                }
-                if (body != null) {
-                    OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
-                        writer.write(body.toString())
-                        writer.flush()
+                    val code = conn.responseCode
+                    lastApiLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
+                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    val text = stream?.let { s ->
+                        BufferedReader(InputStreamReader(s, Charsets.UTF_8)).use { it.readText() }
+                    }.orEmpty()
+                    val parsed = if (text.trim().startsWith("{")) JSONObject(text) else null
+                    lastCode = code
+                    lastJson = parsed
+                    if (code in 200..299) {
+                        lastApiError = ""
+                        return@withContext code to parsed
                     }
-                }
-                val code = conn.responseCode
-                lastApiLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
-                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.let { s ->
-                    BufferedReader(InputStreamReader(s, Charsets.UTF_8)).use { it.readText() }
-                }.orEmpty()
-                val parsed = if (text.trim().startsWith("{")) JSONObject(text) else null
-                lastCode = code
-                lastJson = parsed
-                if (code in 200..299) {
-                    lastApiError = ""
-                    return@withContext code to parsed
-                }
-                if (code == 429) {
-                    lastApiError = "HTTP 429: Soʻrovlar chegarasi — kesh ishlatilmoqda"
-                    return@withContext code to parsed
-                }
-                if (code in 400..499) {
+                    if (code == 429) {
+                        lastApiError = "HTTP 429: Soʻrovlar chegarasi — kesh ishlatilmoqda"
+                        return@withContext code to parsed
+                    }
+                    if (code in 400..499 || code == 500) {
+                        lastApiError = "HTTP $code"
+                        return@withContext code to parsed
+                    }
                     lastApiError = "HTTP $code"
-                    return@withContext code to parsed
+                } catch (e: Exception) {
+                    lastApiLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
+                    lastApiError = e.message ?: "Tarmoq xatoligi"
+                    lastCode = 0
+                    lastJson = null
+                } finally {
+                    try {
+                        conn?.disconnect()
+                    } catch (_: Exception) {}
                 }
-                lastApiError = "HTTP $code"
-            } catch (e: Exception) {
-                lastApiLatencyMs = (System.currentTimeMillis() - startedAt).coerceAtLeast(1L)
-                lastApiError = e.message ?: "Tarmoq xatoligi"
-                lastCode = 0
-                lastJson = null
-            } finally {
-                try {
-                    conn?.disconnect()
-                } catch (_: Exception) {}
-            }
-            if (attempt < attempts - 1) {
-                try {
-                    Thread.sleep(350L * (1 shl attempt))
-                } catch (_: InterruptedException) {
-                    break
+                if (attempt < attempts - 1) {
+                    try {
+                        Thread.sleep(350L * (1 shl attempt))
+                    } catch (_: InterruptedException) {
+                        break
+                    }
                 }
             }
         }

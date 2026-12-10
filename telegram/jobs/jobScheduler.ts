@@ -767,7 +767,8 @@ export class TelegramJobScheduler {
   private async pollOnce(): Promise<void> {
     if (!this.pollingActive) return;
     this.lastPollAt = new Date().toISOString();
-    const res = await this.apiClient.getUpdates(this.offset, 20);
+    // 12s long-poll stays well under common 15-20s container/NAT idle TCP cutoffs
+    const res = await this.apiClient.getUpdates(this.offset, 12);
 
     if (res.ok && Array.isArray(res.result)) {
       this.lastSuccessfulPollAt = new Date().toISOString();
@@ -837,6 +838,45 @@ export class TelegramJobScheduler {
         { errorCode: 401 }
       );
       this.stopPolling();
+      return;
+    }
+
+    const lowerDesc = this.lastError.toLowerCase();
+    const isTransientNetworkError =
+      this.lastErrorCode === 500 ||
+      this.lastErrorCode === 502 ||
+      this.lastErrorCode === 503 ||
+      this.lastErrorCode === 504 ||
+      lowerDesc.includes('fetch failed') ||
+      lowerDesc.includes('econnreset') ||
+      lowerDesc.includes('etimedout') ||
+      lowerDesc.includes('und_err_socket') ||
+      lowerDesc.includes('aborted') ||
+      lowerDesc.includes('socket') ||
+      lowerDesc.includes('network');
+
+    if (isTransientNetworkError) {
+      if (this.consecutiveErrors >= 5 && (this.consecutiveErrors === 5 || this.consecutiveErrors % 10 === 0)) {
+        this.logger.error('Telegram getUpdates failed persistently', {
+          errorCode: this.lastErrorCode,
+          description: this.lastError,
+          consecutiveErrors: this.consecutiveErrors,
+        });
+      } else if (this.consecutiveErrors === 2 || this.consecutiveErrors === 4) {
+        this.logger.warn('Telegram getUpdates transient network retry', {
+          errorCode: this.lastErrorCode,
+          description: this.lastError,
+          consecutiveErrors: this.consecutiveErrors,
+        });
+      } else {
+        this.logger.debug('Telegram getUpdates transient disconnect; retrying', {
+          errorCode: this.lastErrorCode,
+          description: this.lastError,
+          consecutiveErrors: this.consecutiveErrors,
+        });
+      }
+      const transientBackoffMs = Math.min(30_000, 1_500 * Math.min(this.consecutiveErrors, 10));
+      this.scheduleNextPoll(transientBackoffMs);
       return;
     }
 

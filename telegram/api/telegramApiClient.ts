@@ -168,69 +168,113 @@ export class TelegramApiClient {
     }
 
     const url = `${this.config.apiBaseUrl}/bot${this.config.botToken}/${method}`;
+    const pollTimeoutSec =
+      method === 'getUpdates' && typeof payload?.timeout === 'number' && payload.timeout > 0
+        ? payload.timeout
+        : 0;
+    const requestTimeoutMs = pollTimeoutSec > 0 ? (pollTimeoutSec + 15) * 1000 : 25_000;
+    const maxAttempts = method === 'getUpdates' ? 1 : 3;
 
-    try {
-      const response = await this.fetchImpl(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: payload ? JSON.stringify(payload) : '{}',
-      });
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timeoutHandle = setTimeout(() => controller.abort(), requestTimeoutMs);
 
-      const parsed = (await response.json().catch(() => ({}))) as TelegramApiResponse<T>;
-      if (!response.ok || !parsed.ok) {
-        const desc = String(parsed.description || '');
-        const isBenignNotModified =
-          method.startsWith('editMessage') &&
-          desc.toLowerCase().includes('message is not modified');
-        if (isBenignNotModified) {
+      try {
+        const response = await this.fetchImpl(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: payload ? JSON.stringify(payload) : '{}',
+          signal: controller.signal,
+        });
+
+        const parsed = (await response.json().catch(() => ({}))) as TelegramApiResponse<T>;
+        if (!response.ok || !parsed.ok) {
+          const desc = String(parsed.description || '');
+          const isBenignNotModified =
+            method.startsWith('editMessage') &&
+            desc.toLowerCase().includes('message is not modified');
+          if (isBenignNotModified) {
+            return {
+              ok: true,
+              result: true as unknown as T,
+              description: desc,
+            };
+          }
+          const isPollingConflict = method === 'getUpdates' && (parsed.error_code === 409 || response.status === 409);
+          const isOutboundSend =
+            method.startsWith('send') || method === 'copyMessage' || method === 'forwardMessage';
+          const isUnreachableChat =
+            isOutboundSend &&
+            isUnreachableTelegramChatError({
+              error_code: parsed.error_code || response.status,
+              description: desc,
+            });
+          if (isUnreachableChat) {
+            this.logger.debug(`Telegram API ${method} skipped unreachable chat`, {
+              status: response.status,
+              errorCode: parsed.error_code,
+              description: parsed.description,
+            });
+          } else if (!isPollingConflict) {
+            this.logger.warn(`Telegram API ${method} failed`, {
+              status: response.status,
+              errorCode: parsed.error_code,
+              description: parsed.description,
+              retryAfter: parsed.parameters?.retry_after,
+            });
+          }
           return {
-            ok: true,
-            result: true as unknown as T,
-            description: desc,
+            ok: false,
+            error_code: parsed.error_code || response.status,
+            description: parsed.description || `HTTP ${response.status}`,
+            ...(parsed.parameters ? { parameters: parsed.parameters } : {}),
           };
         }
-        const isPollingConflict = method === 'getUpdates' && (parsed.error_code === 409 || response.status === 409);
-        const isOutboundSend =
-          method.startsWith('send') || method === 'copyMessage' || method === 'forwardMessage';
-        const isUnreachableChat =
-          isOutboundSend &&
-          isUnreachableTelegramChatError({
-            error_code: parsed.error_code || response.status,
-            description: desc,
+        return parsed;
+      } catch (err: unknown) {
+        const baseMsg = err instanceof Error ? err.message : String(err);
+        const cause =
+          err && typeof err === 'object' && 'cause' in err
+            ? (err as { cause?: { code?: string; message?: string } }).cause
+            : undefined;
+        const causeDetail = cause?.code || cause?.message || '';
+        const msg = causeDetail && !baseMsg.includes(causeDetail) ? `${baseMsg} (${causeDetail})` : baseMsg;
+        const isTransientSocketError =
+          /econnreset|und_err_socket|epipe|etimedout|econnaborted|eai_again|fetch failed|socket/i.test(msg);
+
+        if (isTransientSocketError && attempt < maxAttempts) {
+          this.logger.debug(`Telegram API ${method} transient network retry (${attempt}/${maxAttempts})`, {
+            error: msg,
           });
-        if (isUnreachableChat) {
-          this.logger.debug(`Telegram API ${method} skipped unreachable chat`, {
-            status: response.status,
-            errorCode: parsed.error_code,
-            description: parsed.description,
-          });
-        } else if (!isPollingConflict) {
-          this.logger.warn(`Telegram API ${method} failed`, {
-            status: response.status,
-            errorCode: parsed.error_code,
-            description: parsed.description,
-            retryAfter: parsed.parameters?.retry_after,
-          });
+          await new Promise((resolve) => setTimeout(resolve, attempt * 350));
+          continue;
+        }
+
+        if (method === 'getUpdates') {
+          // Long-polling transient disconnects are owned and escalated by TelegramJobScheduler
+          this.logger.debug(`Telegram API ${method} transient network error`, { error: msg });
+        } else if (isTransientSocketError) {
+          this.logger.warn(`Telegram API ${method} network retry exhausted`, { error: msg, attempts: attempt });
+        } else {
+          this.logger.error(`Telegram API ${method} network error`, { error: msg });
         }
         return {
           ok: false,
-          error_code: parsed.error_code || response.status,
-          description: parsed.description || `HTTP ${response.status}`,
-          ...(parsed.parameters ? { parameters: parsed.parameters } : {}),
+          error_code: 500,
+          description: msg,
         };
+      } finally {
+        clearTimeout(timeoutHandle);
       }
-      return parsed;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Telegram API ${method} network error`, { error: msg });
-      return {
-        ok: false,
-        error_code: 500,
-        description: msg,
-      };
     }
+
+    return {
+      ok: false,
+      error_code: 500,
+      description: `Telegram API ${method} failed after retries`,
+    };
   }
 
   private async callMultipartMethod<T>(

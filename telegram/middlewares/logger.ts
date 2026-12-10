@@ -38,8 +38,12 @@ export interface TelegramLogger {
 }
 
 export function createTelegramLogger(scope = 'TelegramPlatform', silent = false): TelegramLogger {
+  const debugEnabled =
+    process.env.TELEGRAM_DEBUG_LOGS === '1' || process.env.TELEGRAM_DEBUG_LOGS === 'true';
+
   const emit = (level: TelegramLogLevel, message: string, meta?: Record<string, unknown>) => {
     if (silent) return;
+    if (level === 'debug' && !debugEnabled) return;
     const safeMessage = String(redactSensitiveValue(message));
     const safeMeta = meta ? (redactSensitiveValue(meta) as Record<string, unknown>) : undefined;
     const payload = {

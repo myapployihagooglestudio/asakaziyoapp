@@ -144,6 +144,9 @@ dependencies {
     implementation "androidx.media3:media3-session:$media3Version"
     implementation "androidx.media3:media3-ui:$media3Version"
 
+    // HTTP client supporting PATCH and DELETE-with-body (Account Deletion & Community Edit)
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
+
     // Unified Firebase (FCM Push + Firestore + Auth — preserving existing project)
     implementation platform('com.google.firebase:firebase-bom:33.5.1')
     implementation 'com.google.firebase:firebase-messaging-ktx'
@@ -158,3 +161,56 @@ dependencies {
 if (file('google-services.json').exists()) {
     apply plugin: 'com.google.gms.google-services'
 }
+
+def packageV8Release = tasks.register("packageV8Release") {
+    group = "publishing"
+    description = "Copies compiled v8.0.0 (800) release APK and AAB to canonical ASAKA_ZIYO_v8.0.0.{apk,aab} outputs."
+    doLast {
+        def buildRoot = layout.buildDirectory.get().asFile
+        def outDir = new File(buildRoot, "outputs/release-v8")
+        outDir.mkdirs()
+
+        def signedApk = new File(buildRoot, "outputs/apk/release/ASAKA_ZIYO_v8.0.0-release.apk")
+        def canonicalApk = new File(outDir, "ASAKA_ZIYO_v8.0.0.apk")
+        if (signedApk.exists()) {
+            copy {
+                from signedApk
+                into outDir
+                rename { "ASAKA_ZIYO_v8.0.0.apk" }
+            }
+            copy {
+                from signedApk
+                into new File(buildRoot, "outputs/apk/release")
+                rename { "ASAKA_ZIYO_v8.0.0.apk" }
+            }
+        } else if (canonicalApk.exists()) {
+            canonicalApk.delete()
+        }
+
+        def builtAabCandidates = [
+            new File(buildRoot, "outputs/bundle/release/ASAKA_ZIYO_v8.0.0-release.aab"),
+            new File(buildRoot, "outputs/bundle/release/app-release.aab")
+        ]
+        def builtAab = builtAabCandidates.find { it.exists() }
+        def canonicalAab = new File(outDir, "ASAKA_ZIYO_v8.0.0.aab")
+        if (builtAab != null) {
+            copy {
+                from builtAab
+                into outDir
+                rename { "ASAKA_ZIYO_v8.0.0.aab" }
+            }
+            copy {
+                from builtAab
+                into new File(buildRoot, "outputs/bundle/release")
+                rename { "ASAKA_ZIYO_v8.0.0.aab" }
+            }
+        } else if (canonicalAab.exists()) {
+            canonicalAab.delete()
+        }
+    }
+}
+
+tasks.matching { it.name in ["assembleRelease", "bundleRelease"] }.configureEach {
+    finalizedBy(packageV8Release)
+}
+

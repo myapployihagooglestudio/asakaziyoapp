@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Minimal Google Play compliant permissions for Trusted Web Activity (TWA) -->
+    <!-- Minimal Google Play compliant permissions for Unified Trusted Web Activity (TWA) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -24,18 +24,19 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:theme="@style/Theme.AsakaZiyo.Twa">
 
-        <!-- Digital Asset Links binding to verified production HTTPS origin -->
+        <!-- Digital Asset Links binding to verified production HTTPS origins -->
         <meta-data
             android:name="asset_statements"
             android:resource="@string/assetStatements" />
 
         <meta-data
             android:name="web_manifest_url"
-            android:value="@string/launchUrl" />
+            android:value="@string/webManifestUrl" />
 
         <activity
             android:name=".LauncherActivity"
             android:alwaysRetainTaskState="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="true"
             android:label="@string/launcherName"
             android:launchMode="singleTask"
@@ -44,6 +45,10 @@
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
                 android:value="@string/launchUrl" />
+
+            <meta-data
+                android:name="android.support.customtabs.trusted.ADDITIONAL_TRUSTED_ORIGINS"
+                android:resource="@array/additional_trusted_origins" />
 
             <meta-data
                 android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
@@ -102,13 +107,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Verified HTTPS App Links & Deep Links -->
+            <!-- Verified HTTPS App Links & Deep Links across all ASAKA ZIYO routes -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${twaHost}" />
                 <data android:scheme="https" android:host="${twaSecondaryHost}" />
+                <data android:scheme="https" android:host="${twaTertiaryHost}" />
             </intent-filter>
         </activity>
 

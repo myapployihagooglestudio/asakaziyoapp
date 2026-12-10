@@ -86,7 +86,7 @@ export const GlobalQuranMiniPlayer: React.FC = () => {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 48, opacity: 0 }}
         transition={{ duration: 0.28, ease: PREMIUM_EASE }}
-        className="fixed bottom-[82px] md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-[440px] z-40 rounded-[26px] bg-[#061510]/94 backdrop-blur-2xl text-[#F7F4EC] border border-[#C8A85E]/28 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.16)] overflow-hidden"
+        className="fixed bottom-[82px] md:bottom-5 left-3 right-3 sm:left-auto sm:right-5 sm:w-[440px] z-40 rounded-[26px] bg-gradient-to-br from-[#0B251B]/95 via-[#071812]/96 to-[#040E0B]/98 backdrop-blur-2xl text-[#F5F2EA] border border-[#C8A85E]/30 shadow-[0_26px_64px_-12px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,255,255,0.18)] overflow-hidden"
         role="region"
         aria-label="Qurʼon Tilovat Pleyeri"
       >

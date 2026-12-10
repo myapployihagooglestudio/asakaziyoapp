@@ -28,7 +28,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
   }, []);
 
   return (
-    <footer className="relative w-full bg-[#F2F0EA] dark:bg-[#08110E] border-t border-[#091813]/[0.09] dark:border-white/[0.08] text-[#2A433B] dark:text-[#8FA79E] py-12 pb-28 md:pb-12 transition-colors overflow-hidden">
+    <footer className="relative w-full bg-[#EFECE3] dark:bg-[#050A08] border-t border-[#091813]/[0.08] dark:border-white/[0.08] text-[#2A433B] dark:text-[#8FA79E] py-12 pb-28 md:pb-12 transition-colors overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <ScrollReveal>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">

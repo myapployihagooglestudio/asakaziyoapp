@@ -12,22 +12,22 @@
 @layer base {
   :root {
     /* ======================================================================
-       ASAKA ZIYO — EDITORIAL MEDIA PORTAL × SPIRITUAL COMPANION DESIGN SYSTEM
-       Light Mode: Crisp Editorial Paper (#F8F7F4), Pure White (#FFFFFF),
-       Deep Forest Ink (#091813), Emerald (#064E3B), Champagne Gold (#B89347)
+       ASAKA ZIYO 2026 — IQRA × LEAFORA UNIFIED DESIGN SYSTEM
+       Light Mode: IQRA Warm Alabaster (#F7F5EE), Pure Ceramic (#FFFFFF),
+       Sanctuary Emerald (#064E3B / #0F5132), Champagne Gold (#C8A85E)
        ====================================================================== */
-    --bg-canvas: #F8F7F4;
+    --bg-canvas: #F7F5EE;
     --bg-surface: #FFFFFF;
-    --bg-surface-subtle: #F2F0EA;
-    --bg-surface-muted: #F2F0EA;
+    --bg-surface-subtle: #EFECE3;
+    --bg-surface-muted: #EFECE3;
     --bg-surface-elevated: #FFFFFF;
     --text-primary: #091813;
     --text-secondary: #2A433B;
     --text-muted: #556C64;
-    --border-hairline: rgba(9, 24, 19, 0.10);
-    --border-strong: rgba(9, 24, 19, 0.15);
-    --border-divider: rgba(9, 24, 19, 0.08);
-    --border-gold: rgba(184, 147, 71, 0.42);
+    --border-hairline: rgba(9, 24, 19, 0.085);
+    --border-strong: rgba(9, 24, 19, 0.14);
+    --border-divider: rgba(9, 24, 19, 0.075);
+    --border-gold: rgba(200, 168, 94, 0.44);
 
     /* Semantic State Tokens (WCAG 2.2 AA Verified) */
     --color-primary: #064E3B;
@@ -155,19 +155,19 @@
   }
 
   .dark {
-    /* ASAKA ZIYO — Dark Mode: Calm Obsidian Emerald (#060B09 -> #0C1512 -> #12211C) */
-    --bg-canvas: #060B09;
-    --bg-surface: #0C1512;
-    --bg-surface-subtle: #101C18;
-    --bg-surface-muted: #101C18;
-    --bg-surface-elevated: #12211C;
+    /* ASAKA ZIYO 2026 — Leafora × RITUAL OLED Botanical Obsidian (#050A08 -> #0C1713 -> #11221B) */
+    --bg-canvas: #050A08;
+    --bg-surface: #0C1713;
+    --bg-surface-subtle: #0F1D18;
+    --bg-surface-muted: #0F1D18;
+    --bg-surface-elevated: #12241D;
     --text-primary: #F5F2EA;
     --text-secondary: #D0DDD7;
     --text-muted: #8FA79E;
-    --border-hairline: rgba(255, 255, 255, 0.09);
+    --border-hairline: rgba(255, 255, 255, 0.085);
     --border-strong: rgba(255, 255, 255, 0.14);
     --border-divider: rgba(255, 255, 255, 0.07);
-    --border-gold: rgba(200, 168, 94, 0.36);
+    --border-gold: rgba(200, 168, 94, 0.38);
 
     /* Semantic State Tokens (Dark Mode WCAG 2.2 AA Verified) */
     --color-primary: #10B981;
@@ -631,142 +631,141 @@
 }
 
 /* ==========================================================================
-   APPLE PRO LIQUID GLASS + SPATIAL LAYERS + LUMINOUS BORDERS + AURORA MESH
+   IQRA × NOOR × LEAFORA 2026 — UNIFIED MOBILE-APP SURFACE ENGINE
+   Replaces heavy blurred legacy glass across every nested view with crisp
+   Warm Alabaster / Ceramic (Light) & OLED Botanical Glassmorphism (Dark).
    ========================================================================== */
-.az-liquid-glass {
+.az-liquid-glass,
+.az-liquid-glass-card {
   position: relative;
-  background-color: var(--glass-bg);
-  background-image: var(--glass-specular);
-  backdrop-filter: blur(var(--glass-blur)) saturate(190%);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(190%);
-  border: 1px solid var(--glass-border-subtle);
-  box-shadow: var(--shadow-glass);
-  transition: background-color 240ms var(--motion-easing), border-color 240ms ease, box-shadow 240ms ease;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition: background-color 180ms var(--motion-easing), border-color 180ms ease, box-shadow 200ms ease, transform 180ms var(--motion-easing);
 }
 
-.az-liquid-glass::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--glass-luminous);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0.85;
+.dark .az-liquid-glass,
+.dark .az-liquid-glass-card {
+  background: linear-gradient(165deg, rgba(16, 32, 26, 0.9) 0%, rgba(10, 21, 17, 0.96) 100%);
+  border-color: rgba(255, 255, 255, 0.095);
+  box-shadow:
+    0 18px 42px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.085);
 }
 
-/* Glass-to-Solid Header Scrolled Transition */
+/* Header Scrolled Elevation */
 .az-glass-scrolled {
-  background-color: var(--glass-bg-solid) !important;
-  box-shadow: 0 14px 40px -16px rgba(3, 12, 9, 0.22), inset 0 -1px 0 var(--border-hairline);
+  background-color: rgba(247, 245, 238, 0.95) !important;
+  box-shadow: 0 12px 32px -16px rgba(6, 24, 18, 0.16), inset 0 -1px 0 var(--border-hairline);
 }
 .dark .az-glass-scrolled {
-  box-shadow: 0 18px 46px -14px rgba(0, 0, 0, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.11);
+  background-color: rgba(5, 10, 8, 0.95) !important;
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.88), inset 0 -1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .az-liquid-glass-elevated {
   position: relative;
-  background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-specular);
-  backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(205%);
-  -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(205%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-glass-elevated);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+  transition: background-color 180ms var(--motion-easing), border-color 180ms ease, box-shadow 200ms ease;
 }
 
-.az-liquid-glass-elevated::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: var(--glass-luminous);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-.az-liquid-glass-card {
-  position: relative;
-  background-color: var(--glass-bg);
-  background-image: var(--glass-specular);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid var(--glass-border-subtle);
-  box-shadow: var(--shadow-glass);
+.dark .az-liquid-glass-elevated {
+  background: linear-gradient(165deg, rgba(18, 37, 30, 0.94) 0%, rgba(11, 24, 19, 0.98) 100%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 24px 56px -18px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 
 .az-liquid-glass-dock {
   position: relative;
-  background-color: var(--glass-bg-dock);
-  background-image: var(--glass-specular);
-  backdrop-filter: blur(34px) saturate(210%);
-  -webkit-backdrop-filter: blur(34px) saturate(210%);
-  border: 1px solid var(--glass-border);
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(9, 24, 19, 0.09);
   box-shadow:
-    0 22px 54px -12px rgba(3, 18, 13, 0.3),
-    inset 0 1.5px 0 var(--glass-highlight),
-    inset 0 -1px 0 rgba(6, 78, 59, 0.12);
+    0 18px 44px -14px rgba(6, 36, 26, 0.22),
+    0 2px 8px -2px rgba(6, 36, 26, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .dark .az-liquid-glass-dock {
+  background: linear-gradient(180deg, rgba(14, 30, 24, 0.94) 0%, rgba(7, 16, 13, 0.98) 100%);
+  border-color: rgba(255, 255, 255, 0.13);
   box-shadow:
-    0 26px 64px -10px rgba(0, 0, 0, 0.9),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(16, 185, 129, 0.2);
+    0 22px 54px -12px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .az-liquid-glass-pill {
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(20px) saturate(185%);
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-  border: 1px solid var(--glass-border-subtle);
-  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 6px 18px -8px rgba(6, 30, 22, 0.18);
+  background-color: #FFFFFF;
+  border: 1px solid rgba(9, 24, 19, 0.1);
+  box-shadow: 0 2px 8px -4px rgba(6, 30, 22, 0.1);
 }
 
-.az-liquid-glass-modal {
+.dark .az-liquid-glass-pill {
+  background-color: rgba(16, 33, 27, 0.88);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.az-liquid-glass-modal,
+.az-app-sheet {
   position: relative;
-  background-color: var(--glass-bg-elevated);
-  background-image: var(--glass-specular);
-  backdrop-filter: blur(36px) saturate(210%);
-  -webkit-backdrop-filter: blur(36px) saturate(210%);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-glass-elevated);
+  background-color: #FFFFFF;
+  border: 1px solid rgba(9, 24, 19, 0.09);
+  box-shadow:
+    0 26px 64px -18px rgba(4, 24, 17, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
-/* Spatial Refraction Layer (uses SVG filter subtly where supported) */
+.dark .az-liquid-glass-modal,
+.dark .az-app-sheet {
+  background: linear-gradient(170deg, #10231C 0%, #091511 100%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 32px 76px -18px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Native Mobile Interactive Tap List Row (Finora / Noor / Sabeel) */
+.az-app-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  min-height: 58px;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-divider);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.az-app-row:last-child {
+  border-bottom: none;
+}
+.az-app-row:hover {
+  background-color: rgba(6, 78, 59, 0.04);
+}
+.dark .az-app-row:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* Spatial Refraction Layer */
 .az-refraction-sheen {
   background:
-    radial-gradient(60% 100% at 15% 0%, rgba(255, 255, 255, 0.16) 0%, transparent 55%),
-    radial-gradient(50% 80% at 88% 100%, rgba(16, 185, 129, 0.14) 0%, transparent 60%);
+    radial-gradient(60% 100% at 15% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
+    radial-gradient(50% 80% at 88% 100%, rgba(16, 185, 129, 0.12) 0%, transparent 60%);
 }
 
-/* Refined Brutalism / Editorial Grid Accent Surface */
+/* Editorial Sheet */
 .az-editorial-sheet {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-card);
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .az-liquid-glass,
-  .az-liquid-glass-elevated,
-  .az-liquid-glass-card,
-  .az-liquid-glass-dock,
-  .az-liquid-glass-pill,
-  .az-liquid-glass-modal,
-  .surface-luxury-glass {
-    background-color: var(--surface-elevated) !important;
-    background-image: none !important;
-    border-color: var(--border-hairline);
-  }
-}
-
-/* Neumorphism 2.0 — Tactile Precision Controls */
+/* Tactile Precision Controls */
 .az-neumorphic-raised {
   background: var(--surface-neumorphic);
   box-shadow: var(--shadow-neu-raised);
@@ -786,19 +785,29 @@
     border-color var(--motion-fast) ease;
 }
 
-/* Architectural Aurora Mesh Surface (Hero, Audio Studio, Qibla, AI) */
+/* Unified IQRA Emerald Sanctuary Surface (migrates legacy .az-aurora-surface) */
 .az-aurora-surface {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 68% 60% at 14% -5%, rgba(16, 185, 129, 0.25) 0%, transparent 58%),
-    radial-gradient(ellipse 52% 48% at 92% 10%, rgba(200, 168, 94, 0.18) 0%, transparent 54%),
-    radial-gradient(ellipse 46% 42% at 52% 108%, rgba(6, 78, 59, 0.36) 0%, transparent 62%),
-    linear-gradient(158deg, #07221A 0%, #05130E 52%, #030706 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+    radial-gradient(ellipse 74% 60% at 50% -14%, rgba(52, 211, 153, 0.26) 0%, transparent 58%),
+    radial-gradient(ellipse 46% 42% at 90% 18%, rgba(200, 168, 94, 0.16) 0%, transparent 55%),
+    linear-gradient(172deg, #12563B 0%, #0A3826 44%, #051D14 80%, #03110C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow:
-    0 32px 76px -24px rgba(2, 10, 7, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    0 28px 68px -22px rgba(4, 28, 19, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.dark .az-aurora-surface {
+  background:
+    radial-gradient(ellipse 72% 58% at 50% -14%, rgba(16, 185, 129, 0.24) 0%, transparent 58%),
+    radial-gradient(ellipse 48% 42% at 90% 18%, rgba(200, 168, 94, 0.15) 0%, transparent 54%),
+    linear-gradient(172deg, #0E422E 0%, #08291D 44%, #051610 80%, #030A08 100%);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 32px 76px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 /* Animated Aurora Light Waves Overlay */
@@ -881,13 +890,95 @@
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 68% 58% at 15% 0%, rgba(16, 185, 129, 0.22) 0%, transparent 60%),
-    radial-gradient(ellipse 52% 45% at 92% 14%, rgba(200, 168, 94, 0.16) 0%, transparent 55%),
-    linear-gradient(155deg, #08231B 0%, #06140F 52%, #030706 100%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
+    radial-gradient(ellipse 68% 58% at 15% 0%, rgba(16, 185, 129, 0.24) 0%, transparent 60%),
+    radial-gradient(ellipse 52% 45% at 92% 14%, rgba(200, 168, 94, 0.17) 0%, transparent 55%),
+    linear-gradient(155deg, #0D3F2E 0%, #072219 48%, #04110C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow:
-    0 28px 72px -24px rgba(2, 10, 7, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    0 28px 72px -24px rgba(2, 14, 9, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* ==========================================================================
+   IQRA × LEAFORA 2026 SIGNATURE ARCHITECTURAL SURFACES
+   ========================================================================== */
+.az-iqra-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 74% 60% at 50% -14%, rgba(52, 211, 153, 0.28) 0%, transparent 58%),
+    radial-gradient(ellipse 46% 42% at 90% 18%, rgba(200, 168, 94, 0.16) 0%, transparent 55%),
+    linear-gradient(172deg, #12563B 0%, #0A3826 42%, #051D14 78%, #03110C 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 28px 68px -22px rgba(4, 28, 19, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.dark .az-iqra-hero {
+  background:
+    radial-gradient(ellipse 72% 58% at 50% -14%, rgba(16, 185, 129, 0.24) 0%, transparent 58%),
+    radial-gradient(ellipse 48% 42% at 90% 18%, rgba(200, 168, 94, 0.15) 0%, transparent 54%),
+    linear-gradient(172deg, #0E422E 0%, #08291D 44%, #051610 80%, #030A08 100%);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 32px 76px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.az-iqra-glass-tile {
+  background: rgba(255, 255, 255, 0.085);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.az-bridge-card {
+  position: relative;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(9, 24, 19, 0.08);
+  box-shadow:
+    0 18px 42px -16px rgba(6, 42, 29, 0.16),
+    0 3px 10px -4px rgba(6, 42, 29, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.dark .az-bridge-card {
+  background: linear-gradient(160deg, rgba(16, 34, 27, 0.96) 0%, rgba(10, 22, 18, 0.98) 100%);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 24px 54px -16px rgba(0, 0, 0, 0.86),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+
+.az-leafora-panel {
+  position: relative;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+}
+
+.dark .az-leafora-panel {
+  background: linear-gradient(165deg, rgba(16, 32, 26, 0.88) 0%, rgba(10, 21, 17, 0.94) 100%);
+  border-color: rgba(255, 255, 255, 0.095);
+  box-shadow:
+    0 18px 44px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.az-routine-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border-divider);
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.az-routine-row:last-child {
+  border-bottom: none;
 }
 
 .az-card-specular {

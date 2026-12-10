@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   ChevronRight,
   Home,
@@ -108,9 +109,10 @@ export const EditorialSubNav: React.FC<{
   onNavigatePath: (path: string) => void;
 }> = ({ currentPath, onNavigatePath }) => {
   const normalized = currentPath.toLowerCase();
+  const prefersReduced = useReducedMotion();
   return (
-    <div className="border-b border-[#064E3B]/12 dark:border-white/[0.08] mb-8 -mx-1 px-1">
-      <div className="flex items-center gap-1 overflow-x-auto pb-2 no-scrollbar" role="navigation" aria-label="Medialar boʻlimlari">
+    <div className="mb-7 p-1.5 rounded-2xl bg-[#EFECE3] dark:bg-[#0B1713] border border-[#091813]/[0.08] dark:border-white/[0.08]">
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar" role="navigation" aria-label="Medialar boʻlimlari">
         {SUB_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -122,14 +124,22 @@ export const EditorialSubNav: React.FC<{
               key={item.path}
               type="button"
               onClick={() => onNavigatePath(item.path)}
-              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[44px] rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`relative inline-flex items-center gap-1.5 px-3.5 min-h-[42px] rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-[#064E3B] text-[#F7F4EC] dark:bg-[#C8A85E] dark:text-[#04120D]'
-                  : 'text-[#354E45] dark:text-[#B4C5BE] hover:bg-[#064E3B]/8 dark:hover:bg-white/[0.06]'
+                  ? 'text-[#F7F5EE] dark:text-[#051812]'
+                  : 'text-[#354E45] dark:text-[#B4C5BE] hover:text-[#091813] dark:hover:text-white'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{item.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="editorial-subnav-active"
+                  transition={prefersReduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-xl bg-[#064E3B] dark:bg-[#E3CC93] shadow-sm"
+                />
+              )}
+              <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" />
+              <span className="relative z-10">{item.label}</span>
             </button>
           );
         })}

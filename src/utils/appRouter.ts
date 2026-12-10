@@ -1,4 +1,5 @@
 import { NavigationTab } from '../types';
+import type { ZiyoPriorityModuleId, ZiyoSubRoute } from '../types/ziyoDigitalLife';
 
 export type MediaSubRoute =
   | { view: 'hub' }
@@ -27,6 +28,7 @@ export interface ParsedAppRoute {
   quranMode?: 'read' | 'audio';
   dhikrMode?: 'dhikr' | 'dua';
   mediaRoute?: MediaSubRoute;
+  ziyoRoute?: ZiyoSubRoute;
   isNotFound?: boolean;
 }
 
@@ -68,6 +70,7 @@ const TAB_TO_CANONICAL_PATH: Record<NavigationTab, string> = {
   display: '/display',
   masjid_tv: '/masjid-tv',
   community: '/community',
+  ziyo_life: '/ziyo',
   all_sections: '/all',
 };
 
@@ -111,6 +114,7 @@ const STATIC_PATH_TO_TAB: Record<string, NavigationTab> = {
   '/display': 'display',
   '/masjid-tv': 'masjid_tv',
   '/all': 'all_sections',
+  '/ziyo': 'ziyo_life',
   '/barchasi': 'all_sections',
   '/hub': 'all_sections',
   '/menu': 'all_sections',
@@ -174,6 +178,14 @@ export function resolveTelegramStartParamPath(startParam?: string | null): strin
     all: '/all',
     barchasi: '/all',
     hub: '/all',
+    ziyo: '/ziyo',
+    ziyo_booking: '/ziyo/booking',
+    ziyo_languages: '/ziyo/languages',
+    ziyo_mahalla: '/ziyo/mahalla',
+    ziyo_volunteer: '/ziyo/volunteer',
+    ziyo_kids: '/ziyo/kids',
+    ziyo_finance: '/ziyo/finance',
+    ziyo_vault: '/ziyo/vault',
   };
   return alias[raw.toLowerCase()] || null;
 }
@@ -229,6 +241,19 @@ export function parseAppRoute(rawPathname: string, rawHash = '', rawSearch = '')
     lower.startsWith('/hamjamiyat/')
   ) {
     return { pathname, tab: 'community' };
+  }
+
+  // Phase 4 ZIYO Digital Life Super App routes (/ziyo and /ziyo/:module)
+  if (lower === '/ziyo') {
+    return { pathname, tab: 'ziyo_life', ziyoRoute: { view: 'hub' } };
+  }
+  const ziyoMatch = lower.match(/^\/ziyo\/(booking|languages|mahalla|volunteer|kids|finance|vault)$/);
+  if (ziyoMatch) {
+    return {
+      pathname,
+      tab: 'ziyo_life',
+      ziyoRoute: { view: ziyoMatch[1] as ZiyoPriorityModuleId },
+    };
   }
 
   // Quran subroutes

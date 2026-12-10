@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="additional_trusted_origins">
+        <item>https://asakaziyo.uz</item>
+        <item>https://www.asakaziyo.uz</item>
+    </string-array>
+</resources>

@@ -53,6 +53,7 @@ import { PageHero } from '../../ui/PageHero';
 import {
   AudioWaveformBars,
   MagneticWrapper,
+  MorphingTabs,
   ScrollReveal,
 } from '../../ui/MotionPrimitives';
 import { triggerTactileHaptic } from '../../../utils/motionSystem';
@@ -1016,60 +1017,18 @@ export const QuranView: React.FC<QuranViewProps> = ({
       />
 
       {/* 2. Mode Selector & Reading Studio Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#064E3B]/[0.1] dark:border-white/[0.08] pb-4">
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-[#ECE8DF] dark:bg-[#0B1411] border border-[#064E3B]/[0.08] dark:border-white/[0.08]">
-          <button
-            type="button"
-            onClick={() => setActiveQuranTab('mushaf')}
-            className={`min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeQuranTab === 'mushaf'
-                ? 'bg-white dark:bg-[#14241E] text-[#064E3B] dark:text-[#F7F5F0] shadow-xs'
-                : 'text-[#4B635B] dark:text-[#8EA39B] hover:text-[#0B1B16] dark:hover:text-[#F7F5F0]'
-            }`}
-          >
-            <BookOpen className="w-4 h-4 text-[#10B981]" />
-            <span>Mushaf va Tilovat</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveQuranTab('tafsir_hilol')}
-            className={`min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeQuranTab === 'tafsir_hilol'
-                ? 'bg-white dark:bg-[#14241E] text-[#064E3B] dark:text-[#F7F5F0] shadow-xs'
-                : 'text-[#4B635B] dark:text-[#8EA39B] hover:text-[#0B1B16] dark:hover:text-[#F7F5F0]'
-            }`}
-          >
-            <Sparkles className="w-4 h-4 text-[#C8A85E]" />
-            <span>Tafsiri Hilol</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveQuranTab('tracker')}
-            className={`min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeQuranTab === 'tracker'
-                ? 'bg-white dark:bg-[#14241E] text-[#064E3B] dark:text-[#F7F5F0] shadow-xs'
-                : 'text-[#4B635B] dark:text-[#8EA39B] hover:text-[#0B1B16] dark:hover:text-[#F7F5F0]'
-            }`}
-          >
-            <Award className="w-4 h-4 text-[#10B981]" />
-            <span>Xatm va Mutolaa</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveQuranTab('bookmarks_notes')}
-            className={`min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
-              activeQuranTab === 'bookmarks_notes'
-                ? 'bg-white dark:bg-[#14241E] text-[#064E3B] dark:text-[#F7F5F0] shadow-xs'
-                : 'text-[#4B635B] dark:text-[#8EA39B] hover:text-[#0B1B16] dark:hover:text-[#F7F5F0]'
-            }`}
-          >
-            <Bookmark className="w-4 h-4 text-[#C8A85E]" />
-            <span className="tabular-nums">Xatchoʻplar ({bookmarks.length + notes.length})</span>
-          </button>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#064E3B]/[0.08] dark:border-white/[0.08] pb-4">
+        <MorphingTabs
+          items={[
+            { id: 'mushaf', label: 'Mushaf va Tilovat', icon: <BookOpen className="w-4 h-4 text-[#10B981]" /> },
+            { id: 'tafsir_hilol', label: 'Tafsiri Hilol', icon: <Sparkles className="w-4 h-4 text-[#C8A85E]" /> },
+            { id: 'tracker', label: 'Xatm va Mutolaa', icon: <Award className="w-4 h-4 text-[#10B981]" /> },
+            { id: 'bookmarks_notes', label: 'Xatchoʻplar', count: bookmarks.length + notes.length, icon: <Bookmark className="w-4 h-4 text-[#C8A85E]" /> },
+          ]}
+          activeId={activeQuranTab}
+          onChange={(id) => setActiveQuranTab(id as 'mushaf' | 'tafsir_hilol' | 'tracker' | 'bookmarks_notes')}
+          layoutId="quran-studio-tabs"
+        />
 
         {/* Top Control Bar: Reciter, Night Mode, Font Size */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1340,8 +1299,8 @@ export const QuranView: React.FC<QuranViewProps> = ({
               </div>
             )}
 
-            {/* List by Mode */}
-            <div className="space-y-1.5 max-h-[640px] overflow-y-auto pr-1">
+            {/* List by Mode — Muslims/Sabeel hairline directory rows */}
+            <div className="az-leafora-panel rounded-[22px] max-h-[640px] overflow-y-auto divide-y divide-[#064E3B]/[0.06] dark:divide-white/[0.06]">
               {directoryMode === 'juz' ? (
                 JUZ_LIST.filter(j =>
                   j.nameUz.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -1352,26 +1311,41 @@ export const QuranView: React.FC<QuranViewProps> = ({
                   const startSurahObj = SURAHS_LIST.find(s => s.number === juz.startSurah);
                   return (
                     <button
+                      type="button"
                       key={juz.juzNumber}
                       onClick={() => handleJumpToJuz(juz)}
-                      className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      className={`w-full min-h-[60px] flex items-center justify-between px-3.5 py-3 text-left transition-colors cursor-pointer ${
                         isCurrent
-                          ? 'border-[#c5a869] bg-[#c5a869]/10 text-stone-900 dark:text-white ring-1 ring-[#c5a869]/30'
-                          : 'border-stone-200/80 dark:border-emerald-950/70 bg-white dark:bg-[#0d211e]/70 hover:border-[#c5a869]/40 text-stone-700 dark:text-stone-300'
+                          ? 'bg-[#064E3B]/[0.08] dark:bg-[#E3CC93]/[0.12] text-[#064E3B] dark:text-[#F4F1EA]'
+                          : 'hover:bg-[#064E3B]/[0.04] dark:hover:bg-white/[0.04] text-[#0D1A15] dark:text-[#E5ECE9]'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-emerald-950 flex items-center justify-center font-mono-numbers text-xs font-semibold text-stone-600 dark:text-[#c5a869]">
-                          {juz.juzNumber}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`relative w-8 h-8 flex items-center justify-center shrink-0 font-mono-numbers text-xs font-bold ${
+                            isCurrent
+                              ? 'text-[#064E3B] dark:text-[#E3CC93]'
+                              : 'text-[#4E645B] dark:text-[#A4B8AF]'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`absolute inset-1 rounded-[5px] rotate-45 border ${
+                              isCurrent
+                                ? 'border-[#064E3B]/50 dark:border-[#E3CC93]/60 bg-[#064E3B]/10 dark:bg-[#E3CC93]/15'
+                                : 'border-[#064E3B]/20 dark:border-white/15'
+                            }`}
+                          />
+                          <span className="relative z-10">{juz.juzNumber}</span>
                         </span>
-                        <div>
-                          <div className="text-sm font-semibold">{juz.juzNumber}-Pora: {juz.nameUz}</div>
-                          <div className="text-[11px] text-stone-400">
-                            {startSurahObj?.nameUz} ({juz.startAyah}-oyatdan)
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold truncate">{juz.juzNumber}-Pora: {juz.nameUz}</div>
+                          <div className="text-[11px] text-[#5B7068] dark:text-[#8DA399] truncate">
+                            {startSurahObj?.nameUz} · {juz.startAyah}-oyatdan
                           </div>
                         </div>
                       </div>
-                      <span className="font-arabic text-lg text-[#c5a869]">{juz.nameAr}</span>
+                      <span className="font-arabic text-lg text-[#9D7A32] dark:text-[#E3CC93] shrink-0 ml-2">{juz.nameAr}</span>
                     </button>
                   );
                 })
@@ -1382,36 +1356,47 @@ export const QuranView: React.FC<QuranViewProps> = ({
                   const isCustomAudio = isCustomSurahAudioOverride(activeReciter.id, surah.number);
                 return (
                   <button
+                    type="button"
                     key={surah.number}
                     onClick={() => setSelectedSurahNumber(surah.number)}
-                    className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`w-full min-h-[60px] flex items-center justify-between px-3.5 py-3 text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-[#c5a869] bg-[#c5a869]/10 text-stone-900 dark:text-white ring-1 ring-[#c5a869]/30'
-                        : 'border-stone-200/80 dark:border-emerald-950/70 bg-white dark:bg-[#0d211e]/70 hover:border-[#c5a869]/40 text-stone-700 dark:text-stone-300'
+                        ? 'bg-[#064E3B]/[0.08] dark:bg-[#E3CC93]/[0.12] text-[#064E3B] dark:text-[#F4F1EA]'
+                        : 'hover:bg-[#064E3B]/[0.04] dark:hover:bg-white/[0.04] text-[#0D1A15] dark:text-[#E5ECE9]'
                     }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="w-7 h-7 rounded-lg bg-stone-100 dark:bg-emerald-950 flex items-center justify-center font-mono-numbers text-xs font-semibold text-stone-600 dark:text-[#c5a869]">
-                        {surah.number}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`relative w-8 h-8 flex items-center justify-center shrink-0 font-mono-numbers text-xs font-bold ${
+                          isSelected
+                            ? 'text-[#064E3B] dark:text-[#E3CC93]'
+                            : 'text-[#4E645B] dark:text-[#A4B8AF]'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-1 rounded-[5px] rotate-45 border ${
+                            isSelected
+                              ? 'border-[#064E3B]/50 dark:border-[#E3CC93]/60 bg-[#064E3B]/10 dark:bg-[#E3CC93]/15'
+                              : 'border-[#064E3B]/20 dark:border-white/15'
+                          }`}
+                        />
+                        <span className="relative z-10">{surah.number}</span>
                       </span>
-                      <div>
-                        <div className="text-sm font-semibold">{getLocalizedSurahName(surah)}</div>
-                        <div className="text-xs text-stone-400 dark:text-stone-500">
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold truncate">{getLocalizedSurahName(surah)}</div>
+                        <div className="text-[11px] text-[#5B7068] dark:text-[#8DA399] truncate">
                           {getLocalizedSurahMeaning(surah)} · {surah.numberOfAyahs} oyat
+                          {hasSurahAudio
+                            ? isCustomAudio
+                              ? ' · Maxsus audio'
+                              : ''
+                            : ' · Audio yoʻq'}
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="font-arabic text-lg text-[#c5a869]">{surah.nameAr}</span>
-                      {hasSurahAudio ? (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                          {isCustomAudio ? 'Maxsus Audio' : 'Audio tayyor'}
-                        </span>
-                      ) : (
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                          Audio yoʻq
-                        </span>
-                      )}
+                    <div className="flex items-center gap-2 shrink-0 ml-2">
+                      <span className="font-arabic text-lg text-[#9D7A32] dark:text-[#E3CC93]">{surah.nameAr}</span>
                     </div>
                   </button>
                 );
@@ -1422,9 +1407,9 @@ export const QuranView: React.FC<QuranViewProps> = ({
 
           {/* Right Column: Surah Player & Verses Reading Pane (8 cols) */}
           <div className="lg:col-span-8 space-y-6">
-            {/* Surah Header & Apple Music-Tier Liquid Glass Audio Studio */}
+            {/* Surah Header & Sanctuary Audio Studio */}
             <ScrollReveal>
-            <Card elevated className="p-6 text-center relative overflow-hidden border-[#C8A85E]/35 space-y-4 az-aurora-surface text-[#F7F4EC]">
+            <Card elevated className="p-6 text-center relative overflow-hidden border-[#E3CC93]/28 space-y-4 az-iqra-hero text-[#F4F1EA]">
               <GeometricPattern opacity={0.04} />
               <div className="relative z-10 space-y-2">
                 <div className="flex items-center justify-center gap-2 text-xs text-[#C8A85E] uppercase tracking-widest font-semibold">

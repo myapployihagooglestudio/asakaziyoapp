@@ -3,11 +3,15 @@ import { ArrowLeft, Link2, Maximize2, Minimize2 } from 'lucide-react';
 import { PrayerKey, SupportedLocale } from '../../../types';
 import { SUPPORTED_LOCALES } from '../../../i18n';
 import {
+  ALL_DISPLAY_MODE_IDS,
   CanonicalDisplayProfileId,
   DEFAULT_SMART_DISPLAY_SETTINGS,
   DisplayAnnouncementItem,
+  DisplayModeId,
   SmartDisplaySettings,
   computeSmartDisplayTimeline,
+  isMasjidTv2Profile,
+  normalizeDisplayMode,
   normalizeDisplayTemplate,
   validateDisplaySchedule,
 } from '../../../utils/smartMosqueDisplayEngine';
@@ -20,13 +24,17 @@ import {
 import {
   DisplaySyncSnapshot,
   PairedMonitorSession,
+  VerifiedMosqueWeather,
   buildFallbackLocalSnapshot,
   clearMonitorSession,
+  fetchVerifiedMosqueWeather,
   getSavedMonitorSession,
   pairMonitorWithCode,
   sendMonitorHeartbeat,
+  sendPublicDeviceHeartbeat,
   subscribeToLiveDisplayFirestoreUpdates,
   syncDisplaySnapshotFromServer,
+  syncPublicDisplayFromServer,
 } from '../../../utils/smartMosqueDisplayService';
 import {
   CANONICAL_PROFILE_ORDER,
@@ -44,6 +52,7 @@ import {
   Phase2PremiumDisplayRenderer,
 } from './display/Phase2PremiumDisplayRenderer';
 import { MasjidAlNabawiDisplay } from './display/MasjidAlNabawiDisplay';
+import { MasjidTv2DisplayRenderer } from './display/MasjidTv2DisplayRenderer';
 import { useDisplayResponsiveLayout } from '../../../utils/smartMosqueResponsiveEngine';
 
 interface SmartMosqueDisplayPageProps {
@@ -71,16 +80,43 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
   const wakeLockRef = useRef<any>(null);
   const lastDateStrRef = useRef<string>('');
 
+  const initialUrlTarget = useMemo(() => {
+    if (typeof window === 'undefined') {
+      return { deviceKey: '', mosqueSlug: '', mode: null as DisplayModeId | null };
+    }
+    const params = new URLSearchParams(window.location.search);
+    const deviceKey = String(params.get('device') || '').trim();
+    const mosqueSlug = String(params.get('mosque') || '').trim();
+    const rawMode = params.get('mode');
+    return {
+      deviceKey,
+      mosqueSlug,
+      mode: rawMode ? normalizeDisplayMode(rawMode) : null,
+    };
+  }, []);
+
+  const cacheScopeKey = useMemo(() => {
+    if (initialUrlTarget.deviceKey) return `device:${initialUrlTarget.deviceKey}`;
+    if (initialUrlTarget.mosqueSlug) return `mosque:${initialUrlTarget.mosqueSlug}`;
+    const saved = getSavedMonitorSession();
+    if (saved?.monitorId) return `paired:${saved.monitorId}`;
+    return 'default';
+  }, [initialUrlTarget.deviceKey, initialUrlTarget.mosqueSlug]);
+
   const [session, setSession] = useState<PairedMonitorSession | null>(() =>
-    getSavedMonitorSession()
+    initialUrlTarget.deviceKey || initialUrlTarget.mosqueSlug ? null : getSavedMonitorSession()
   );
   const [snapshot, setSnapshot] = useState<DisplaySyncSnapshot>(() =>
-    buildFallbackLocalSnapshot()
+    buildFallbackLocalSnapshot(cacheScopeKey)
   );
   const [previewLocale, setPreviewLocale] = useState<SupportedLocale>(() =>
     resolveInitialPreviewLocale()
   );
   const [previewProfile, setPreviewProfile] = useState<CanonicalDisplayProfileId>('royal_ivory');
+  const [previewDisplayMode, setPreviewDisplayMode] = useState<DisplayModeId>(
+    initialUrlTarget.mode || 'classic_prayer_board'
+  );
+  const [weather, setWeather] = useState<VerifiedMosqueWeather | null>(null);
 
   const [nowTick, setNowTick] = useState<Date>(() => new Date());
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -95,14 +131,18 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
   const [isPairing, setIsPairing] = useState<boolean>(false);
   const [activeAnnIdx, setActiveAnnIdx] = useState<number>(0);
 
+  const isDirectDevice = Boolean(initialUrlTarget.deviceKey);
+  const isDirectMosque = Boolean(initialUrlTarget.mosqueSlug && !initialUrlTarget.deviceKey);
   const isPaired = Boolean(session && snapshot.mode === 'paired' && snapshot.monitor);
+  const isLockedSignage = isPaired || isDirectDevice || isDirectMosque;
 
   const settings: SmartDisplaySettings = useMemo(
     () => ({
       ...DEFAULT_SMART_DISPLAY_SETTINGS,
+      ...(snapshot.mosque?.defaultSettings || {}),
       ...(snapshot.monitor?.settings || {}),
     }),
-    [snapshot.monitor]
+    [snapshot.monitor, snapshot.mosque]
   );
 
   // Shared Automatic Universal Responsive Layout Engine (strictly independent of design profile!)
@@ -110,17 +150,46 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
   const isNativePortraitViewport = responsiveLayout.isPortrait;
 
   const activeLocale: SupportedLocale = useMemo(() => {
-    const candidate = isPaired ? snapshot.monitor?.language : previewLocale;
+    const candidate =
+      isPaired || isDirectDevice
+        ? snapshot.monitor?.language || snapshot.mosque?.defaultLanguage
+        : isDirectMosque
+        ? snapshot.mosque?.defaultLanguage
+        : previewLocale;
     return candidate && DISPLAY_SUPPORTED_LOCALES.includes(candidate) ? candidate : 'uz-Latn';
-  }, [isPaired, snapshot.monitor?.language, previewLocale]);
+  }, [isPaired, isDirectDevice, isDirectMosque, snapshot.monitor?.language, snapshot.mosque?.defaultLanguage, previewLocale]);
 
   // Design selection is strictly independent of viewport dimensions or orientation
   const activeProfile: CanonicalDisplayProfileId = useMemo(() => {
-    if (isPaired && snapshot.monitor?.template) {
+    if ((isPaired || isDirectDevice) && snapshot.monitor?.template) {
       return normalizeDisplayTemplate(snapshot.monitor.template);
     }
+    if (isDirectMosque && snapshot.mosque?.defaultTemplate) {
+      return normalizeDisplayTemplate(snapshot.mosque.defaultTemplate);
+    }
     return previewProfile;
-  }, [isPaired, snapshot.monitor?.template, previewProfile]);
+  }, [isPaired, isDirectDevice, isDirectMosque, snapshot.monitor?.template, snapshot.mosque?.defaultTemplate, previewProfile]);
+
+  const activeDisplayMode: DisplayModeId = useMemo(() => {
+    if (initialUrlTarget.mode && !isLockedSignage) return initialUrlTarget.mode;
+    if (isPaired || isDirectDevice) {
+      return normalizeDisplayMode(snapshot.monitor?.displayMode || snapshot.monitor?.settings?.displayMode);
+    }
+    if (isDirectMosque && snapshot.mosque?.defaultDisplayMode) {
+      return normalizeDisplayMode(snapshot.mosque.defaultDisplayMode);
+    }
+    return previewDisplayMode;
+  }, [
+    initialUrlTarget.mode,
+    isLockedSignage,
+    isPaired,
+    isDirectDevice,
+    isDirectMosque,
+    snapshot.monitor?.displayMode,
+    snapshot.monitor?.settings?.displayMode,
+    snapshot.mosque?.defaultDisplayMode,
+    previewDisplayMode,
+  ]);
 
   const theme = DISPLAY_PROFILE_THEMES[activeProfile];
 
@@ -177,27 +246,57 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
     };
   }, [requestWakeLock]);
 
-  // Server sync, QR auto-pairing, heartbeat & live Firestore updates
-  const performSync = useCallback(async (activeSess: PairedMonitorSession | null) => {
-    const res = await syncDisplaySnapshotFromServer({
-      monitorToken: activeSess?.monitorToken,
-      preview: !activeSess,
-    });
-    if (res.revoked) {
-      setSession(null);
-      setPairModalOpen(true);
-      return;
-    }
-    if (res.success && res.snapshot) {
-      setSnapshot(res.snapshot);
-    }
-  }, []);
+  // Zero-leak refs for 24/7 continuous interval stability
+  const telemetryRef = useRef({
+    scheduleVersion: snapshot.schedule.version,
+    monitorStatus: snapshot.monitorStatus,
+    wakeLockActive,
+    currentMode: activeDisplayMode,
+  });
+  telemetryRef.current = {
+    scheduleVersion: snapshot.schedule.version,
+    monitorStatus: snapshot.monitorStatus,
+    wakeLockActive,
+    currentMode: activeDisplayMode,
+  };
+
+  // Server sync, direct device/mosque URL sync, QR auto-pairing, heartbeat & live Firestore updates
+  const performSync = useCallback(
+    async (activeSess: PairedMonitorSession | null) => {
+      if (initialUrlTarget.deviceKey || initialUrlTarget.mosqueSlug) {
+        const pubRes = await syncPublicDisplayFromServer({
+          deviceKey: initialUrlTarget.deviceKey || undefined,
+          mosqueSlug: initialUrlTarget.mosqueSlug || undefined,
+        });
+        if (pubRes.success && pubRes.snapshot) {
+          setSnapshot(pubRes.snapshot);
+        }
+        return;
+      }
+
+      const res = await syncDisplaySnapshotFromServer({
+        monitorToken: activeSess?.monitorToken,
+        preview: !activeSess,
+        scopeKey: cacheScopeKey,
+      });
+      if (res.revoked) {
+        setSession(null);
+        setPairModalOpen(true);
+        return;
+      }
+      if (res.success && res.snapshot) {
+        setSnapshot(res.snapshot);
+      }
+    },
+    [initialUrlTarget.deviceKey, initialUrlTarget.mosqueSlug, cacheScopeKey]
+  );
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlCode = params.get('code')?.replace(/\D/g, '');
     const urlTemplate = params.get('template');
     const urlLang = params.get('lang') as SupportedLocale | null;
+    const urlMode = params.get('mode');
 
     if (urlTemplate) {
       setPreviewProfile(normalizeDisplayTemplate(urlTemplate));
@@ -205,13 +304,16 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
     if (urlLang && DISPLAY_SUPPORTED_LOCALES.includes(urlLang)) {
       setPreviewLocale(urlLang);
     }
+    if (urlMode) {
+      setPreviewDisplayMode(normalizeDisplayMode(urlMode));
+    }
 
-    if (urlCode && urlCode.length === 6) {
+    if (urlCode && urlCode.length === 6 && !initialUrlTarget.deviceKey && !initialUrlTarget.mosqueSlug) {
       setIsPairing(true);
       pairMonitorWithCode(urlCode, {
         resolution: `${window.innerWidth}x${window.innerHeight}`,
         fullscreen: Boolean(document.fullscreenElement),
-        wakeLockActive,
+        wakeLockActive: telemetryRef.current.wakeLockActive,
       })
         .then((res) => {
           if (res.success && res.session && res.snapshot) {
@@ -237,21 +339,36 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Stable 24/7 intervals (never torn down on sync updates)
   useEffect(() => {
-    const syncTimer = setInterval(() => {
+    const syncTimer = window.setInterval(() => {
       if (navigator.onLine !== false) performSync(session);
     }, 20_000);
 
-    const heartbeatTimer = setInterval(() => {
-      if (session?.monitorToken && navigator.onLine !== false) {
+    const heartbeatTimer = window.setInterval(() => {
+      if (navigator.onLine === false) return;
+      const meta = telemetryRef.current;
+      if (session?.monitorToken) {
         sendMonitorHeartbeat(session.monitorToken, {
           resolution: `${window.innerWidth}x${window.innerHeight}`,
           fullscreen: Boolean(document.fullscreenElement),
-          wakeLockActive,
-          scheduleVersion: snapshot.schedule.version,
+          wakeLockActive: meta.wakeLockActive,
+          scheduleVersion: meta.scheduleVersion,
+          currentMode: meta.currentMode,
         }).then((hb) => {
-          if (hb.success && hb.status && hb.status !== snapshot.monitorStatus) {
+          if (hb.success && hb.status && hb.status !== meta.monitorStatus) {
             performSync(session);
+          }
+        });
+      } else if (initialUrlTarget.deviceKey) {
+        sendPublicDeviceHeartbeat(initialUrlTarget.deviceKey, {
+          resolution: `${window.innerWidth}x${window.innerHeight}`,
+          fullscreen: Boolean(document.fullscreenElement),
+          wakeLockActive: meta.wakeLockActive,
+          currentMode: meta.currentMode,
+        }).then((hb) => {
+          if (hb.success && hb.status && hb.status !== meta.monitorStatus) {
+            performSync(null);
           }
         });
       }
@@ -266,28 +383,68 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     return () => {
-      clearInterval(syncTimer);
-      clearInterval(heartbeatTimer);
+      window.clearInterval(syncTimer);
+      window.clearInterval(heartbeatTimer);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [session, performSync, wakeLockActive, snapshot.schedule.version, snapshot.monitorStatus]);
+  }, [session, performSync, initialUrlTarget.deviceKey]);
+
+  // Real verified Open-Meteo weather fetch (strictly when Full Information mode is active)
+  const needsWeather = useMemo(() => {
+    if (settings.showWeather === false) return false;
+    if (activeDisplayMode === 'full_information_display') return true;
+    if (
+      activeDisplayMode === 'rotating_multi_screen' &&
+      (settings.rotationModes || []).includes('full_information_display')
+    ) {
+      return true;
+    }
+    return false;
+  }, [activeDisplayMode, settings.showWeather, settings.rotationModes]);
+
+  useEffect(() => {
+    if (!needsWeather) return;
+    let cancelled = false;
+    const loadWeather = () => {
+      fetchVerifiedMosqueWeather({
+        cityId: snapshot.mosque?.weatherCityKey || undefined,
+        label: snapshot.mosque?.city || snapshot.schedule.location,
+        timezone: snapshot.schedule.timezone || 'Asia/Tashkent',
+      }).then((w) => {
+        if (!cancelled) setWeather(w);
+      });
+    };
+    loadWeather();
+    const timer = window.setInterval(loadWeather, 15 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [needsWeather, snapshot.mosque?.weatherCityKey, snapshot.mosque?.city, snapshot.schedule.location, snapshot.schedule.timezone]);
 
   useEffect(() => {
     const scheduleId = snapshot.monitor?.scheduleId || snapshot.schedule.id || 'asaka-main';
-    return subscribeToLiveDisplayFirestoreUpdates(scheduleId, {
-      onScheduleUpdate: (updatedSchedule) => {
-        setSnapshot((prev) => ({
-          ...prev,
-          schedule: updatedSchedule,
-          validation: validateDisplaySchedule(updatedSchedule),
-        }));
+    const mosqueId = snapshot.mosque?.id || snapshot.monitor?.mosqueId || snapshot.schedule.mosqueId || 'asaka-main';
+    const monitorId = snapshot.monitor?.id;
+    return subscribeToLiveDisplayFirestoreUpdates(
+      scheduleId,
+      {
+        onScheduleUpdate: (updatedSchedule) => {
+          setSnapshot((prev) => ({
+            ...prev,
+            schedule: updatedSchedule,
+            validation: validateDisplaySchedule(updatedSchedule),
+          }));
+        },
+        onAnnouncementsUpdate: (updatedAnnouncements) => {
+          setSnapshot((prev) => ({ ...prev, announcements: updatedAnnouncements }));
+        },
       },
-      onAnnouncementsUpdate: (updatedAnnouncements) => {
-        setSnapshot((prev) => ({ ...prev, announcements: updatedAnnouncements }));
-      },
-    });
-  }, [snapshot.monitor?.scheduleId, snapshot.schedule.id]);
+      mosqueId,
+      monitorId
+    );
+  }, [snapshot.monitor?.scheduleId, snapshot.monitor?.id, snapshot.monitor?.mosqueId, snapshot.mosque?.id, snapshot.schedule.id, snapshot.schedule.mosqueId]);
 
   // 1-second wall clock tick & midnight rollover
   useEffect(() => {
@@ -527,8 +684,8 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
     ? t.prayerNames[timeline.iqamahPrayerKey]
     : nextPrayerLabel;
 
-  // Disabled or Blocked Monitor Full-Screen Standby
-  if (isPaired && (snapshot.monitorStatus === 'disabled' || snapshot.monitorStatus === 'blocked')) {
+  // Disabled or Blocked Monitor Full-Screen Standby (enforced on BOTH paired and direct-device TVs)
+  if ((isPaired || isDirectDevice) && (snapshot.monitorStatus === 'disabled' || snapshot.monitorStatus === 'blocked')) {
     return (
       <>
         <DisplayStandbyScreen
@@ -620,9 +777,9 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
       className={`relative w-screen h-screen overflow-hidden select-none ${theme.pageBg} ${theme.inkPrimary}`}
     >
       {/* =================================================================== */}
-      {/* FLOATING CONTROLS: ZERO ADMIN CONTROLS ON PAIRED TV MONITORS        */}
+      {/* FLOATING CONTROLS: ZERO ADMIN CONTROLS ON PAIRED / DIRECT TV SCREENS */}
       {/* =================================================================== */}
-      {isPaired ? (
+      {isLockedSignage ? (
         <div
           className={`fixed top-3 right-3 z-40 transition-opacity duration-300 ${
             controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -670,6 +827,19 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
           </select>
 
           <select
+            aria-label="Display Mode"
+            value={activeDisplayMode}
+            onChange={(e) => setPreviewDisplayMode(normalizeDisplayMode(e.target.value))}
+            className="bg-white/10 text-[#FAF7F0] text-xs font-semibold px-2 py-1 rounded-lg border border-white/15 cursor-pointer"
+          >
+            {ALL_DISPLAY_MODE_IDS.map((modeId) => (
+              <option key={modeId} value={modeId} className="bg-[#041A12] text-white">
+                {t.displayModes[modeId]}
+              </option>
+            ))}
+          </select>
+
+          <select
             aria-label={t.languageLabel}
             value={activeLocale}
             onChange={(e) => setPreviewLocale(e.target.value as SupportedLocale)}
@@ -703,31 +873,54 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
       )}
 
       {/* =================================================================== */}
-      {/* PROFILE COMPOSITIONS: 4 ORIGINAL + 6 PHASE 2 + UZBEK CYRILLIC TABLO */}
+      {/* MASJID TV 2.0: 10 NEW DESIGNS & ALL 10 DISPLAY MODES                */}
       {/* =================================================================== */}
-
-      {/* PHASE 2 DESIGN 6 (MASJID AL-NABAWI) & DEDICATED UZBEK CYRILLIC TABLO */}
-      {(activeProfile === 'masjid_al_nabawi' ||
-        activeProfile === 'masjid_namoz_tablosa_uz_cyrl') && (
-        <MasjidAlNabawiDisplay
-          languageMode={
-            activeProfile === 'masjid_namoz_tablosa_uz_cyrl' ? 'uz_cyrl_locked' : 'multilingual'
-          }
-          layout={responsiveLayout}
-          settings={settings}
-          timeline={timeline}
-          prayers={fiveMainPrayers}
-          sunriseTime={sunriseTime}
-          ishraqTime={ishraqTime}
-          jumaTime={jumaTimeDisplay}
-          mosqueTitle={mosqueTitleDisplay}
-          locationLabel={locationDisplay}
-          hijriLocalized={hijriLocalized}
-          rawHijriDate={snapshot.schedule.hijriDate}
+      {(isMasjidTv2Profile(activeProfile) || activeDisplayMode !== 'classic_prayer_board') ? (
+        <MasjidTv2DisplayRenderer
+          profileId={activeProfile}
+          displayMode={activeDisplayMode}
+          locale={activeLocale}
           t={t}
-          isOnline={isOnline}
+          mosque={snapshot.mosque}
+          mosqueName={mosqueTitleDisplay}
+          locationLabel={locationDisplay}
+          gregorianDate={`${localizedWeekday}, ${timeline.clock.day} ${gregorianMonth} ${gregorianYear}`}
+          hijriDate={hijriLocalized}
+          clockText={`${timeline.clock.hh}:${timeline.clock.mm}:${timeline.clock.ss}`}
+          schedule={snapshot.schedule}
+          timeline={timeline}
+          rows={fiveMainPrayers}
+          announcements={activeAnnouncements}
+          activeAnnouncement={currentAnnouncement}
+          weather={weather}
+          settings={settings}
+          layout={responsiveLayout}
+          isOffline={!isOnline}
         />
-      )}
+      ) : (
+        <>
+          {/* PHASE 2 DESIGN 6 (MASJID AL-NABAWI) & DEDICATED UZBEK CYRILLIC TABLO */}
+          {(activeProfile === 'masjid_al_nabawi' ||
+            activeProfile === 'masjid_namoz_tablosa_uz_cyrl') && (
+            <MasjidAlNabawiDisplay
+              languageMode={
+                activeProfile === 'masjid_namoz_tablosa_uz_cyrl' ? 'uz_cyrl_locked' : 'multilingual'
+              }
+              layout={responsiveLayout}
+              settings={settings}
+              timeline={timeline}
+              prayers={fiveMainPrayers}
+              sunriseTime={sunriseTime}
+              ishraqTime={ishraqTime}
+              jumaTime={jumaTimeDisplay}
+              mosqueTitle={mosqueTitleDisplay}
+              locationLabel={locationDisplay}
+              hijriLocalized={hijriLocalized}
+              rawHijriDate={snapshot.schedule.hijriDate}
+              t={t}
+              isOnline={isOnline}
+            />
+          )}
 
       {/* PHASE 2 DESIGNS 1–5 (SULTAN ROYAL, NOOR CLASSIC, MIDNIGHT PREMIUM, VISION MODERN, ISLAMIC HERITAGE) */}
       {(activeProfile === 'sultan_royal' ||
@@ -902,6 +1095,8 @@ export const SmartMosqueDisplayPage: React.FC<SmartMosqueDisplayPageProps> = ({
             </main>
           </div>
         )}
+        </>
+      )}
 
       {/* Monitor Pairing Modal */}
       <DisplayPairingModal
