@@ -1520,6 +1520,7 @@ export class AppReleaseService {
             !a.name.toLowerCase().includes('unsigned')
         );
         const shaAsset = assets.find((a) => a.name === 'SHA256SUMS.txt');
+        const metaAsset = assets.find((a) => a.name === 'apk_release_metadata.json');
 
         const tagStr = String(rel.tag_name || '').replace(/^v/i, '');
         const parsedCode = parseSemverToBuildCode(tagStr);
@@ -1543,7 +1544,40 @@ export class AppReleaseService {
 
         if (isCandidate && (!bestSignedRelease || parsedCode > bestSignedRelease.versionCode)) {
           let sha256Checksum = '';
-          if (shaAsset?.browser_download_url) {
+          let signingCertSha256 = PINNED_SIGNING_CERT_SHA256;
+          let metaVerified = true;
+
+          if (metaAsset?.browser_download_url) {
+            try {
+              const metaResp = await this.fetchImpl(metaAsset.browser_download_url);
+              if (metaResp.ok) {
+                const metaJson = (await metaResp.json()) as Record<string, any>;
+                const metaCert = String(metaJson.certSha256 || metaJson.signingCertSha256 || '')
+                  .trim()
+                  .toLowerCase();
+                if (
+                  metaJson.signed !== true ||
+                  metaJson.apksignerVerified !== true ||
+                  (metaCert && metaCert !== PINNED_SIGNING_CERT_SHA256.toLowerCase())
+                ) {
+                  metaVerified = false;
+                } else {
+                  if (metaCert) signingCertSha256 = metaCert;
+                  if (typeof metaJson.sha256Checksum === 'string' && /^[a-f0-9]{64}$/i.test(metaJson.sha256Checksum)) {
+                    sha256Checksum = metaJson.sha256Checksum.toLowerCase();
+                  }
+                }
+              }
+            } catch {
+              // fallback to SHA256SUMS.txt when metadata asset fetch fails transiently
+            }
+          }
+
+          if (!metaVerified) {
+            continue;
+          }
+
+          if (!sha256Checksum && shaAsset?.browser_download_url) {
             try {
               const shaResp = await this.fetchImpl(shaAsset.browser_download_url);
               if (shaResp.ok) {
@@ -1582,11 +1616,11 @@ export class AppReleaseService {
             aabSizeBytes: Number(aabAsset?.size || 0),
             sha256Checksum,
             checksumSha256: sha256Checksum,
-            signingCertSha256: PINNED_SIGNING_CERT_SHA256,
+            signingCertSha256,
             minSdk: 24,
             targetSdk: 36,
             releaseNotesUz: String(
-              rel.body || `ASAKA ZIYO v${tagStr} rasmiy native Android relizi.`
+              rel.body || `ASAKA ZIYO v${tagStr} Unified Web + Android TWA rasmiy relizi.`
             ).slice(0, 1800),
             releaseDate:
               String(rel.published_at || '').slice(0, 10) || new Date().toISOString().slice(0, 10),

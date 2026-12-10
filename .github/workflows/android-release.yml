@@ -140,20 +140,51 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          PUBLISH_GH: ${{ inputs.publish_github_release }}
+          UPLOAD_PLAY: ${{ inputs.upload_play_internal }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/asaka-ziyo-release.jks"
+          RESOLVED_ALIAS="${ANDROID_KEY_ALIAS:-asakaziyo}"
+          RESOLVED_KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+
+          echo "Signing secret diagnostics (presence only, values never logged):"
+          echo "  - ANDROID_KEYSTORE_BASE64: $([ -n "$ANDROID_KEYSTORE_BASE64" ] && echo 'configured' || echo 'MISSING')"
+          echo "  - ANDROID_KEYSTORE_PASSWORD: $([ -n "$ANDROID_KEYSTORE_PASSWORD" ] && echo 'configured' || echo 'MISSING')"
+          echo "  - ANDROID_KEY_ALIAS: $([ -n "$ANDROID_KEY_ALIAS" ] && echo 'configured' || echo 'default (asakaziyo)')"
+          echo "  - ANDROID_KEY_PASSWORD: $([ -n "$ANDROID_KEY_PASSWORD" ] && echo 'configured' || echo 'fallback to ANDROID_KEYSTORE_PASSWORD')"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$RESOLVED_ALIAS" ] && [ -n "$RESOLVED_KEY_PASS" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/asaka-ziyo-release.jks"
+            chmod 600 "$RUNNER_TEMP/asaka-ziyo-release.jks"
+            if [ ! -s "$RUNNER_TEMP/asaka-ziyo-release.jks" ]; then
+              echo "::error::Decoded ANDROID_KEYSTORE_BASE64 produced an empty file."
+              exit 1
+            fi
             cat <<EOF > android-twa/keystore.properties
           storeFile=$RUNNER_TEMP/asaka-ziyo-release.jks
           storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$RESOLVED_ALIAS
+          keyPassword=$RESOLVED_KEY_PASS
           EOF
             echo "signing_mode=ci_secrets" >> "$GITHUB_OUTPUT"
             echo "Configured production RSA-4096 release signing keystore from GitHub Secrets."
           else
             echo "signing_mode=unsigned_only" >> "$GITHUB_OUTPUT"
-            echo "WARNING: Signing secrets not configured. Compiling unsigned verification build only; release publishing & Play upload will be skipped."
+            REQUIRE_SIGNED="false"
+            if [[ "$REF_NAME" == v9.* ]] || [[ "$REF_NAME" == android-v* ]] || [ "$UPLOAD_PLAY" = "true" ]; then
+              REQUIRE_SIGNED="true"
+            elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$PUBLISH_GH" != "false" ]; then
+              REQUIRE_SIGNED="true"
+            fi
+
+            if [ "$REQUIRE_SIGNED" = "true" ]; then
+              echo "::error::Release signing failed: missing required GitHub Actions secrets (ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD, plus optional ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD)."
+              echo "::error::Add the existing production RSA-4096 keystore (cert SHA-256 8049b7e65b87ac1e95e7006754475c497b2fb45771c1f4f58b36deefb36c6d2b) in Settings -> Secrets and variables -> Actions."
+              exit 1
+            fi
+
+            echo "::warning::Signing secrets not configured in GitHub Actions. Running compile/structure verification only — release publication and Google Play upload will be skipped."
           fi
 
       - name: 13. Compile Unified Android TWA v9.0.0 (Debug APK, Release APK & Release AAB)
@@ -196,6 +227,12 @@ jobs:
             exit 1
           fi
 
+          AAB_LISTING=$(unzip -l "$BUILT_RELEASE_AAB")
+          echo "$AAB_LISTING" | grep -q "BundleConfig.pb"
+          echo "$AAB_LISTING" | grep -q "base/manifest/AndroidManifest.xml"
+          echo "$AAB_LISTING" | grep -q "base/dex/classes.dex"
+          echo "$AAB_LISTING" | grep -q "base/resources.pb"
+
           BADGING=$("$AAPT2" dump badging "$BUILT_RELEASE_APK")
           echo "$BADGING" | head -n 20
           echo "$BADGING" | grep -q "name='uz.asakaziyo.app'"
@@ -215,6 +252,8 @@ jobs:
           VERIFY_OUT=$("$APKSIGNER" verify --verbose --print-certs "$BUILT_RELEASE_APK")
           echo "$VERIFY_OUT"
           echo "$VERIFY_OUT" | grep -q "Verifies"
+          echo "$VERIFY_OUT" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
+          echo "$VERIFY_OUT" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
 
           CERT_SHA=$(echo "$VERIFY_OUT" | grep -i "Signer #1 certificate SHA-256 digest:" | awk '{print $NF}' | head -n 1 | tr '[:upper:]' '[:lower:]')
           test -n "$CERT_SHA"
@@ -226,7 +265,7 @@ jobs:
             exit 1
           fi
 
-          jarsigner -verify "$BUILT_RELEASE_AAB"
+          jarsigner -verify -strict "$BUILT_RELEASE_AAB"
 
           echo "signed=true" >> "$GITHUB_OUTPUT"
           echo "publish_ready=true" >> "$GITHUB_OUTPUT"

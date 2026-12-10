@@ -7169,6 +7169,40 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
     });
   }
 
+  const applyApkDownloadHeaders = (params: {
+    sizeBytes?: number;
+    sha256?: string;
+    includeAcceptRanges?: boolean;
+  }) => {
+    const safeFile = downloadFilename.replace(/[^A-Za-z0-9._-]/g, '');
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${safeFile}"; filename*=UTF-8''${encodeURIComponent(safeFile)}`
+    );
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    if (params.includeAcceptRanges !== false) {
+      res.setHeader('Accept-Ranges', 'bytes');
+    }
+    res.setHeader('X-APK-Package-Id', release.packageId);
+    res.setHeader('X-APK-Version', release.version);
+    res.setHeader('X-APK-Build-Code', String(release.buildCode));
+    res.setHeader('X-APK-Signed', release.signed ? 'true' : 'false');
+    if (release.signingCertSha256) {
+      res.setHeader('X-APK-Cert-SHA256', release.signingCertSha256);
+    }
+    const digest = params.sha256 || release.sha256Checksum;
+    if (digest) {
+      res.setHeader('X-APK-SHA256', digest);
+      res.setHeader('ETag', `"${digest}"`);
+    }
+    if (params.sizeBytes && params.sizeBytes > 0) {
+      res.setHeader('Content-Length', String(params.sizeBytes));
+    }
+  };
+
   if (release.localFilePath && fs.existsSync(release.localFilePath)) {
     const binaryCheck = isValidZipBinaryHeader(release.localFilePath);
     if (!binaryCheck.valid) {
@@ -7181,20 +7215,9 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
       });
     }
     const fileSize = binaryCheck.sizeBytes;
-    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-    res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
-    res.setHeader('Accept-Ranges', 'bytes');
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-APK-Package-Id', release.packageId);
-    res.setHeader('X-APK-Version', release.version);
-    res.setHeader('X-APK-Build-Code', String(release.buildCode));
-    if (release.sha256Checksum) {
-      res.setHeader('X-APK-SHA256', release.sha256Checksum);
-    }
+    applyApkDownloadHeaders({ sizeBytes: req.method === 'HEAD' ? fileSize : undefined });
 
     if (req.method === 'HEAD') {
-      res.setHeader('Content-Length', String(fileSize));
       return res.status(200).end();
     }
 
@@ -7248,38 +7271,50 @@ async function streamVerifiedApkResponse(req: Request, res: Response) {
       });
       const ct = (upstream.headers.get('content-type') || '').toLowerCase();
       const len = Number(upstream.headers.get('content-length') || 0);
-      if (upstream.ok && !ct.includes('text/html') && (len === 0 || len >= 100_000)) {
+      if (upstream.ok && !ct.includes('text/html') && (len === 0 || len >= 65_536)) {
         if (req.method === 'HEAD') {
-          res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-          res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
-          res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-          res.setHeader('X-APK-Package-Id', release.packageId);
-          res.setHeader('X-APK-Version', release.version);
-          res.setHeader('X-APK-Build-Code', String(release.buildCode));
-          if (release.sha256Checksum) res.setHeader('X-APK-SHA256', release.sha256Checksum);
-          if (len > 0) res.setHeader('Content-Length', String(len));
+          applyApkDownloadHeaders({ sizeBytes: len > 0 ? len : release.sizeBytes });
           return res.status(200).end();
         }
         const buf = Buffer.from(await upstream.arrayBuffer());
         const isApkZip =
-          buf.length >= 100_000 &&
+          buf.length >= 65_536 &&
           buf[0] === 0x50 &&
           buf[1] === 0x4b &&
           buf[2] === 0x03 &&
           buf[3] === 0x04;
         if (isApkZip) {
           const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
-          res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-          res.setHeader('Content-Disposition', `attachment; filename="${downloadFilename}"`);
-          res.setHeader('X-Content-Type-Options', 'nosniff');
-          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-          res.setHeader('Accept-Ranges', 'bytes');
-          res.setHeader('X-APK-Package-Id', release.packageId);
-          res.setHeader('X-APK-Version', release.version);
-          res.setHeader('X-APK-Build-Code', String(release.buildCode));
-          res.setHeader('X-APK-SHA256', sha256);
-          res.setHeader('Content-Length', String(buf.length));
+          if (
+            release.sha256Checksum &&
+            /^[a-f0-9]{64}$/i.test(release.sha256Checksum) &&
+            sha256.toLowerCase() !== release.sha256Checksum.toLowerCase()
+          ) {
+            return res.status(502).json({
+              success: false,
+              apkAvailable: false,
+              error: 'Masofaviy APK faylining SHA-256 tekshiruvi mos kelmadi.',
+            });
+          }
+
+          // Cache verified signed GitHub Release APK locally for fast Range-capable downloads
+          try {
+            const releaseDir = path.resolve(process.cwd(), 'data', 'release');
+            fs.mkdirSync(releaseDir, { recursive: true });
+            const safeCacheName = downloadFilename.replace(/[^A-Za-z0-9._-]/g, '');
+            if (safeCacheName.toLowerCase().endsWith('.apk')) {
+              const targetPath = path.resolve(releaseDir, safeCacheName);
+              if (targetPath.startsWith(releaseDir + path.sep)) {
+                const tmpPath = `${targetPath}.tmp-${Date.now()}`;
+                fs.writeFileSync(tmpPath, buf);
+                fs.renameSync(tmpPath, targetPath);
+              }
+            }
+          } catch {
+            // non-fatal disk cache failure
+          }
+
+          applyApkDownloadHeaders({ sizeBytes: buf.length, sha256 });
           void appReleaseService.incrementDownloadCount().catch(() => {});
           return res.status(200).send(buf);
         }

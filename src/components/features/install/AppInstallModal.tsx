@@ -118,7 +118,6 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
   const [apkInfo, setApkInfo] = useState<APKReleaseInfo>(ASAKA_ZIYO_APK_RELEASE);
   const [isDownloadingApk, setIsDownloadingApk] = useState(false);
   const [apkProgress, setApkProgress] = useState<number>(0);
-  const [apkLoadedBytes, setApkLoadedBytes] = useState<number>(0);
   const [apkStatusMessage, setApkStatusMessage] = useState<string | null>(null);
   const [apkError, setApkError] = useState<string | null>(null);
   const [copiedHash, setCopiedHash] = useState(false);
@@ -153,16 +152,15 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
   const handleDownloadAPK = async () => {
     setIsDownloadingApk(true);
     setApkError(null);
-    setApkProgress(5);
-    setApkStatusMessage('Rasmiy imzolangan Android APK arxivi tekshirilmoqda va yuklanmoqda...');
+    setApkProgress(10);
+    setApkStatusMessage('Rasmiy RSA-4096 imzolangan Android APK tekshirilmoqda...');
 
     const targetFilename =
       apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || `ASAKA_ZIYO_v${apkInfo.version}.apk`;
 
     const result = await downloadVerifiedApkWithProgress(
-      (pct, loaded) => {
+      (pct) => {
         setApkProgress(pct);
-        setApkLoadedBytes(loaded);
       },
       targetFilename
     );
@@ -171,8 +169,9 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
     if (result.success) {
       setApkProgress(100);
       const savedName = result.downloadedFilename || targetFilename;
+      const sizeText = result.sizeBytes > 0 ? ` (${formatBytes(result.sizeBytes)})` : '';
       setApkStatusMessage(
-        `✅ ${savedName} (${formatBytes(result.sizeBytes)}) muvaffaqiyatli yuklab olindi! Telefoningizning «Yuklanmalar» (Downloads) jildidan ochib oʻrnating.`
+        `✅ ${savedName}${sizeText} yuklab olish boshlandi! Telefoningizning «Yuklanmalar» (Downloads) jildidan ochib oʻrnating.`
       );
     } else {
       setApkError(result.error || 'APK yuklab olishda xatolik yuz berdi.');
@@ -322,10 +321,10 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                   </h4>
                   <p className="text-xs text-stone-300 leading-relaxed">
                     {getLocalized(
-                      apkInfo.apkAvailable
-                        ? "Haqiqiy Gradle orqali kompilatsiya qilingan, imzolangan va binar tekshiruvdan oʻtgan Android APK (Android 7.0–16, API 24–36). Telefoningizga toʻgʻridan-toʻgʻri yuklab olib oʻrnating."
+                      apkInfo.apkAvailable && apkInfo.signed
+                        ? "Haqiqiy Gradle orqali kompilatsiya qilingan, RSA-4096 imzolangan va SHA-256 tekshiruvidan oʻtgan rasmiy Android TWA APK (Android 7.0–16, API 24–36). Telefoningizga toʻgʻridan-toʻgʻri HTTPS orqali yuklab olib oʻrnating."
                         : apkInfo.statusMessageUz ||
-                            `ASAKA ZIYO v${apkInfo.version || '7.0.0'} imzolangan Android APK fayli hozircha serverda tayyor emas. Fayl tayyor boʻlgach, yuklab olish tugmasi avtomatik faollashadi.`
+                            `ASAKA ZIYO Unified Android TWA v${apkInfo.version || '9.0.0'} (Build ${apkInfo.buildCode || 900}) kompilatsiya qilingan; rasmiy RSA-4096 production keystore bilan imzolangach toʻgʻridan-toʻgʻri yuklab olish ochiladi.`
                     )}
                   </p>
                 </div>
@@ -337,7 +336,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                   <span>
                     {getLocalized(
                       apkInfo.upcomingMessageUz ||
-                        `v${apkInfo.upcomingVersion} (Build ${apkInfo.upcomingBuildCode || 700}) relizi CI/CD imzolash bosqichida. Hozirda tasdiqlangan v${apkInfo.version} APK barqaror yuklab olish uchun ochiq.`
+                        `v${apkInfo.upcomingVersion} (Build ${apkInfo.upcomingBuildCode || 900}) relizi CI/CD imzolash bosqichida. Hozirda tasdiqlangan v${apkInfo.version} APK yuklab olish uchun ochiq.`
                     )}
                   </span>
                 </div>
@@ -353,9 +352,15 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>API 24 – API 36</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
+                <div
+                  className={`p-2.5 rounded-xl bg-[#04120e] border flex items-center gap-1.5 ${
+                    apkInfo.signed
+                      ? 'border-emerald-500/30 text-emerald-300'
+                      : 'border-amber-500/40 text-amber-300'
+                  }`}
+                >
                   <Lock className="w-3.5 h-3.5 shrink-0" />
-                  <span>{apkInfo.signed ? 'APK v2/v3 Imzo' : 'Imzo kutilmoqda'}</span>
+                  <span>{apkInfo.signed ? 'RSA-4096 Imzolangan' : 'RSA-4096 imzo kutilmoqda'}</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#04120e] border border-emerald-500/30 flex items-center gap-1.5 text-emerald-300">
                   <Cpu className="w-3.5 h-3.5 shrink-0" />
@@ -375,20 +380,15 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                   >
                     <Download className={`w-5 h-5 mr-2 ${isDownloadingApk ? 'animate-bounce' : ''}`} />
                     {isDownloadingApk
-                      ? `Yuklab olinmoqda... ${apkProgress}% (${formatBytes(apkLoadedBytes)})`
+                      ? `Yuklab olinmoqda... ${apkProgress}%`
                       : `Rasmiy APK v${apkInfo.version} Yuklab Olish (${apkInfo.fileSizeDisplay})`}
                   </Button>
                   <div className="flex items-center justify-between text-[11px] text-stone-400 px-1">
-                    <span>Android Chrome / toʻgʻridan-toʻgʻri havola:</span>
+                    <span>Toʻgʻridan-toʻgʻri HTTPS havola (Android Chrome):</span>
                     <a
                       href="/api/apk/download"
                       download={apkInfo.canonicalDownloadFilename || apkInfo.apkFilename}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (!isDownloadingApk) {
-                          void handleDownloadAPK();
-                        }
-                      }}
+                      rel="noopener"
                       className="text-[#c9a84c] hover:underline font-mono font-semibold"
                     >
                       {apkInfo.canonicalDownloadFilename || apkInfo.apkFilename}
@@ -401,7 +401,7 @@ export const AppInstallModal: React.FC<AppInstallModalProps> = ({
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
                     <span>
                       {getLocalized(
-                        `Imzolangan ${apkInfo.canonicalDownloadFilename || apkInfo.apkFilename || 'ASAKA_ZIYO_v9.0.0.apk'} fayli ushbu serverda hali tayyor emas. Buzilgan yoki tasdiqlanmagan faylni berish oʻrniga yuklab olish xavfsiz bloklangan.`
+                        `ASAKA ZIYO Unified Android TWA v${apkInfo.version || '9.0.0'} (Build ${apkInfo.buildCode || 900}) APK va AAB Gradle orqali kompilatsiya qilingan, ammo rasmiy RSA-4096 production keystore bilan imzolangan fayl hali nashr qilinmagan. Imzolanmagan APK tarqatilmaydi — hoziroq bir xil imkoniyatlarga ega PWA ilovasini oʻrnatishingiz mumkin.`
                       )}
                     </span>
                   </div>

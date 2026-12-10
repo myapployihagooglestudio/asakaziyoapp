@@ -1,7 +1,7 @@
 /**
- * ASAKA ZIYO — Standalone Android APK Package & Release Verification Engine (2026)
+ * ASAKA ZIYO — Unified Android TWA APK Package & Release Verification Engine (2026)
  * Package ID: uz.asakaziyo.app
- * Target Release: 7.0.0 (Build 700)
+ * Target Release: 9.0.0 (Build 900)
  */
 
 export interface APKReleaseInfo {
@@ -134,14 +134,23 @@ function extractFilenameFromContentDisposition(headerVal: string | null): string
 }
 
 /**
- * Downloads the signed APK with real-time progress and verifies binary PK\x03\x04 ZIP header
- * so an HTML page, JSON 404, or corrupted response is never saved as an APK.
+ * Downloads the verified signed APK via preflight-checked native HTTPS navigation
+ * (never via blob: URLs which Android Chrome Safe Browsing / Download Manager may block
+ * or strip MIME provenance from). Verifies HTTP 200, MIME type, size >= 64KB, and X-APK-Signed.
  */
 export async function downloadVerifiedApkWithProgress(
   onProgress?: (percent: number, loadedBytes: number, totalBytes: number) => void,
-  filename = 'ASAKA_ZIYO_v7.0.0.apk'
+  filename = 'ASAKA_ZIYO_v9.0.0.apk'
 ): Promise<{ success: boolean; sizeBytes: number; downloadedFilename?: string; error?: string }> {
   try {
+    const safeOrigin =
+      typeof window !== 'undefined' &&
+      window.location?.origin &&
+      window.location.origin.startsWith('http')
+        ? window.location.origin
+        : 'https://ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app';
+    const downloadEndpoint = '/api/apk/download';
+
     const nativeBridge =
       typeof window !== 'undefined'
         ? (window as unknown as {
@@ -150,36 +159,39 @@ export async function downloadVerifiedApkWithProgress(
         : undefined;
     if (nativeBridge && typeof nativeBridge.openExternalUrl === 'function') {
       const info = await fetchVerifiedApkInfo();
-      if (!info.apkAvailable) {
+      if (!info.apkAvailable || !info.signed) {
         throw new Error(
-          info.statusMessageUz || 'ASAKA ZIYO rasmiy APK fayli hozircha yuklab olishga tayyor emas.'
+          info.statusMessageUz ||
+            'ASAKA ZIYO v9.0.0 rasmiy RSA-4096 imzolangan APK fayli hali tayyor emas.'
         );
       }
-      const targetUrl = 'https://asakaziyo.ai.studio/api/apk/download';
+      const targetUrl = `${safeOrigin}${downloadEndpoint}`;
       onProgress?.(100, info.sizeBytes || 0, info.sizeBytes || 0);
       nativeBridge.openExternalUrl(targetUrl);
       return {
         success: true,
         sizeBytes: info.sizeBytes || 0,
-        downloadedFilename: info.canonicalDownloadFilename || info.apkFilename,
+        downloadedFilename: info.canonicalDownloadFilename || info.apkFilename || filename,
       };
     }
 
-    const response = await fetch('/api/apk/download', {
+    onProgress?.(15, 0, 0);
+
+    // Step 1: Fast HEAD preflight against /api/apk/download to verify binary MIME, size, and signature
+    const headResponse = await fetch(downloadEndpoint, {
+      method: 'HEAD',
       cache: 'no-store',
       credentials: 'include',
     });
-    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    const contentType = (headResponse.headers.get('content-type') || '').toLowerCase();
 
-    if (!response.ok) {
-      if (contentType.includes('application/json')) {
-        const errBody = await response.json().catch(() => null);
-        throw new Error(
-          errBody?.error ||
-            `ASAKA ZIYO rasmiy APK fayli hali serverda mavjud emas (HTTP ${response.status}).`
-        );
-      }
-      throw new Error(`Server xatosi: HTTP ${response.status}`);
+    if (!headResponse.ok) {
+      // Fetch structured JSON error message from /api/apk/info if HEAD returned 404/503
+      const info = await fetchVerifiedApkInfo().catch(() => ASAKA_ZIYO_APK_RELEASE);
+      throw new Error(
+        info.statusMessageUz ||
+          `ASAKA ZIYO v${info.version || '9.0.0'} imzolangan rasmiy APK fayli hali serverda mavjud emas (HTTP ${headResponse.status}).`
+      );
     }
 
     if (
@@ -188,85 +200,43 @@ export async function downloadVerifiedApkWithProgress(
       !contentType.includes('application/vnd.android.package-archive')
     ) {
       throw new Error(
-        `Server haqiqiy APK (application/vnd.android.package-archive) oʻrniga "${contentType || 'unknown'}" qaytardi — HTML yuklab olish bloklandi.`
+        `Server haqiqiy APK (application/vnd.android.package-archive) oʻrniga "${contentType || 'unknown'}" qaytardi.`
       );
     }
 
+    const totalBytes = Number(headResponse.headers.get('content-length') || 0);
+    if (totalBytes > 0 && totalBytes < 65536) {
+      throw new Error('Serverdagi APK fayli toʻliq emas (hajmi 64 KB dan kichik).');
+    }
+
+    const signedHeader = (headResponse.headers.get('x-apk-signed') || '').trim().toLowerCase();
+    if (signedHeader === 'false') {
+      throw new Error('Imzolanmagan APK faylini yuklab olishga ruxsat berilmaydi.');
+    }
+
     const headerFilename = extractFilenameFromContentDisposition(
-      response.headers.get('content-disposition')
+      headResponse.headers.get('content-disposition')
     );
-    const serverVersion = (response.headers.get('x-apk-version') || '').trim();
+    const serverVersion = (headResponse.headers.get('x-apk-version') || '').trim();
     const finalFilename =
       headerFilename ||
       (serverVersion ? `ASAKA_ZIYO_v${serverVersion}.apk` : filename);
 
-    const totalBytes = Number(response.headers.get('content-length') || 0);
-    const reader = response.body?.getReader();
-    const chunks: Uint8Array[] = [];
-    let loadedBytes = 0;
+    onProgress?.(70, totalBytes, totalBytes);
 
-    if (reader) {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          chunks.push(value);
-          loadedBytes += value.length;
-          const pct = totalBytes > 0 ? Math.min(99, Math.round((loadedBytes / totalBytes) * 100)) : 50;
-          onProgress?.(pct, loadedBytes, totalBytes || loadedBytes);
-        }
-      }
-    } else {
-      const buf = new Uint8Array(await response.arrayBuffer());
-      chunks.push(buf);
-      loadedBytes = buf.byteLength;
-    }
-
-    const combined = new Uint8Array(loadedBytes);
-    let offset = 0;
-    for (const c of chunks) {
-      combined.set(c, offset);
-      offset += c.length;
-    }
-
-    // Verify genuine ZIP/APK magic bytes: PK\x03\x04 (0x50 0x4b 0x03 0x04)
-    if (
-      combined.byteLength < 65536 ||
-      combined[0] !== 0x50 ||
-      combined[1] !== 0x4b ||
-      combined[2] !== 0x03 ||
-      combined[3] !== 0x04
-    ) {
-      throw new Error('Yuklab olingan fayl haqiqiy Android APK arxivi emas (ZIP/APK sarlavhasi tasdiqlanmadi).');
-    }
-
-    // Optional cryptographic SHA-256 checksum verification against server header
-    const expectedSha256 = (response.headers.get('x-apk-sha256') || '').trim().toLowerCase();
-    if (expectedSha256 && /^[a-f0-9]{64}$/.test(expectedSha256) && typeof crypto !== 'undefined' && crypto.subtle) {
-      const digestBuf = await crypto.subtle.digest('SHA-256', combined.buffer);
-      const actualSha256 = Array.from(new Uint8Array(digestBuf))
-        .map((b) => b.toString(16).padStart(2, '0'))
-        .join('');
-      if (actualSha256 !== expectedSha256) {
-        throw new Error(
-          'APK SHA-256 tekshiruvi mos kelmadi — yuklab olish paytida fayl shikastlangan boʻlishi mumkin. Qayta urinib koʻring.'
-        );
-      }
-    }
-
-    onProgress?.(100, loadedBytes, loadedBytes);
-
-    const blob = new Blob([combined], { type: 'application/vnd.android.package-archive' });
-    const blobUrl = URL.createObjectURL(blob);
+    // Step 2: Trigger real HTTPS browser navigation download (NOT blob: URL!)
+    // Preserves TLS origin provenance, Content-Disposition, Range resume & Android Package Installer handoff
     const link = document.createElement('a');
-    link.href = blobUrl;
+    link.href = downloadEndpoint;
     link.download = finalFilename;
+    link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
 
-    return { success: true, sizeBytes: loadedBytes, downloadedFilename: finalFilename };
+    onProgress?.(100, totalBytes, totalBytes);
+
+    return { success: true, sizeBytes: totalBytes, downloadedFilename: finalFilename };
   } catch (err: any) {
     return {
       success: false,
@@ -277,10 +247,10 @@ export async function downloadVerifiedApkWithProgress(
 }
 
 /**
- * Verified download helper (checks availability & binary magic bytes before saving)
+ * Verified download helper (runs HEAD preflight verification then initiates direct HTTPS download)
  */
 export async function triggerApkDownload(
-  filename = 'ASAKA_ZIYO_v7.0.0.apk'
+  filename = 'ASAKA_ZIYO_v9.0.0.apk'
 ): Promise<{ success: boolean; downloadedFilename?: string; error?: string }> {
   const result = await downloadVerifiedApkWithProgress(undefined, filename);
   return { success: result.success, downloadedFilename: result.downloadedFilename, error: result.error };

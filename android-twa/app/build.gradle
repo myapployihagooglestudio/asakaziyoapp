@@ -12,7 +12,8 @@ if (twaKeystoreFile.exists()) {
 }
 
 def resolveSigningValue = { String propKey, String envKey ->
-    return keystoreProps.getProperty(propKey) ?: System.getenv(envKey)
+    def raw = keystoreProps.getProperty(propKey) ?: System.getenv(envKey)
+    return raw != null ? raw.toString().trim() : null
 }
 
 def twaHost = (project.findProperty('ASAKA_TWA_HOST') ?: 'ais-pre-fapx6w2wmpoi5wsmt2tmpj-481023568002.asia-southeast1.run.app').toString().trim()
@@ -99,10 +100,12 @@ android {
         release {
             def keystorePath = resolveSigningValue('storeFile', 'ANDROID_KEYSTORE_PATH')
             if (keystorePath != null && new File(keystorePath).exists()) {
+                def resolvedStorePass = resolveSigningValue('storePassword', 'ANDROID_KEYSTORE_PASSWORD')
+                def resolvedKeyPass = resolveSigningValue('keyPassword', 'ANDROID_KEY_PASSWORD') ?: resolvedStorePass
                 storeFile file(keystorePath)
-                storePassword resolveSigningValue('storePassword', 'ANDROID_KEYSTORE_PASSWORD')
+                storePassword resolvedStorePass
                 keyAlias resolveSigningValue('keyAlias', 'ANDROID_KEY_ALIAS') ?: 'asakaziyo'
-                keyPassword resolveSigningValue('keyPassword', 'ANDROID_KEY_PASSWORD')
+                keyPassword resolvedKeyPass
                 enableV1Signing true
                 enableV2Signing true
                 enableV3Signing true
